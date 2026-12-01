@@ -1,0 +1,18 @@
+export const API_HOST = typeof window !== 'undefined' && window.location?.hostname ? window.location.hostname : 'localhost';
+export const API_BASE = `http://${API_HOST.includes(':') ? `[${API_HOST}]` : API_HOST}:8000`;
+export const API_URL = `${API_BASE}/index.php?url=`;
+
+// Placeholder local (sin internet) para productos sin foto.
+export const IMAGEN_SIN_FOTO = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="750"><rect width="100%" height="100%" fill="%23f5f2f4"/><rect x="20" y="20" width="560" height="710" fill="none" stroke="%23d6cdd2" stroke-width="4"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%2396878e" font-size="30" font-family="Segoe UI, Arial">Sin foto</text></svg>';
+
+/**
+ * Convierte el valor de imagen que entrega la API (nombre de archivo, ruta o
+ * URL completa) en una URL lista para <img>.
+ */
+export const imagenProductoUrl = (imagen) => {
+  if (!imagen) return '';
+  const valor = String(imagen).trim();
+  if (!valor) return '';
+  if (/^(?:https?:|data:)/i.test(valor)) return valor;
+  return `${API_BASE}/imagenes/${valor.replace(/^\/+/, '').replace(/^imagenes\//i, '')}`;
+};
