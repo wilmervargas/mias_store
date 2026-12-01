@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../services/api';
 import { useConfirm } from '../ui/ConfirmProvider';
 import { useToast } from '../ui/ToastProvider';
@@ -19,11 +19,13 @@ const filaVacia = (defaults = {}) => ({
   idtalla: defaults.idtalla || 1,
   codigo_detalle: '',
   codigo_barras: '',
-  costo: '',
-  precio: '',
-  preciofull: '',
+  costo: defaults.costo ?? '',
+  precio: defaults.precio ?? '',
+  preciofull: defaults.preciofull ?? '',
   stock_inicial: '',
   stock: '',
+  stock_minimo: defaults.stock_minimo ?? 1,
+  stock_maximo: defaults.stock_maximo ?? 100,
 });
 
 const normalizarFila = (f = {}, defaults = {}) => ({
@@ -35,11 +37,13 @@ const normalizarFila = (f = {}, defaults = {}) => ({
   idtalla: f.idtalla || 1,
   codigo_detalle: f.codigo_detalle || '',
   codigo_barras: f.codigo_barras || '',
-  costo: f.costo ?? '',
-  precio: f.precio ?? '',
-  preciofull: f.preciofull ?? '',
+  costo: f.costo ?? defaults.costo ?? '',
+  precio: f.precio ?? defaults.precio ?? '',
+  preciofull: f.preciofull ?? defaults.preciofull ?? '',
   stock_inicial: f.stock_inicial ?? (f.id ? '' : (f.stock ?? '')),
   stock: f.stock ?? '',
+  stock_minimo: f.stock_minimo ?? defaults.stock_minimo ?? 1,
+  stock_maximo: f.stock_maximo ?? defaults.stock_maximo ?? 100,
 });
 
 const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = false }) => {
@@ -68,11 +72,21 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
     precio: productoEditar?.precio > 0 ? formatearInputNumero(productoEditar.precio, { decimales: 2 }) : (primeraFila?.precio > 0 ? formatearInputNumero(primeraFila.precio, { decimales: 2 }) : ''),
     preciofull: productoEditar?.preciofull > 0 ? formatearInputNumero(productoEditar.preciofull, { decimales: 2 }) : (primeraFila?.preciofull > 0 ? formatearInputNumero(primeraFila.preciofull, { decimales: 2 }) : ''),
     stock_inicial: productoEditar?.stock_inicial ?? '',
-    stock_minimo: productoEditar?.stock_minimo !== '' && productoEditar?.stock_minimo != null ? formatearInputNumero(productoEditar.stock_minimo, { decimales: 0, permitirVacio: false }) : formatearInputNumero(0, { decimales: 0, permitirVacio: false }),
-    stock_maximo: productoEditar?.stock_maximo !== '' && productoEditar?.stock_maximo != null ? formatearInputNumero(productoEditar.stock_maximo, { decimales: 0 }) : '',
+    stock_minimo: (productoEditar?.stock_minimo !== '' && productoEditar?.stock_minimo != null)
+      ? formatearInputNumero(productoEditar.stock_minimo, { decimales: 0, permitirVacio: false })
+      : (primeraFila?.stock_minimo !== '' && primeraFila?.stock_minimo != null
+        ? formatearInputNumero(primeraFila.stock_minimo, { decimales: 0, permitirVacio: false })
+        : formatearInputNumero(0, { decimales: 0, permitirVacio: false })),
+    stock_maximo: (productoEditar?.stock_maximo !== '' && productoEditar?.stock_maximo != null)
+      ? formatearInputNumero(productoEditar.stock_maximo, { decimales: 0 })
+      : (primeraFila?.stock_maximo !== '' && primeraFila?.stock_maximo != null
+        ? formatearInputNumero(primeraFila.stock_maximo, { decimales: 0 })
+        : ''),
     imagen: productoEditar?.imagen || 'sin-foto.png',
     idestatus: productoEditar?.idestatus ?? 1,
   });
+  const formDataRef = useRef(formData);
+  formDataRef.current = formData;
 
   const [filas, setFilas] = useState(filasIniciales);
   const [filasEliminadas, setFilasEliminadas] = useState([]);
@@ -93,6 +107,7 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
   const [imagenesNuevas, setImagenesNuevas] = useState([]);
   const [imagenesExistentes, setImagenesExistentes] = useState([]);
   const [guardando, setGuardando] = useState(false);
+  const enviandoRef = useRef(false);
 
   useEffect(() => {
     api.get('categorias').then((res) => setCategorias(res.datos || []));
@@ -162,12 +177,18 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
 
   const agregarFila = () => {
     const ultima = filas[filas.length - 1];
+    const fd = formDataRef.current;
     setFilas((prev) => [
       ...prev,
       filaVacia({
         almacen_id: ultima?.almacen_id || almacenes[0]?.id || '',
         idcolor: ultima?.idcolor || 1,
         idtalla: ultima?.idtalla || 1,
+        costo: ultima?.costo ?? fd.costo ?? '',
+        precio: ultima?.precio ?? fd.precio ?? '',
+        preciofull: ultima?.preciofull ?? fd.preciofull ?? '',
+        stock_minimo: ultima?.stock_minimo ?? 1,
+        stock_maximo: ultima?.stock_maximo ?? 100,
       }),
     ]);
   };
@@ -355,7 +376,9 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.idsubcategoria) {
+    if (guardando || enviandoRef.current) return;
+    const fd = formDataRef.current;
+    if (!fd.idsubcategoria) {
       alert('Debes seleccionar una subcategoría para el producto.');
       return;
     }
@@ -364,78 +387,97 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
       return;
     }
 
+    enviandoRef.current = true;
     setGuardando(true);
-    const costo = formData.costo === '' ? 0 : (parsearNumeroEs(formData.costo) || 0);
-    const precio = formData.precio === '' ? 0 : (parsearNumeroEs(formData.precio) || 0);
-    const preciofullRaw = parsearNumeroEs(formData.preciofull);
-    const preciofull = formData.preciofull === '' || !Number.isFinite(preciofullRaw) ? precio : preciofullRaw;
+    try {
+      const costo = fd.costo === '' ? 0 : (parsearNumeroEs(fd.costo) || 0);
+      const precio = fd.precio === '' ? 0 : (parsearNumeroEs(fd.precio) || 0);
+      const preciofullRaw = parsearNumeroEs(fd.preciofull);
+      const preciofull = fd.preciofull === '' || !Number.isFinite(preciofullRaw) ? precio : preciofullRaw;
 
-    if (precio <= 0) {
-      alert('Debes indicar un precio mayor a 0.');
-      return;
-    }
+      if (precio <= 0) {
+        toast.error('Debes indicar un precio mayor a 0.');
+        return;
+      }
 
-    const imagenPrincipal = imagenesExistentes[0]?.imagen || 'sin-foto.png';
-    const payload = {
-      ...formData,
-      imagen: imagenPrincipal,
-      costo,
-      precio,
-      preciofull,
-      stock_inicial: formData.stock_inicial === '' ? 0 : Number(formData.stock_inicial),
-      stock_minimo: formData.stock_minimo === '' ? 0 : (parsearNumeroEs(formData.stock_minimo) ?? 0),
-      stock_maximo: formData.stock_maximo === '' ? null : (Number.isFinite(parsearNumeroEs(formData.stock_maximo)) ? parsearNumeroEs(formData.stock_maximo) : null),
-      unidad_medida: abreviaturaUnidad,
-      filas: filas.map((f) => ({
-        id: f.id || undefined,
-        almacen_id: f.almacen_id ? Number(f.almacen_id) : null,
-        ubicacion_id: f.ubicacion_id ? Number(f.ubicacion_id) : null,
-        idcolor: Number(f.idcolor || 1),
-        idtalla: Number(f.idtalla || 1),
-        codigo_detalle: f.codigo_detalle || null,
-        codigo_barras: f.codigo_barras || null,
+      const imagenPrincipal = imagenesExistentes[0]?.imagen || 'sin-foto.png';
+      const stockMinimo = fd.stock_minimo === '' ? 0 : (parsearNumeroEs(fd.stock_minimo) ?? 0);
+      const stockMaximo = fd.stock_maximo === '' ? null : (Number.isFinite(parsearNumeroEs(fd.stock_maximo)) ? parsearNumeroEs(fd.stock_maximo) : null);
+      const payload = {
+        ...fd,
+        imagen: imagenPrincipal,
         costo,
         precio,
         preciofull,
-        stock_inicial: f.stock_inicial === '' ? 0 : Number(f.stock_inicial),
-        stock: f.stock === '' ? 0 : Number(f.stock),
-      })),
-    };
+        stock_inicial: fd.stock_inicial === '' ? 0 : Number(fd.stock_inicial),
+        stock_minimo: stockMinimo,
+        stock_maximo: stockMaximo,
+        unidad_medida: abreviaturaUnidad,
+        filas: filas.map((f) => {
+          const fCosto = f.costo === '' || f.costo == null ? costo : (parsearNumeroEs(f.costo) ?? costo);
+          const fPrecio = f.precio === '' || f.precio == null ? precio : (parsearNumeroEs(f.precio) ?? precio);
+          const fPfRaw = parsearNumeroEs(f.preciofull);
+          const fPrecioFull = f.preciofull === '' || f.preciofull == null || !Number.isFinite(fPfRaw) ? fPrecio : fPfRaw;
+          const fSMin = f.stock_minimo === '' || f.stock_minimo == null ? stockMinimo : (parsearNumeroEs(f.stock_minimo) ?? stockMinimo);
+          const fSMaxRaw = parsearNumeroEs(f.stock_maximo);
+          const fSMax = f.stock_maximo === '' || f.stock_maximo == null ? stockMaximo : (Number.isFinite(fSMaxRaw) ? fSMaxRaw : stockMaximo);
+          return {
+            id: f.id || undefined,
+            almacen_id: f.almacen_id ? Number(f.almacen_id) : null,
+            ubicacion_id: f.ubicacion_id ? Number(f.ubicacion_id) : null,
+            idcolor: Number(f.idcolor || 1),
+            idtalla: Number(f.idtalla || 1),
+            codigo_detalle: f.codigo_detalle || null,
+            codigo_barras: f.codigo_barras || null,
+            costo: fCosto,
+            precio: fPrecio,
+            preciofull: fPrecioFull,
+            stock_inicial: f.stock_inicial === '' ? 0 : Number(f.stock_inicial),
+            stock: f.stock === '' ? 0 : Number(f.stock),
+            stock_minimo: fSMin,
+            stock_maximo: fSMax,
+          };
+        }),
+      };
 
-    const res = editando
-      ? await api.put('productos', productoEditar.id, payload)
-      : await api.post('productos', payload);
+      const res = editando
+        ? await api.put('productos', productoEditar.id, payload)
+        : await api.post('productos', payload);
 
-    if (!res.success) {
-      setGuardando(false);
-      toast.error(res.error || (res.errores || []).join('\n') || 'Ocurrió un error al guardar');
-      return;
-    }
-
-    const idFinal = productoEditar?.id || res.datos?.id;
-    if (imagenesNuevas.length > 0 && idFinal) {
-      const subida = await api.subirImagenes('productos', idFinal, imagenesNuevas);
-      if (!subida.success) {
-        alert(subida.error || 'El producto se guardó, pero algunas imágenes no se pudieron subir');
+      if (!res.success) {
+        toast.error(res.error || (res.errores || []).join('\n') || 'Ocurrió un error al guardar');
+        return;
       }
-    }
 
-    if (filasEliminadas.length > 0) {
-      const erroresEliminar = [];
-      for (const filaEliminada of filasEliminadas) {
-        const params = filaEliminada.vaciarStock ? 'fisico=1&vaciar_stock=1' : 'fisico=1';
-        const del = await api.delete('productos', filaEliminada.id, params);
-        if (!del.success) {
-          erroresEliminar.push(`Presentación #${filaEliminada.id}: ${del.error || 'no se pudo eliminar'}`);
+      const idFinal = productoEditar?.id || res.datos?.id;
+      if (imagenesNuevas.length > 0 && idFinal) {
+        const subida = await api.subirImagenes('productos', idFinal, imagenesNuevas);
+        if (!subida.success) {
+          toast.error(subida.error || 'El producto se guardó, pero algunas imágenes no se pudieron subir');
         }
       }
-      if (erroresEliminar.length > 0) {
-        alert(`El producto se guardó, pero algunas presentaciones no se pudieron eliminar:\n\n${erroresEliminar.join('\n')}`);
-      }
-    }
 
-    setGuardando(false);
-    onGuardado();
+      if (filasEliminadas.length > 0) {
+        const erroresEliminar = [];
+        for (const filaEliminada of filasEliminadas) {
+          const params = filaEliminada.vaciarStock ? 'fisico=1&vaciar_stock=1' : 'fisico=1';
+          const del = await api.delete('productos', filaEliminada.id, params);
+          if (!del.success) {
+            erroresEliminar.push(`Presentación #${filaEliminada.id}: ${del.error || 'no se pudo eliminar'}`);
+          }
+        }
+        if (erroresEliminar.length > 0) {
+          toast.error(`El producto se guardó, pero algunas presentaciones no se pudieron eliminar:\n\n${erroresEliminar.join('\n')}`);
+        }
+      }
+
+      onGuardado();
+    } catch (err) {
+      toast.error(err?.message || 'Ocurrió un error al guardar el producto');
+    } finally {
+      enviandoRef.current = false;
+      setGuardando(false);
+    }
   };
 
   return (
@@ -605,28 +647,19 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <Campo label="Almacén" required>
                       <Select required value={fila.almacen_id} onChange={(e) => { setFila(fila._key, 'almacen_id', e.target.value); setFila(fila._key, 'ubicacion_id', ''); }}>
                         <option value="">Selecciona...</option>
                         {almacenes.map((a) => <option key={a.id} value={a.id}>{a.codigo} · {a.nombre}</option>)}
                       </Select>
                     </Campo>
-                    <Campo label="Ubicación" hint="Vacío = ubicación General">
-                      <SelectorUbicacion
-                        ubicaciones={ubicaciones}
-                        value={fila.ubicacion_id}
-                        onChange={(e) => setFila(fila._key, 'ubicacion_id', e.target.value)}
-                        vacio="General del almacén"
-                        mostrarStock
-                      />
+                    <Campo label="Ubicación" hint="Vacío = General">
+                      <SelectorUbicacion ubicaciones={ubicaciones} value={fila.ubicacion_id} onChange={(e) => setFila(fila._key, 'ubicacion_id', e.target.value)} vacio="General del almacén" mostrarStock />
                     </Campo>
                     <Campo label="Color">
                       <div className="flex items-center gap-2">
-                        <span
-                          className="w-4 h-4 rounded-full border border-gray-300 dark:border-gray-600 shrink-0"
-                          style={{ background: (colores.find((c) => Number(c.id) === Number(fila.idcolor))?.codigo_hex) || '#d1d5db' }}
-                        />
+                        <span className="w-4 h-4 rounded-full border border-gray-300 dark:border-gray-600 shrink-0" style={{ background: (colores.find((c) => Number(c.id) === Number(fila.idcolor))?.codigo_hex) || '#d1d5db' }} />
                         <Select value={fila.idcolor} onChange={(e) => setFila(fila._key, 'idcolor', e.target.value)}>
                           {colores.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                         </Select>
@@ -639,39 +672,43 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
                     </Campo>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                    <Campo label="Código de detalle" hint="Auto si se deja vacío">
-                      <Input value={fila.codigo_detalle} onChange={(e) => setFila(fila._key, 'codigo_detalle', e.target.value)} className="font-mono" placeholder="SKU-01" />
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <Campo label="Costo">
+                      <Input type="text" inputMode="decimal" value={fila.costo} onChange={(e) => setFila(fila._key, 'costo', e.target.value)} onBlur={(e) => setFila(fila._key, 'costo', e.target.value === '' ? '' : formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
                     </Campo>
-                    <Campo label="Código de barras">
+                    <Campo label="Precio">
+                      <Input type="text" inputMode="decimal" value={fila.precio} onChange={(e) => setFila(fila._key, 'precio', e.target.value)} onBlur={(e) => setFila(fila._key, 'precio', e.target.value === '' ? '' : formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
+                    </Campo>
+                    <Campo label="P. Oferta">
+                      <Input type="text" inputMode="decimal" value={fila.preciofull} onChange={(e) => setFila(fila._key, 'preciofull', e.target.value)} onBlur={(e) => setFila(fila._key, 'preciofull', e.target.value === '' ? '' : formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
+                    </Campo>
+                    <Campo label="Código barras">
                       <Input value={fila.codigo_barras} onChange={(e) => setFila(fila._key, 'codigo_barras', e.target.value)} />
-                    </Campo>
-                    <Campo label="Stock inicial" hint={fila.id ? 'Punto de partida, no editable.' : 'Se registra como entrada inicial.'}>
-                      <Input
-                        type="number"
-                        min="0"
-                        value={fila.stock_inicial}
-                        onChange={(e) => {
-                          const v = e.target.value;
-                          setFilas((prev) => prev.map((x) => (x._key === fila._key ? { ...x, stock_inicial: v, ...(x.id ? {} : { stock: v }) } : x)));
-                        }}
-                        disabled={Boolean(fila.id)}
-                      />
-                    </Campo>
-                    <Campo label="Stock actual" hint={fila.id ? 'Solo cambia mediante ajustes.' : 'Se define con el stock inicial.'}>
-                      <Input
-                        type="number"
-                        min="0"
-                        value={fila.stock}
-                        onChange={(e) => setFila(fila._key, 'stock', e.target.value)}
-                        disabled={Boolean(fila.id)}
-                      />
                     </Campo>
                   </div>
 
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <Campo label="Stock inicial" hint={fila.id ? 'No editable' : 'Entrada inicial'}>
+                      <Input type="number" min="0" value={fila.stock_inicial} onChange={(e) => { const v = e.target.value; setFilas((prev) => prev.map((x) => (x._key === fila._key ? { ...x, stock_inicial: v, ...(x.id ? {} : { stock: v }) } : x))); }} disabled={Boolean(fila.id)} />
+                    </Campo>
+                    <Campo label="Stock actual" hint={fila.id ? 'Solo ajustes' : 'Igual a inicial'}>
+                      <Input type="number" min="0" value={fila.stock} onChange={(e) => setFila(fila._key, 'stock', e.target.value)} disabled={Boolean(fila.id)} />
+                    </Campo>
+                    <Campo label="Stock mín.">
+                      <Input type="number" min="0" value={fila.stock_minimo ?? 1} onChange={(e) => setFila(fila._key, 'stock_minimo', e.target.value)} />
+                    </Campo>
+                    <Campo label="Stock máx.">
+                      <Input type="number" min="0" value={fila.stock_maximo ?? 100} onChange={(e) => setFila(fila._key, 'stock_maximo', e.target.value)} />
+                    </Campo>
+                  </div>
 
-                  <div className="text-[11px] text-gray-500">
-                    Unidad de medida: <span className="font-semibold text-gray-700 dark:text-gray-300">{abreviaturaUnidad}</span> (heredada de la cabecera)
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <Campo label="Código detalle" hint="Auto si vacío">
+                      <Input value={fila.codigo_detalle} onChange={(e) => setFila(fila._key, 'codigo_detalle', e.target.value)} className="font-mono" placeholder="Auto" />
+                    </Campo>
+                    <div className="md:col-span-3 flex items-end text-[11px] text-gray-500 pb-2">
+                      Unidad: <span className="ml-1 font-semibold text-gray-700 dark:text-gray-300">{abreviaturaUnidad}</span>
+                    </div>
                   </div>
                 </div>
               );

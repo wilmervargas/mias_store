@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import AppLayout from '../layout/AppLayout';
 import ModuloDivisas from './ModuloDivisas';
 import ModuloProductos from './ModuloProductos';
+import ModuloCompras from './ModuloCompras';
 import CrudClasificacion from './CrudClasificacion';
 import CrudAlmacenes from './CrudAlmacenes';
 import CrudUbicaciones from './CrudUbicaciones';
@@ -28,6 +29,12 @@ const MODULOS = {
     componente: ModuloProductos,
     titulo: 'Productos y operaciones',
     descripcion: 'Gestiona productos, combos, inventario y movimientos/kardex desde un solo módulo.',
+    grupo: 'Operación',
+  },
+  compras: {
+    componente: ModuloCompras,
+    titulo: 'Compras',
+    descripcion: 'Registra compras a proveedores, gestiona borradores y procesa recepciones a inventario.',
     grupo: 'Operación',
   },
   almacenes: {

@@ -3,6 +3,7 @@
 export const ACCESO_MODULO = {
   divisas: null,
   productos: ['productos.ver', 'combos.ver', 'inventario.ver', 'movimientos.ver'],
+  compras: ['compras.ver', 'proveedores.ver'],
   almacenes: 'almacenes.ver',
   ubicaciones: 'ubicaciones.ver',
   categorias: 'categorias.ver',
@@ -29,6 +30,7 @@ export const GRUPOS_MENU = [
     title: 'Operación',
     items: [
       { id: 'productos', label: 'Productos y operaciones', icono: 'producto', hint: 'Productos, combos, inventario y movimientos/kardex' },
+      { id: 'compras', label: 'Compras', icono: 'compra', hint: 'Compras a proveedores, borradores y recepción a inventario' },
     ],
   },
   {

@@ -1,30 +1,33 @@
 import Icono from './Icono';
 import { inputClass } from './Campo';
 
-export const Buscador = ({ valor, onChange, placeholder = 'Buscar...', className = '' }) => (
-  <div className={`relative ${className}`}>
-    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">
-      <Icono nombre="buscar" className="w-4 h-4" />
-    </span>
-    <input
-      type="search"
-      value={valor}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      className={`${inputClass} pl-9 pr-8 [&::-webkit-search-cancel-button]:hidden`}
-    />
-    {valor && (
-      <button
-        type="button"
-        onClick={() => onChange('')}
-        aria-label="Limpiar búsqueda"
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-white transition-colors"
-      >
-        <Icono nombre="cerrar" className="w-3.5 h-3.5" />
-      </button>
-    )}
-  </div>
-);
+export const Buscador = ({ valor, value, onChange, placeholder = 'Buscar...', className = '' }) => {
+  const texto = valor ?? value ?? '';
+  return (
+    <div className={`relative ${className}`}>
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">
+        <Icono nombre="buscar" className="w-4 h-4" />
+      </span>
+      <input
+        type="search"
+        value={texto}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={`${inputClass} pl-9 pr-8 [&::-webkit-search-cancel-button]:hidden`}
+      />
+      {texto && (
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          aria-label="Limpiar búsqueda"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-white transition-colors"
+        >
+          <Icono nombre="cerrar" className="w-3.5 h-3.5" />
+        </button>
+      )}
+    </div>
+  );
+};
 
 export const BarraFiltros = ({
   children,

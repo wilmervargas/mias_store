@@ -262,13 +262,10 @@ class Combo
             if (isset($vistos[$productoId])) throw new InvalidArgumentException('No repitas el mismo producto en el combo');
             $vistos[$productoId] = true;
 
-            $stmt = $db->prepare("SELECT id, es_base, idestatus, nombre FROM productos WHERE id = :id LIMIT 1");
+            $stmt = $db->prepare("SELECT d.id, d.idestatus, p.nombre FROM producto_detalles d JOIN productos p ON p.id=d.producto_id WHERE d.id = :id LIMIT 1");
             $stmt->execute([':id' => $productoId]);
             $p = $stmt->fetch();
             if (!$p) throw new InvalidArgumentException("El producto #{$productoId} no existe");
-            if ((int) $p['es_base'] === 1) {
-                throw new InvalidArgumentException("El producto '{$p['nombre']}' es base; selecciona una presentación específica");
-            }
             $out[] = ['producto_id' => $productoId, 'cantidad' => $cantidad];
         }
         return $out;
@@ -287,19 +284,20 @@ class Combo
     {
         $db = Database::conectar();
         $stmt = $db->query(
-            "SELECT p.id, p.nombre, p.sku_base, p.codigo_producto, p.codigo_detalle, p.stock, p.precio, p.imagen,
-                    p.idestatus, p.es_base,
+            "SELECT d.id, p.nombre, d.sku AS sku_base, p.codigo_producto, d.codigo_detalle, d.stock, d.precio, p.imagen,
+                    d.idestatus, 0 AS es_base,
                     c.nombre AS color, c.codigo_hex AS color_hex,
                     t.nombre AS talla,
                     m.nombre AS marca,
                     cat.nombre AS categoria
-             FROM productos p
-             LEFT JOIN colores c ON c.id = p.idcolor
-             LEFT JOIN tallas t ON t.id = p.idtalla
+             FROM producto_detalles d
+             JOIN productos p ON p.id = d.producto_id
+             LEFT JOIN colores c ON c.id = d.idcolor
+             LEFT JOIN tallas t ON t.id = d.idtalla
              LEFT JOIN marcas m ON m.id = p.idmarca
              LEFT JOIN categorias cat ON cat.id = p.idcategoria
-             WHERE p.es_base = 0 AND p.idestatus = 1
-             ORDER BY p.nombre ASC, p.id ASC"
+             WHERE d.idestatus = 1
+             ORDER BY p.nombre ASC, d.id ASC"
         );
         return $stmt->fetchAll();
     }

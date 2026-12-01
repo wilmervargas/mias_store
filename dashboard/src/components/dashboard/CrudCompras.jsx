@@ -1,0 +1,238 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api } from '../../services/api';
+import { useDebounce } from '../../hooks/useDebounce';
+import { useConfirm } from '../ui/ConfirmProvider';
+import { useToast } from '../ui/ToastProvider';
+import Boton from '../ui/Boton';
+import PageHeader from '../ui/PageHeader';
+import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
+import { Select } from '../ui/Campo';
+import { Acciones, Tabla, Td, Th } from '../ui/Tabla';
+import ModalCompra from './ModalCompra';
+import Modal from '../ui/Modal';
+import { Campo, TextArea } from '../ui/Campo';
+
+const fmtBs = (v) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '—';
+  return `Bs ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
+};
+
+const estadoBadge = (estado) => {
+  if (estado === 'procesada') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300';
+  if (estado === 'anulada') return 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300';
+  return 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300';
+};
+
+const estadoLabel = (estado) => estado === 'procesada' ? 'Procesada' : estado === 'anulada' ? 'Anulada' : 'Borrador';
+
+export default function CrudCompras() {
+  const confirmar = useConfirm();
+  const toast = useToast();
+  const [items, setItems] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [modal, setModal] = useState(false);
+  const [editar, setEditar] = useState(null);
+  const [modoModal, setModoModal] = useState('crear'); // crear|editar|ver
+  const [q, setQ] = useState('');
+  const [estado, setEstado] = useState('');
+  const qDebounced = useDebounce(q);
+  const [revertirDe, setRevertirDe] = useState(null);
+  const [motivoReversion, setMotivoReversion] = useState('');
+  const [revirtiendo, setRevirtiendo] = useState(false);
+
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    const params = new URLSearchParams();
+    if (qDebounced) params.append('q', qDebounced);
+    if (estado) params.append('estado', estado);
+    const res = await api.get('compras', params.toString());
+    if (res.success) setItems(res.datos || []);
+    else toast.error(res.error || 'No se pudieron cargar las compras');
+    setCargando(false);
+  }, [qDebounced, estado, toast]);
+
+  useEffect(() => { cargar(); }, [cargar]);
+
+  const abrirCrear = () => { setEditar(null); setModoModal('crear'); setModal(true); };
+  const abrirVer = async (c) => {
+    const res = await api.get(`compras/${c.id}`);
+    setEditar(res.success ? res.datos : c);
+    setModoModal('ver');
+    setModal(true);
+  };
+  const abrirEditar = async (c) => {
+    const res = await api.get(`compras/${c.id}`);
+    setEditar(res.success ? res.datos : c);
+    setModoModal('editar');
+    setModal(true);
+  };
+
+  const procesar = async (c) => {
+    const ok = await confirmar({
+      titulo: 'Procesar compra',
+      mensaje: `¿Procesar la compra ${c.numero_compra}? Esta acción aumentará el inventario y no se podrá editar.`,
+      variante: 'exito',
+      textoConfirmar: 'Sí, procesar',
+      icono: 'check',
+    });
+    if (!ok) return;
+    const res = await api.post(`compras/${c.id}/procesar`, {});
+    if (res.success) { toast.exito(res.datos?.mensaje || res.mensaje || 'Compra procesada'); cargar(); }
+    else toast.error(res.error || 'No se pudo procesar');
+  };
+
+  const pedirReversion = (c) => {
+    setRevertirDe(c);
+    setMotivoReversion('');
+  };
+
+  const confirmarReversion = async () => {
+    if (!revertirDe) return;
+    if (revertirDe.estado === 'procesada' && !motivoReversion.trim()) {
+      toast.error('El motivo es obligatorio para revertir una compra procesada');
+      return;
+    }
+    setRevirtiendo(true);
+    const res = await api.post(`compras/${revertirDe.id}/revertir`, { motivo: motivoReversion.trim() });
+    setRevirtiendo(false);
+    if (res.success) {
+      toast.exito(res.datos?.mensaje || res.mensaje || 'Compra revertida');
+      setRevertirDe(null);
+      setMotivoReversion('');
+      cargar();
+    } else {
+      toast.error(res.error || 'No se pudo revertir');
+    }
+  };
+
+  const eliminar = async (c) => {
+    const ok = await confirmar({
+      titulo: 'Eliminar compra',
+      mensaje: `Se eliminará la compra ${c.numero_compra}. Esta acción no se puede deshacer.`,
+      variante: 'peligro',
+    });
+    if (!ok) return;
+    const res = await api.delete('compras', c.id);
+    if (res.success) { toast.exito(res.datos?.mensaje || res.mensaje || 'Compra eliminada'); cargar(); }
+    else toast.error(res.error || 'No se pudo eliminar');
+  };
+
+  const hayFiltros = Boolean(q) || estado !== '';
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        icon="compra"
+        title="Compras"
+        description="Registra compras en borrador, procésalas para aumentar inventario y revierte cuando sea necesario."
+        actions={<Boton variante="primario" icono="mas" onClick={abrirCrear}>Nueva compra</Boton>}
+      />
+
+      <BarraFiltros total={items.length} etiqueta="compras" onLimpiar={() => { setQ(''); setEstado(''); }} puedeLimpiar={hayFiltros}>
+        <Buscador value={q} onChange={setQ} placeholder="Buscar por número, factura o proveedor..." className="w-full md:flex-1" />
+        <Select value={estado} onChange={(e) => setEstado(e.target.value)} className="w-full sm:w-24">
+          <option value="">Todos</option>
+          <option value="borrador">Borrador</option>
+          <option value="procesada">Procesada</option>
+          <option value="anulada">Anulada</option>
+        </Select>
+      </BarraFiltros>
+
+      <Tabla
+        cargando={cargando}
+        vacio={items.length === 0}
+        colSpan={9}
+        textoVacio="No hay compras registradas"
+        cabecera={<>
+          <Th>Nº Compra</Th>
+          <Th>Fecha</Th>
+          <Th>Proveedor</Th>
+          <Th>Factura</Th>
+          <Th>Almacén</Th>
+          <Th align="right">Ítems</Th>
+          <Th align="right">Total</Th>
+          <Th>Estado</Th>
+          <Th align="right">Acciones</Th>
+        </>}
+      >
+        {items.map((c) => (
+          <tr key={c.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
+            <Td><span className="font-mono text-[10px] text-cyan-500">{c.numero_compra}</span></Td>
+            <Td>{c.fecha_compra || '—'}</Td>
+            <Td><span className="font-semibold text-gray-900 dark:text-white">{c.proveedor_nombre}</span></Td>
+            <Td>{c.factura_numero || '—'}</Td>
+            <Td><span className="text-[11px]">{c.almacen_codigo || c.almacen_nombre || '—'}</span></Td>
+            <Td className="text-right">{Number(c.total_items || 0)}</Td>
+            <Td className="text-right font-mono">{fmtBs(c.total)}</Td>
+            <Td>
+              <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${estadoBadge(c.estado)}`}>
+                {estadoLabel(c.estado)}
+              </span>
+            </Td>
+            <Td>
+              <Acciones>
+                <Boton variante="neutral" tamano="sm" icono="ojo" onClick={() => abrirVer(c)} aria-label="Ver" />
+                {c.estado === 'borrador' && (
+                  <>
+                    <Boton variante="neutral" tamano="sm" icono="editar" onClick={() => abrirEditar(c)} aria-label="Editar" />
+                    <Boton variante="exito" tamano="sm" icono="check" onClick={() => procesar(c)} aria-label="Procesar" />
+                    <Boton variante="advertencia" tamano="sm" icono="deshacer" onClick={() => pedirReversion(c)} aria-label="Revertir" />
+                    <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => eliminar(c)} aria-label="Eliminar" />
+                  </>
+                )}
+                {c.estado === 'procesada' && (
+                  <Boton variante="advertencia" tamano="sm" icono="deshacer" onClick={() => pedirReversion(c)} aria-label="Revertir" />
+                )}
+              </Acciones>
+            </Td>
+          </tr>
+        ))}
+      </Tabla>
+
+      {modal && (
+        <ModalCompra
+          compraEditar={editar}
+          modo={modoModal}
+          onClose={() => { setModal(false); setEditar(null); }}
+          onGuardado={cargar}
+        />
+      )}
+
+      {revertirDe && (
+        <Modal
+          titulo="Revertir compra"
+          subtitulo={revertirDe.estado === 'procesada'
+            ? 'La compra procesada revertirá el inventario. Esta acción no se puede deshacer.'
+            : 'La compra en borrador quedará anulada sin afectar inventario.'}
+          icono="deshacer"
+          tono="advertencia"
+          onClose={() => { if (!revirtiendo) { setRevertirDe(null); setMotivoReversion(''); } }}
+          maxW="max-w-lg"
+          footer={
+            <>
+              <Boton variante="neutral" onClick={() => setRevertirDe(null)} disabled={revirtiendo}>Cancelar</Boton>
+              <Boton variante="advertencia" icono="deshacer" onClick={confirmarReversion} cargando={revirtiendo}>
+                Revertir compra
+              </Boton>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <p className="text-xs text-gray-600 dark:text-gray-300">
+              Compra: <span className="font-semibold">{revertirDe.numero_compra}</span> — {revertirDe.proveedor_nombre}
+            </p>
+            <Campo label={`Motivo ${revertirDe.estado === 'procesada' ? '(obligatorio)' : '(opcional)'}`}>
+              <TextArea
+                value={motivoReversion}
+                onChange={(e) => setMotivoReversion(e.target.value)}
+                rows={3}
+                placeholder="Indica el motivo de la reversión..."
+              />
+            </Campo>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}

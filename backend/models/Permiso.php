@@ -10,6 +10,8 @@ class Permiso
         'productos'   => 'Productos y SKUs',
         'inventario'  => 'Inventario',
         'movimientos' => 'Movimientos',
+        'compras'     => 'Compras',
+        'proveedores' => 'Proveedores',
         'almacenes'   => 'Almacenes',
         'ubicaciones' => 'Ubicaciones',
         'categorias'  => 'Categorias',
@@ -28,6 +30,8 @@ class Permiso
         'crear'     => 'Crear',
         'editar'    => 'Editar',
         'eliminar'  => 'Eliminar',
+        'procesar'  => 'Procesar',
+        'revertir'  => 'Revertir',
         'gestionar' => 'Gestionar',
         'claves'    => 'Claves',
     ];

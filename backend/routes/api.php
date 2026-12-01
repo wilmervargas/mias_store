@@ -24,6 +24,8 @@ require_once __DIR__ . '/../controllers/SeguridadController.php';
 require_once __DIR__ . '/../controllers/TasaCambioController.php';
 require_once __DIR__ . '/../controllers/EmpresaController.php';
 require_once __DIR__ . '/../controllers/ComboController.php';
+require_once __DIR__ . '/../controllers/ProveedorController.php';
+require_once __DIR__ . '/../controllers/CompraController.php';
 
 $ctrlProd  = new ProductoController();
 $ctrlCat   = new CategoriaController();
@@ -43,6 +45,8 @@ $ctrlSeg   = new SeguridadController();
 $ctrlTasa  = new TasaCambioController();
 $ctrlEmp   = new EmpresaController();
 $ctrlCombo = new ComboController();
+$ctrlProv  = new ProveedorController();
+$ctrlComp  = new CompraController();
 
 // ==============================================================
 // 0. AUTENTICACION Y CONTROL DE ACCESOS
@@ -525,6 +529,62 @@ if ($metodo === 'POST' && ($url === 'empresa/documentos-rif' || $url === 'api/em
 }
 if ($metodo === 'DELETE' && preg_match('#^(?:api/)?empresa/documentos/([0-9]+)$#', $url, $m)) {
     $ctrlEmp->eliminarDocumento((int) $m[1]);
+    exit;
+}
+
+// ==============================================================
+// 13. PROVEEDORES
+// ==============================================================
+if ($metodo === 'GET' && preg_match('#^(?:api/)?proveedores/([0-9]+)$#', $url, $m)) {
+    $ctrlProv->mostrar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'proveedores' || $url === 'api/proveedores')) {
+    $ctrlProv->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'proveedores' || $url === 'api/proveedores')) {
+    $ctrlProv->crear();
+    exit;
+}
+if ($metodo === 'PUT' && preg_match('#^(?:api/)?proveedores/([0-9]+)$#', $url, $m)) {
+    $ctrlProv->actualizar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?proveedores/([0-9]+)$#', $url, $m)) {
+    $ctrlProv->eliminar((int) $m[1]);
+    exit;
+}
+
+// ==============================================================
+// 14. COMPRAS
+// ==============================================================
+if ($metodo === 'POST' && preg_match('#^(?:api/)?compras/([0-9]+)/procesar$#', $url, $m)) {
+    $ctrlComp->procesar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?compras/([0-9]+)/revertir$#', $url, $m)) {
+    $ctrlComp->revertir((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && preg_match('#^(?:api/)?compras/([0-9]+)$#', $url, $m)) {
+    $ctrlComp->mostrar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'compras' || $url === 'api/compras')) {
+    $ctrlComp->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'compras' || $url === 'api/compras')) {
+    $ctrlComp->crear();
+    exit;
+}
+if ($metodo === 'PUT' && preg_match('#^(?:api/)?compras/([0-9]+)$#', $url, $m)) {
+    $ctrlComp->actualizar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?compras/([0-9]+)$#', $url, $m)) {
+    $ctrlComp->eliminar((int) $m[1]);
     exit;
 }
 

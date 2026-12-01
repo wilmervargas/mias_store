@@ -279,8 +279,8 @@ const CrudProductos = () => {
     productos.forEach((producto) => {
       const codigoBase = producto.codigo_producto || producto.sku_base || '';
       const estatus = Number(producto.idestatus) === 1 ? 'Activo' : 'Inactivo';
-      const costoBase = Number(producto.costo_min ?? producto.costo ?? 0);
-      const precioBase = Number(producto.precio_min ?? producto.precio ?? 0);
+      const costoBase = Number(producto.costo ?? producto.costo_min ?? 0);
+      const precioBase = Number(producto.precio ?? producto.precio_min ?? 0);
       const unidadBase = producto.unidad_abreviatura || producto.unidad_medida || '';
       const detalle = detalles[producto.id] || [];
 
@@ -295,6 +295,8 @@ const CrudProductos = () => {
           ubicacion: '',
           stock: Number(producto.stock_total ?? producto.stock ?? 0),
           unidades: unidadBase,
+          costo: costoBase,
+          precio: precioBase,
         });
       } else {
         detalle.forEach((fila) => {
@@ -311,6 +313,8 @@ const CrudProductos = () => {
                 ubicacion: u.ruta_nombre || u.ruta || u.ubicacion_codigo || '',
                 stock: Number(u.cantidad || 0),
                 unidades,
+                costo: Number(fila.costo ?? 0),
+                precio: Number(fila.precio ?? 0),
               });
             });
           } else if (porAlmacen.length > 0) {
@@ -322,6 +326,8 @@ const CrudProductos = () => {
                 ubicacion: 'Sin ubicación',
                 stock: Number(a.stock || 0),
                 unidades,
+                costo: Number(fila.costo ?? 0),
+                precio: Number(fila.precio ?? 0),
               });
             });
           } else {
@@ -332,6 +338,8 @@ const CrudProductos = () => {
               ubicacion: 'Sin ubicación',
               stock: Number(fila.stock || 0),
               unidades,
+              costo: Number(fila.costo ?? 0),
+              precio: Number(fila.precio ?? 0),
             });
           }
         });
@@ -350,6 +358,7 @@ const CrudProductos = () => {
           modelo: encabezado ? (producto.modelo || '') : '',
           costo: encabezado ? costoBase : '',
           precio: encabezado ? precioBase : '',
+          precio_detalle: f.precio ?? '',
           color: f.color,
           talla: f.talla,
           almacen: f.almacen,
@@ -373,10 +382,11 @@ const CrudProductos = () => {
       { header: 'Estatus', valor: (r) => r.estatus || '' },
       { header: 'Costo', valor: (r) => r.costo },
       { header: 'Precio', valor: (r) => r.precio },
+      { header: 'Precio Det.', valor: (r) => r.precio_detalle },
       { header: 'Almacén', valor: (r) => r.almacen || '' },
+      { header: 'Ubicación', valor: (r) => r.ubicacion || '' },
       { header: 'Color', valor: (r) => r.color || '' },
       { header: 'Talla', valor: (r) => r.talla || '' },
-      { header: 'Ubicación', valor: (r) => r.ubicacion || '' },
       { header: 'Stock', valor: (r) => r.stock },
       { header: 'Unidades', valor: (r) => r.unidades || '' },
     ];
@@ -540,10 +550,10 @@ const CrudProductos = () => {
               <table className="w-full table-fixed text-[10px]">
                 <thead>
                   <tr className="uppercase tracking-wide">
-                    <th className="w-[16%] px-2 py-1 text-left font-bold">Almacén</th>
-                    <th className="px-2 py-1 text-left font-bold">Ubicación</th>
-                    <th className="w-[14%] px-2 py-1 text-left font-bold">C/Talla</th>
-                    <th className="w-[14%] px-2 py-1 text-right font-bold">Stock</th>
+                    <th className="w-[40%] px-2 py-1 text-left font-bold">Almacén / Ubicación</th>
+                    <th className="w-[20%] px-2 py-1 text-left font-bold">C/Talla</th>
+                    <th className="w-[12%] px-2 py-1 text-right font-bold">Stock</th>
+                    <th className="w-[14%] px-2 py-1 text-right font-bold">Precio</th>
                   </tr>
                 </thead>
               </table>
@@ -557,17 +567,11 @@ const CrudProductos = () => {
           const esBase = Number(producto.es_base) === 1;
           const stockTotal = Number(producto.stock_total ?? producto.stock ?? 0);
           const totalFilas = Number(producto.total_filas ?? 0);
-          const precioMin = producto.precio_min ?? producto.precio;
-          const precioMax = producto.precio_max ?? producto.precio;
-          const costoMin = producto.costo_min ?? producto.costo;
-          const costoMax = producto.costo_max ?? producto.costo;
+          const precioCab = producto.precio ?? producto.precio_min ?? 0;
+          const costoCab = producto.costo ?? producto.costo_min ?? 0;
           const fmtUsd = (n) => `$ ${Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-          const rangoPrecio = precioMin === precioMax || precioMax == null
-            ? fmtUsd(precioMin)
-            : `${fmtUsd(precioMin)} - ${fmtUsd(precioMax)}`;
-          const rangoCosto = costoMin === costoMax || costoMax == null
-            ? fmtUsd(costoMin)
-            : `${fmtUsd(costoMin)} - ${fmtUsd(costoMax)}`;
+          const precioCabFmt = fmtUsd(precioCab);
+          const costoCabFmt = fmtUsd(costoCab);
           const filasDetalle = detalles[producto.id] || [];
 
           // Cada fila de almacén representa una presentación/SKU dentro de un almacén.
@@ -647,8 +651,8 @@ const CrudProductos = () => {
                   <span className="ml-1 text-[10px] text-gray-500">{producto.unidad_abreviatura || producto.unidad_medida || ''}</span>
                 </Td>
                 <Td compacta align="right" className="whitespace-nowrap font-mono text-[11px]">
-                  <span className="block text-gray-900 dark:text-gray-100">{rangoPrecio}</span>
-                  <span className="block text-[10px] text-gray-500">Costo {rangoCosto}</span>
+                  <span className="block text-gray-900 dark:text-gray-100">{precioCabFmt}</span>
+                  <span className="block text-[10px] text-gray-500">Costo {costoCabFmt}</span>
                 </Td>
                 <Td colSpan={4} className="border-l-2 border-purple-200 p-0 align-top dark:border-purple-500/30">
                   {gruposAlmacen.length === 0 ? (
@@ -670,26 +674,29 @@ const CrudProductos = () => {
                               return (
                                 <tr key={`${producto.id}-${fila.id}-${grupo.key}-${iIdx}`}>
                                   {iIdx === 0 && (
-                                    <td rowSpan={grupo.items.length} className={`w-[16%] px-2 py-0.5 align-top ${borde}`}>
-                                      {grupo.almacen ? (
-                                        <span className="rounded-md bg-cyan-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-300">
-                                          {grupo.almacen.codigo}
-                                        </span>
-                                      ) : <span className="text-gray-500">Sin almacén</span>}
+                                    <td rowSpan={grupo.items.length} className={`w-[40%] px-2 py-0.5 align-top ${borde}`}>
+                                      <div className="flex flex-col gap-0.5">
+                                        {grupo.almacen ? (
+                                          <span className="inline-flex w-fit rounded-md bg-cyan-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-300">
+                                            {grupo.almacen.codigo}
+                                          </span>
+                                        ) : <span className="text-gray-500">Sin almacén</span>}
+                                        <span className="font-mono text-[10px] text-gray-500 dark:text-gray-400">{ubicCod || '-'}</span>
+                                      </div>
                                     </td>
                                   )}
-                                  <td className={`px-2 py-0.5 align-top font-mono text-[10px] text-gray-600 dark:text-gray-300 ${borde}`}>
-                                    {ubicCod || '-'}
-                                  </td>
-                                  <td className={`w-[14%] px-2 py-0.5 align-top ${borde}`}>
+                                  <td className={`w-[20%] px-2 py-0.5 align-top ${borde}`}>
                                     <span className="inline-flex items-center gap-1">
                                       <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-gray-300 shadow-sm dark:border-gray-600" style={{ background: fila.color_hex || '#d1d5db' }} title={fila.color || ''} />
                                       <span className="rounded bg-gray-200 px-1 py-0.5 text-[10px] font-bold text-gray-600 dark:bg-gray-800 dark:text-gray-300">{fila.talla || '-'}</span>
                                     </span>
                                   </td>
-                                  <td className={`w-[14%] whitespace-nowrap px-2 py-0.5 text-right align-top ${borde}`}>
+                                  <td className={`w-[12%] whitespace-nowrap px-2 py-0.5 text-right align-top ${borde}`}>
                                     <span className={`font-bold ${stockFila <= 0 ? 'text-rose-500' : 'text-gray-900 dark:text-white'}`}>{stockFila}</span>
                                     <span className="ml-1 text-[10px] text-gray-500">{producto.unidad_abreviatura || producto.unidad_medida || ''}</span>
+                                  </td>
+                                  <td className={`w-[14%] whitespace-nowrap px-2 py-0.5 text-right align-top text-gray-900 dark:text-gray-100 ${borde}`}>
+                                    {fmtUsd(fila.precio ?? fila.preciofull ?? 0)}
                                   </td>
                                 </tr>
                               );
