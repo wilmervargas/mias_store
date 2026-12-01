@@ -275,7 +275,7 @@ const CrudAlmacenes = () => {
       {modalAbierto && (
         <Modal
           titulo={editando ? 'Editar almacén' : 'Nuevo almacén'}
-          subtitulo={editando ? `ID #${editando.id}` : 'Al crear se genera automáticamente la ubicación General (GEN)'}
+          subtitulo={editando ? `ID #${editando.id}` : 'Sin ubicaciones: créalas manualmente en el módulo de Ubicaciones'}
           icono="almacen"
           onClose={() => setModalAbierto(false)}
           maxW="max-w-lg"

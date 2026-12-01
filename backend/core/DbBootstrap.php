@@ -87,8 +87,9 @@ class DbBootstrap
 
     /**
      * Migracion ligera e idempotente del modulo de ubicaciones.
-     * Convierte el antiguo arbol (padre_id) en campos planos por nivel y deja
-     * una ubicacion General por almacen.
+     * Convierte el antiguo arbol (padre_id) en campos planos por nivel. La
+     * ubicacion General de cada almacen se normaliza si existe, pero no se
+     * crea automaticamente: eso lo decide el usuario.
      */
     private static function asegurarUbicaciones(PDO $db): void
     {
@@ -348,7 +349,7 @@ class DbBootstrap
         }
     }
 
-    /** Garantiza una ubicacion General por almacen y normaliza es_default. */
+    /** Normaliza la ubicacion General existente de cada almacen (no la crea). */
     private static function asegurarGenerales(PDO $db): void
     {
         $tipoGen = $db->query(
@@ -411,22 +412,8 @@ class DbBootstrap
                 continue;
             }
 
-            $codigo = 'GEN';
-            $n = 2;
-            while (self::codigoExiste($db, $almacen, $codigo)) {
-                $codigo = 'GEN-' . str_pad((string) $n, 2, '0', STR_PAD_LEFT);
-                $n++;
-            }
-
-            $db->prepare(
-                "INSERT INTO `ubicaciones`
-                    (almacen_id, general, area, zona, sector, pasillo, estante, nivel,
-                     posicion, caja, vitrina, idtipo_ubicacion, codigo, nombre, ruta,
-                     ruta_nombre, profundidad, es_default, idestatus)
-                 VALUES
-                    (:a, 'General', '', '', '', '', '', '', '', '', '', :t, :c, 'General',
-                     'General', 'General', 0, 1, 1)"
-            )->execute([':a' => $almacen, ':t' => $tipoGenId, ':c' => $codigo]);
+            // Si el almacen no tiene ubicacion General se deja asi: crearla
+            // (o borrarla) es una decision manual del usuario.
         }
 
         // Solo la General es predeterminada.

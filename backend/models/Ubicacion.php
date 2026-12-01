@@ -175,11 +175,11 @@ class Ubicacion
         $fila['total_descendientes'] = $fila['total_derivadas'];
 
         $fila['puede_crear_dentro'] = !$fila['es_general'] && $fila['profundidad'] < count(self::NIVELES) - 1;
-        $fila['puede_desactivar']   = !$fila['es_general']
-            && $fila['total_inventario_uso'] === 0
+        // La General tambien puede desactivarse/eliminarse mientras no tenga
+        // inventario ni referencias en uso.
+        $fila['puede_desactivar']   = $fila['total_inventario_uso'] === 0
             && $fila['total_preferida'] === 0;
-        $fila['puede_eliminar']     = !$fila['es_general']
-            && $fila['total_inventario_uso'] === 0
+        $fila['puede_eliminar']     = $fila['total_inventario_uso'] === 0
             && $fila['total_preferida'] === 0;
     }
 
@@ -333,7 +333,12 @@ class Ubicacion
 
         $idestatus = (int) ($d['idestatus'] ?? $actual['idestatus']);
         if ($info['es_general'] && $idestatus !== 1) {
-            throw new RuntimeException('La ubicacion General del almacen no se puede desactivar.');
+            $v = self::vinculos($id);
+            if ($v['inventario'] > 0 || $v['preferida'] > 0) {
+                throw new RuntimeException(
+                    'No se puede desactivar la ubicacion: tiene inventario o referencias en uso.'
+                );
+            }
         }
 
         $columnas = self::campos();
@@ -400,10 +405,8 @@ class Ubicacion
         if (!$actual) {
             throw new InvalidArgumentException('Ubicacion no encontrada');
         }
-        if (self::filaEsGeneral($actual)) {
-            throw new RuntimeException('La ubicacion General del almacen no se puede desactivar.');
-        }
 
+        // La General tambien puede desactivarse si no tiene nada vinculado.
         $vinculos = self::vinculos($id);
         if ($vinculos['inventario'] > 0 || $vinculos['preferida'] > 0) {
             throw new RuntimeException(
@@ -428,15 +431,8 @@ class Ubicacion
                 $db->rollBack();
                 return ['ok' => false, 'codigo' => 404, 'error' => "Ubicacion #{$id} no encontrada"];
             }
-            if (self::filaEsGeneral($actual)) {
-                $db->rollBack();
-                return [
-                    'ok'     => false,
-                    'codigo' => 409,
-                    'error'  => 'La ubicacion General del almacen no se puede eliminar.',
-                ];
-            }
 
+            // La General se puede borrar si no tiene stock ni referencias.
             $stmtUso = $db->prepare(
                 "SELECT
                     (SELECT COUNT(*) FROM inventario WHERE ubicacion_id = :u1 AND cantidad <> 0) AS stock,
@@ -495,7 +491,7 @@ class Ubicacion
         $db = Database::conectar();
         $stmt = $db->prepare(
             "SELECT
-                (SELECT COUNT(*) FROM inventario      WHERE ubicacion_id = :u1) AS inventario,
+                (SELECT COUNT(*) FROM inventario      WHERE ubicacion_id = :u1 AND cantidad <> 0) AS inventario,
                 (SELECT COUNT(*) FROM producto_almacen WHERE ubicacion_preferida_id = :u2) AS preferida"
         );
         $stmt->execute([':u1' => $id, ':u2' => $id]);

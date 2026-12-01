@@ -83,27 +83,8 @@ class Almacen
         ]);
         $id = (int) $db->lastInsertId();
 
-        // Todo almacen nace con una ubicacion General protegida para poder recibir stock.
-        $tipoGeneral = $db->query(
-            "SELECT id FROM tipos_ubicacion
-             WHERE prefijo = 'GEN' OR nombre = 'General'
-             ORDER BY (prefijo = 'GEN') DESC, id ASC
-             LIMIT 1"
-        )->fetchColumn();
-        $tipoGeneralId = $tipoGeneral !== false ? (int) $tipoGeneral : 1;
-
-        // La General solo llena su propio campo: es un nivel terminal.
-        $stmt = $db->prepare(
-            "INSERT INTO ubicaciones
-                (almacen_id, general, area, zona, sector, pasillo, estante, nivel,
-                 posicion, caja, vitrina, idtipo_ubicacion, codigo, nombre, ruta,
-                 ruta_nombre, profundidad, es_default, idestatus)
-             VALUES
-                (:almacen, 'General', '', '', '', '', '', '', '', '', '', :tipo, 'GEN',
-                 'General', 'General', 'General', 0, 1, 1)"
-        );
-        $stmt->execute([':almacen' => $id, ':tipo' => $tipoGeneralId]);
-
+        // El almacen nace sin ubicaciones: crearlas es una tarea manual del
+        // usuario en el modulo de Ubicaciones (incluida la General).
         return $id;
     }
 

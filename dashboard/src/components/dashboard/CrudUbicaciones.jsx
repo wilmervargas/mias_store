@@ -320,9 +320,7 @@ const CrudUbicaciones = () => {
 
   const desactivar = async (ubicacion) => {
     if (!ubicacion.puede_desactivar) {
-      toast.error(esGeneral(ubicacion)
-        ? 'La ubicación General del almacén no se puede desactivar.'
-        : 'No se puede desactivar: tiene inventario o referencias vinculadas.');
+      toast.error('No se puede desactivar: tiene inventario o referencias vinculadas.');
       return;
     }
 
@@ -367,7 +365,7 @@ const CrudUbicaciones = () => {
 
   const eliminar = async (ubicacion) => {
     if (!ubicacion.puede_eliminar) {
-      toast.error('No se puede eliminar: tiene stock, referencias en uso o es la General.');
+      toast.error('No se puede eliminar: tiene stock o referencias en uso.');
       return;
     }
 
@@ -733,9 +731,7 @@ const CrudUbicaciones = () => {
                       icono="poder"
                       disabled={!ubicacion.puede_desactivar}
                       title={!ubicacion.puede_desactivar
-                        ? (general
-                            ? 'La ubicación General no se puede desactivar.'
-                            : 'Tiene inventario o referencias vinculadas.')
+                        ? 'Tiene inventario o referencias vinculadas.'
                         : 'Desactivar'}
                       onClick={() => desactivar(ubicacion)}
                       aria-label="Desactivar"
@@ -749,7 +745,7 @@ const CrudUbicaciones = () => {
                     icono="papelera"
                     disabled={!ubicacion.puede_eliminar}
                     title={!ubicacion.puede_eliminar
-                      ? 'Tiene stock, referencias en uso o es la General.'
+                      ? 'Tiene stock o referencias en uso.'
                       : 'Eliminar definitivamente'}
                     onClick={() => eliminar(ubicacion)}
                     aria-label="Eliminar"></Boton>
