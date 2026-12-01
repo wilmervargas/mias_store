@@ -308,8 +308,8 @@ class Producto
 
         $sql = "SELECT
                     p.id, p.nombre, p.descripcion, p.sku_base, p.codigo_producto, p.imagen, p.idestatus,
-                    p.es_base, p.idcategoria, p.idmarca, p.idmodelo, p.idunidad, p.unidad_medida,
-                    c.nombre AS categoria, m.nombre AS marca, mo.nombre AS modelo,
+                    p.es_base, p.idcategoria, p.idsubcategoria, p.idmarca, p.idmodelo, p.idunidad, p.unidad_medida,
+                    c.nombre AS categoria, sc.nombre AS subcategoria, m.nombre AS marca, mo.nombre AS modelo,
                     un.abreviatura AS unidad_abreviatura,
                     COUNT(DISTINCT h.id) AS total_filas,
                     (SELECT COALESCE(SUM(hs.stock), 0)
@@ -325,6 +325,7 @@ class Producto
                     GROUP_CONCAT(DISTINCT a.codigo ORDER BY a.codigo SEPARATOR ', ') AS almacenes_codigo
                 FROM productos p
                 LEFT JOIN categorias c ON c.id = p.idcategoria
+                LEFT JOIN subcategorias sc ON sc.id = p.idsubcategoria
                 LEFT JOIN marcas m ON m.id = p.idmarca
                 LEFT JOIN modelos mo ON mo.id = p.idmodelo
                 LEFT JOIN unidades un ON un.id = p.idunidad
@@ -335,10 +336,10 @@ class Producto
                 LEFT JOIN almacenes a ON a.id = pa.almacen_id
                 WHERE p.es_base = 1 AND " . implode(' AND ', $where) . "
                 GROUP BY p.id, p.nombre, p.descripcion, p.sku_base, p.codigo_producto, p.imagen, p.idestatus,
-                         p.es_base, p.idcategoria, p.idmarca, p.idmodelo, p.idunidad, p.unidad_medida,
-                         c.nombre, m.nombre, mo.nombre, un.abreviatura";
+                         p.es_base, p.idcategoria, p.idsubcategoria, p.idmarca, p.idmodelo, p.idunidad, p.unidad_medida,
+                         c.nombre, sc.nombre, m.nombre, mo.nombre, un.abreviatura";
         if ($having) $sql .= " HAVING " . implode(' AND ', $having);
-        $sql .= " ORDER BY p.id DESC LIMIT 500";
+        $sql .= " ORDER BY COALESCE(NULLIF(p.codigo_producto, ''), p.sku_base, '') ASC, p.id ASC LIMIT 500";
 
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
@@ -366,26 +367,32 @@ class Producto
         elseif ($stockEstado === 'sin_stock') { $where2[] = "p.stock = 0"; }
         elseif ($stockEstado === 'bajo_stock') { $where2[] = "p.stock > 0 AND p.stock < 10"; }
 
-        $sql2 = "SELECT p.id,p.nombre,p.descripcion,p.sku_base,p.codigo_producto,p.imagen,p.idestatus,p.es_base,p.idcategoria,p.idmarca,p.idmodelo,p.idunidad,p.unidad_medida,
-                        c.nombre AS categoria,m.nombre AS marca,mo.nombre AS modelo,un.abreviatura AS unidad_abreviatura,
+        $sql2 = "SELECT p.id,p.nombre,p.descripcion,p.sku_base,p.codigo_producto,p.imagen,p.idestatus,p.es_base,p.idcategoria,p.idsubcategoria,p.idmarca,p.idmodelo,p.idunidad,p.unidad_medida,
+                        c.nombre AS categoria,sc.nombre AS subcategoria,m.nombre AS marca,mo.nombre AS modelo,un.abreviatura AS unidad_abreviatura,
                         1 AS total_filas, p.stock AS stock_total, p.precio AS precio_min, p.precio AS precio_max, p.costo AS costo_min, p.costo AS costo_max,
                         co.nombre AS colores, CONCAT(co.nombre, '~', COALESCE(co.codigo_hex, '')) AS colores_detalle, ta.nombre AS tallas,
                         (SELECT GROUP_CONCAT(DISTINCT a2.codigo ORDER BY a2.codigo SEPARATOR ', ') FROM producto_almacen pa2 JOIN almacenes a2 ON a2.id=pa2.almacen_id WHERE pa2.producto_id=p.id) AS almacenes_codigo
                  FROM productos p
                  LEFT JOIN categorias c ON c.id=p.idcategoria
+                 LEFT JOIN subcategorias sc ON sc.id=p.idsubcategoria
                  LEFT JOIN marcas m ON m.id=p.idmarca
                  LEFT JOIN modelos mo ON mo.id=p.idmodelo
                  LEFT JOIN unidades un ON un.id=p.idunidad
                  LEFT JOIN colores co ON co.id=p.idcolor
                  LEFT JOIN tallas ta ON ta.id=p.idtalla
                  WHERE " . implode(' AND ', $where2) . "
-                 ORDER BY p.id DESC LIMIT 500";
+                 ORDER BY COALESCE(NULLIF(p.codigo_producto, ''), p.sku_base, '') ASC, p.id ASC LIMIT 500";
         $stmt2 = $db->prepare($sql2);
         $stmt2->execute($params2);
         $standalone = $stmt2->fetchAll();
 
         $all = array_merge($bases, $standalone);
-        usort($all, fn($a,$b) => ((int)$b['id']) <=> ((int)$a['id']));
+        usort($all, function ($a, $b) {
+            $ca = trim((string) ($a['codigo_producto'] ?? $a['sku_base'] ?? ''));
+            $cb = trim((string) ($b['codigo_producto'] ?? $b['sku_base'] ?? ''));
+            $cmp = strnatcasecmp($ca, $cb);
+            return $cmp !== 0 ? $cmp : ((int) $a['id'] <=> (int) $b['id']);
+        });
 
         $pagina = isset($f['pagina']) ? (int) $f['pagina'] : (isset($f['page']) ? (int) $f['page'] : 0);
         $porPagina = isset($f['por_pagina']) ? (int) $f['por_pagina'] : (isset($f['limit']) ? (int) $f['limit'] : 0);

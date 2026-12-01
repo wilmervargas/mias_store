@@ -61,15 +61,6 @@ export default function CrudCombos() {
     else toast.error(res.error || 'No se pudo eliminar');
   };
 
-  const columnas = useMemo(() => [
-    { header: 'SKU', valor: (r) => r.sku },
-    { header: 'Nombre', valor: (r) => r.nombre },
-    { header: 'Componentes', valor: (r) => (r.detalle || []).map((d) => `${Number(d.cantidad)}x ${d.codigo_detalle || d.codigo_producto || d.sku_base || d.producto_nombre}`).join(' | ') },
-    { header: 'Precio', valor: (r) => Number(r.precio || 0) },
-    { header: 'Disponibilidad', valor: (r) => Number(r.disponibilidad || 0) },
-    { header: 'Estatus', valor: (r) => Number(r.idestatus) === 1 ? 'Activo' : 'Inactivo' },
-  ], []);
-
   const filtrosReporte = useMemo(() => {
     const f = [];
     if (qDebounced) f.push({ label: 'Búsqueda', value: qDebounced });
@@ -78,7 +69,52 @@ export default function CrudCombos() {
   }, [qDebounced, estatus]);
 
   const exportar = (tipo) => {
-    const payload = { nombre: 'reporte_combos', titulo: 'Reporte de Combos', filtros: filtrosReporte, columnas, filas: items };
+    // Una fila por componente; los datos del combo se muestran una sola vez.
+    const filas = [];
+    items.forEach((c) => {
+      const detalle = Array.isArray(c.detalle) ? c.detalle : [];
+      const base = {
+        sku: c.sku || '',
+        nombre: c.nombre || '',
+        precio: Number(c.precio || 0),
+        disponibilidad: Number(c.disponibilidad || 0),
+        estatus: Number(c.idestatus) === 1 ? 'Activo' : 'Inactivo',
+      };
+
+      if (detalle.length === 0) {
+        filas.push({ ...base, cantidad: '', componente: 'Sin componentes', stock_comp: '' });
+        return;
+      }
+
+      detalle.forEach((d, idx) => {
+        const encabezado = idx === 0;
+        const desc = d.producto_nombre || d.codigo_detalle || d.codigo_producto || d.sku_base || '';
+        const variante = [d.color, d.talla].filter(Boolean).join(' / ');
+        filas.push({
+          sku: encabezado ? base.sku : '',
+          nombre: encabezado ? base.nombre : '',
+          precio: encabezado ? base.precio : '',
+          disponibilidad: encabezado ? base.disponibilidad : '',
+          estatus: encabezado ? base.estatus : '',
+          cantidad: Number(d.cantidad || 0),
+          componente: `${desc}${variante ? ` (${variante})` : ''}`,
+          stock_comp: d.stock ?? '',
+        });
+      });
+    });
+
+    const columnas = [
+      { header: 'SKU', valor: (r) => r.sku },
+      { header: 'Combo', valor: (r) => r.nombre },
+      { header: 'Precio', valor: (r) => r.precio },
+      { header: 'Disponibilidad', valor: (r) => r.disponibilidad },
+      { header: 'Estatus', valor: (r) => r.estatus },
+      { header: 'Cant.', valor: (r) => r.cantidad },
+      { header: 'Componente', valor: (r) => r.componente },
+      { header: 'Stock comp.', valor: (r) => r.stock_comp },
+    ];
+
+    const payload = { nombre: 'reporte_combos', titulo: 'Reporte de Combos', filtros: filtrosReporte, columnas, filas };
     if (tipo === 'excel') exportarExcel({ ...payload, hoja: 'Combos' });
     else exportarPDF(payload);
   };
@@ -138,9 +174,15 @@ export default function CrudCombos() {
             <Td><span className="font-semibold text-gray-900 dark:text-white">{c.nombre}</span></Td>
             <Td>
               <div className="space-y-0.5 text-[10px] text-gray-500 dark:text-gray-400 max-w-[320px]">
-                {(c.detalle || []).slice(0, 4).map((d) => (
-                  <div key={d.id || d.producto_id} className="truncate">{Number(d.cantidad)} x {d.codigo_detalle || d.codigo_producto || d.sku_base} - {d.producto_nombre}</div>
-                ))}
+                {(c.detalle || []).slice(0, 4).map((d) => {
+                  const variante = [d.color, d.talla].filter(Boolean).join(' / ');
+                  return (
+                    <div key={d.id || d.producto_id} className="truncate">
+                      {Number(d.cantidad)} x {d.producto_nombre || d.codigo_detalle || d.codigo_producto || d.sku_base}
+                      {variante ? ` (${variante})` : ''}
+                    </div>
+                  );
+                })}
                 {(c.detalle || []).length > 4 ? <div>+{(c.detalle || []).length - 4} más</div> : null}
               </div>
             </Td>

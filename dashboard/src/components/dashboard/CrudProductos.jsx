@@ -271,25 +271,134 @@ const CrudProductos = () => {
   const hayFiltros = Object.values(filtros).some((v) => v !== '');
 
   const exportar = (tipo) => {
+    // Reporte agrupado: los datos del producto (registro encabezado) se
+    // muestran una sola vez y debajo se despliega su stock por presentacion,
+    // almacen y ubicacion fisica.
+    const filas = [];
+
+    productos.forEach((producto) => {
+      const codigoBase = producto.codigo_producto || producto.sku_base || '';
+      const estatus = Number(producto.idestatus) === 1 ? 'Activo' : 'Inactivo';
+      const costoBase = Number(producto.costo_min ?? producto.costo ?? 0);
+      const precioBase = Number(producto.precio_min ?? producto.precio ?? 0);
+      const unidadBase = producto.unidad_abreviatura || producto.unidad_medida || '';
+      const detalle = detalles[producto.id] || [];
+
+      // Filas de detalle (sin repetir los datos del encabezado).
+      const detalleFilas = [];
+
+      if (detalle.length === 0) {
+        detalleFilas.push({
+          color: producto.colores || '',
+          talla: producto.tallas || '',
+          almacen: producto.almacenes_codigo || '',
+          ubicacion: '',
+          stock: Number(producto.stock_total ?? producto.stock ?? 0),
+          unidades: unidadBase,
+        });
+      } else {
+        detalle.forEach((fila) => {
+          const unidades = fila.unidad_medida || unidadBase;
+          const ubicaciones = Array.isArray(fila.ubicaciones) ? fila.ubicaciones : [];
+          const porAlmacen = Array.isArray(fila.stock_por_almacen) ? fila.stock_por_almacen : [];
+
+          if (ubicaciones.length > 0) {
+            ubicaciones.forEach((u) => {
+              detalleFilas.push({
+                color: fila.color || '',
+                talla: fila.talla || '',
+                almacen: u.almacen || u.almacen_codigo || '',
+                ubicacion: u.ruta_nombre || u.ruta || u.ubicacion_codigo || '',
+                stock: Number(u.cantidad || 0),
+                unidades,
+              });
+            });
+          } else if (porAlmacen.length > 0) {
+            porAlmacen.forEach((a) => {
+              detalleFilas.push({
+                color: fila.color || '',
+                talla: fila.talla || '',
+                almacen: a.almacen || a.codigo || '',
+                ubicacion: 'Sin ubicación',
+                stock: Number(a.stock || 0),
+                unidades,
+              });
+            });
+          } else {
+            detalleFilas.push({
+              color: fila.color || '',
+              talla: fila.talla || '',
+              almacen: '',
+              ubicacion: 'Sin ubicación',
+              stock: Number(fila.stock || 0),
+              unidades,
+            });
+          }
+        });
+      }
+
+      const stockTotal = detalleFilas.reduce((acc, f) => acc + Number(f.stock || 0), 0);
+
+      detalleFilas.forEach((f, idx) => {
+        const encabezado = idx === 0;
+        filas.push({
+          codigo: encabezado ? codigoBase : '',
+          producto: encabezado ? (producto.nombre || '') : '',
+          categoria: encabezado ? (producto.categoria || '') : '',
+          subcategoria: encabezado ? (producto.subcategoria || '') : '',
+          marca: encabezado ? (producto.marca || '') : '',
+          modelo: encabezado ? (producto.modelo || '') : '',
+          costo: encabezado ? costoBase : '',
+          precio: encabezado ? precioBase : '',
+          color: f.color,
+          talla: f.talla,
+          almacen: f.almacen,
+          ubicacion: f.ubicacion,
+          stock: f.stock,
+          stock_total: encabezado ? stockTotal : '',
+          unidades: f.unidades,
+          estatus: encabezado ? estatus : '',
+        });
+      });
+    });
+
     const cols = [
-      { header: 'Código', valor: (r) => r.codigo_producto || r.sku_base || '' },
-      { header: 'Nombre', valor: (r) => r.nombre || '' },
+      { header: 'Código', valor: (r) => r.codigo || '' },
+      { header: 'Producto', valor: (r) => r.producto || '' },
       { header: 'Categoría', valor: (r) => r.categoria || '' },
       { header: 'Subcategoría', valor: (r) => r.subcategoria || '' },
       { header: 'Marca', valor: (r) => r.marca || '' },
       { header: 'Modelo', valor: (r) => r.modelo || '' },
-      { header: 'Stock', valor: (r) => r.stock_total ?? r.stock ?? 0 },
-      { header: 'Costo', valor: (r) => r.costo ?? '' },
-      { header: 'Precio', valor: (r) => r.precio ?? '' },
-      { header: 'Estatus', valor: (r) => Number(r.idestatus) === 1 ? 'Activo' : 'Inactivo' },
+      { header: 'Stock total', valor: (r) => r.stock_total },
+      { header: 'Estatus', valor: (r) => r.estatus || '' },
+      { header: 'Costo', valor: (r) => r.costo },
+      { header: 'Precio', valor: (r) => r.precio },
+      { header: 'Almacén', valor: (r) => r.almacen || '' },
+      { header: 'Color', valor: (r) => r.color || '' },
+      { header: 'Talla', valor: (r) => r.talla || '' },
+      { header: 'Ubicación', valor: (r) => r.ubicacion || '' },
+      { header: 'Stock', valor: (r) => r.stock },
+      { header: 'Unidades', valor: (r) => r.unidades || '' },
     ];
     const filtrosRep = [];
     if (filtros.q) filtrosRep.push({ label: 'Búsqueda', value: filtros.q });
     if (filtros.idcategoria) filtrosRep.push({ label: 'Categoría', value: categorias.find((c) => String(c.id) === String(filtros.idcategoria))?.nombre || filtros.idcategoria });
     if (filtros.idmarca) filtrosRep.push({ label: 'Marca', value: marcas.find((m) => String(m.id) === String(filtros.idmarca))?.nombre || filtros.idmarca });
+    if (filtros.idcolor) filtrosRep.push({ label: 'Color', value: colores.find((c) => String(c.id) === String(filtros.idcolor))?.nombre || filtros.idcolor });
+    if (filtros.idtalla) filtrosRep.push({ label: 'Talla', value: tallas.find((t) => String(t.id) === String(filtros.idtalla))?.nombre || filtros.idtalla });
+    if (filtros.almacen) filtrosRep.push({ label: 'Almacén', value: almacenes.find((a) => String(a.id) === String(filtros.almacen))?.nombre || filtros.almacen });
     if (filtros.estatus !== '') filtrosRep.push({ label: 'Estatus', value: filtros.estatus === '1' ? 'Activo' : 'Inactivo' });
-    if (tipo === 'excel') exportarExcel({ nombre: 'reporte_productos', hoja: 'Productos', columnas: cols, filas: productos });
-    else exportarPDF({ nombre: 'reporte_productos', titulo: 'Reporte de Productos', filtros: filtrosRep, columnas: cols, filas: productos });
+
+    const opciones = {
+      nombre: 'reporte_productos',
+      titulo: 'Reporte de Productos',
+      filtros: filtrosRep,
+      columnas: cols,
+      filas,
+      orientacion: 'landscape',
+    };
+    if (tipo === 'excel') exportarExcel({ ...opciones, hoja: 'Productos' });
+    else exportarPDF(opciones);
   };
 
   const totalUnidades = productos.reduce((acc, p) => acc + Number(p.stock_total ?? p.stock ?? 0), 0);
@@ -528,6 +637,9 @@ const CrudProductos = () => {
                 </Td>
                 <Td compacta className="text-[11px] text-gray-400">
                   <span className="block">{producto.categoria || 'N/A'}</span>
+                  {producto.subcategoria && (
+                    <span className="block text-[10px] text-gray-500">{producto.subcategoria}</span>
+                  )}
                   <span className="block text-blue-400">{producto.marca || 'N/A'}</span>
                 </Td>
                 <Td compacta align="right">
