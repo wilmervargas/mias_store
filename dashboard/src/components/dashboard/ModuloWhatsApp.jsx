@@ -44,9 +44,19 @@ export default function ModuloWhatsApp() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
   const [to, setTo] = useState('');
-  const [message, setMessage] = useState('Mensaje de prueba desde Mia\'s Store.');
+  const [message, setMessage] = useState('Mensaje de prueba desde la empresa.');
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState(null);
+  const [empresaWhatsapp, setEmpresaWhatsapp] = useState('');
+
+  useEffect(() => {
+    api.get('empresa').then((res) => {
+      if (res.success) {
+        const ws = res.datos?.whatsapp || res.datos?.telefonos?.[0] || '';
+        setEmpresaWhatsapp(ws || '');
+      }
+    });
+  }, []);
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -107,8 +117,14 @@ export default function ModuloWhatsApp() {
     }
   };
 
-  const cleanPhone = to.replace(/\D/g, '');
-  const canSend = !sending && cleanPhone.length >= 8 && message.trim().length > 0;
+  const normalizarWa = (v) => {
+    let d = String(v || '').replace(/\D/g, '');
+    if (/^0\d{10}$/.test(d)) d = '58' + d.slice(1);
+    else if (/^\d{10}$/.test(d)) d = '58' + d;
+    return d;
+  };
+  const cleanPhone = normalizarWa(to);
+  const canSend = !sending && /^58\d{10}$/.test(cleanPhone) && message.trim().length > 0;
 
   const handleSend = async () => {
     if (!canSend) return;
@@ -132,7 +148,7 @@ export default function ModuloWhatsApp() {
     ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
     : status.needsQr
       ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
-      : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+      : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
 
   return (
     <div className="space-y-6">
@@ -151,20 +167,20 @@ export default function ModuloWhatsApp() {
         <Card>
           <CardBody className="space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Estado de la conexión</h2>
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Estado de la conexión</h2>
               <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${badgeClass}`}>
                 {STATE_LABELS[status.state] || status.state || '—'}
               </span>
             </div>
 
-            <p className="text-xs text-slate-500 dark:text-slate-400">Servicio: <code className="text-slate-700 dark:text-slate-300">ws/server</code> (proxy API PHP: <code className="text-slate-700 dark:text-slate-300">whatsapp/estado</code>)</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Servicio: <code className="text-gray-700 dark:text-gray-300">ws/server</code> (proxy API PHP: <code className="text-gray-700 dark:text-gray-300">whatsapp/estado</code>)</p>
 
-            <p className={`text-sm ${status.connected ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300'}`}>
+            <p className={`text-sm ${status.connected ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-700 dark:text-gray-300'}`}>
               {status.message || '—'}
             </p>
             {status.me ? (
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                <span className="font-medium text-slate-800 dark:text-slate-200">Emisor vinculado:</span> +{status.me}
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                <span className="font-medium text-gray-800 dark:text-gray-200">Emisor vinculado:</span> +{status.me}
               </p>
             ) : null}
 
@@ -180,18 +196,18 @@ export default function ModuloWhatsApp() {
             ) : null}
 
             {status.needsQr && status.qrDataUrl ? (
-              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/50">
+              <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-950/50">
                 <img
                   src={status.qrDataUrl}
                   alt="Código QR para vincular WhatsApp"
                   className="mx-auto h-64 w-64 rounded-lg bg-white p-2"
                 />
-                <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
+                <ol className="list-decimal space-y-1 pl-5 text-sm text-gray-700 dark:text-gray-300">
                   <li>Abre WhatsApp en el teléfono emisor.</li>
                   <li>Ve a <strong>Dispositivos vinculados</strong>.</li>
                   <li>Toca <strong>Vincular un dispositivo</strong> y escanea este QR.</li>
                 </ol>
-                <p className="text-xs text-slate-500 dark:text-slate-400">El código se renueva automáticamente.</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">El código se renueva automáticamente.</p>
               </div>
             ) : null}
 
@@ -231,32 +247,59 @@ export default function ModuloWhatsApp() {
                 <Icono nombre="enviar" className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Enviar mensaje</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Envío manual (rutina WhatsApp Web)</p>
+                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Enviar mensaje</h2>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Envío manual (rutina WhatsApp Web)</p>
               </div>
             </div>
 
-            <Campo label="Número destino" hint="Formato internacional, solo dígitos (sin +, espacios ni guiones). Ej: 584141234567">
-              <Input
-                type="tel"
-                inputMode="numeric"
-                placeholder="584141234567"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                autoComplete="off"
-              />
+            <Campo label="Número destino" hint="Puedes escribir 0424 4032682; para WhatsApp se usa 584244032682.">
+              <div className="space-y-2">
+                <Input
+                  type="tel"
+                  inputMode="numeric"
+                  placeholder={empresaWhatsapp || '0424 4032682'}
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                  autoComplete="off"
+                />
+                {empresaWhatsapp ? (
+                  <button
+                    type="button"
+                    onClick={() => setTo(empresaWhatsapp)}
+                    className="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
+                  >
+                    Usar WhatsApp de empresa: +{empresaWhatsapp}
+                  </button>
+                ) : (
+                  <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                    No hay teléfonos de contacto configurados en Empresa.
+                  </p>
+                )}
+              </div>
             </Campo>
 
             <Campo label="Mensaje">
               <TextArea rows={8} value={message} onChange={(e) => setMessage(e.target.value)} />
             </Campo>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Boton variante="exito" icono="enviar" onClick={handleSend} disabled={!canSend} cargando={sending}>
-                Enviar WhatsApp
+                Enviar por servicio
+              </Boton>
+              <Boton
+                variante="neutral"
+                icono="whatsapp"
+                onClick={() => {
+                  if (!/^58\d{10}$/.test(cleanPhone)) { alert('Indica un número destino válido.'); return; }
+                  const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message || '')}`;
+                  window.open(url, '_blank', 'noopener,noreferrer');
+                }}
+                disabled={!/^58\d{10}$/.test(cleanPhone) || !message.trim()}
+              >
+                Abrir WhatsApp Web (manual)
               </Boton>
               {!status.connected ? (
-                <span className="text-xs text-amber-600 dark:text-amber-400">El servicio debe estar conectado para enviar.</span>
+                <span className="text-xs text-amber-600 dark:text-amber-400">El envío por servicio requiere conexión; la opción manual funciona sin el servicio.</span>
               ) : null}
             </div>
 

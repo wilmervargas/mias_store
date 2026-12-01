@@ -5,14 +5,17 @@ const ThemeContext = createContext();
 
 // 2. Proveedor de Tema
 export const ThemeProvider = ({ children }) => {
-    // Inicializar leyendo localStorage o por defecto 'dark'
+    // Inicializar leyendo localStorage o por defecto 'light'
     const [theme, setTheme] = useState(() => {
-        return localStorage.getItem('mias_store_theme') || 'dark';
+        return localStorage.getItem('mias_store_theme') || 'light';
     });
 
-    // Guardar en localStorage cuando cambie el tema
+    // Guardar en localStorage y aplicar clase dark
     useEffect(() => {
         localStorage.setItem('mias_store_theme', theme);
+        const root = document.documentElement;
+        root.classList.toggle('dark', theme === 'dark');
+        root.classList.toggle('light', theme === 'light');
     }, [theme]);
 
     // Alternar entre claro y oscuro

@@ -33,6 +33,21 @@ class UbicacionController
         }
     }
 
+    /** GET /?url=ubicaciones/sugerir&almacen=1&tipo=2 */
+    public function sugerir(): void
+    {
+        try {
+            $almacen = isset($_GET['almacen']) ? (int) $_GET['almacen'] : 0;
+            $tipo    = isset($_GET['tipo']) ? (int) $_GET['tipo'] : 0;
+
+            responder(true, Ubicacion::sugerir($almacen, $tipo), 200);
+        } catch (InvalidArgumentException $e) {
+            responder(false, $e->getMessage(), 400);
+        } catch (Throwable $e) {
+            responder(false, $e->getMessage(), 500);
+        }
+    }
+
     public function mostrar(int $id): void
     {
         try {
@@ -59,6 +74,10 @@ class UbicacionController
             }
             $id = Ubicacion::crear($datos);
             responder(true, ['id' => $id, 'mensaje' => 'Ubicacion creada correctamente'], 201);
+        } catch (InvalidArgumentException $e) {
+            responder(false, $e->getMessage(), 400);
+        } catch (RuntimeException $e) {
+            responder(false, $e->getMessage(), 409);
         } catch (Throwable $e) {
             responder(false, $e->getMessage(), 500);
         }
@@ -82,6 +101,10 @@ class UbicacionController
             }
             Ubicacion::actualizar($id, $fusion);
             responder(true, ['mensaje' => 'Ubicacion actualizada correctamente'], 200);
+        } catch (InvalidArgumentException $e) {
+            responder(false, $e->getMessage(), 400);
+        } catch (RuntimeException $e) {
+            responder(false, $e->getMessage(), 409);
         } catch (Throwable $e) {
             responder(false, $e->getMessage(), 500);
         }
@@ -97,11 +120,20 @@ class UbicacionController
                 if (!$resultado['ok']) {
                     responder(false, $resultado['error'], $resultado['codigo']);
                 }
-                responder(true, ['mensaje' => "Ubicacion #{$id} eliminada definitivamente"], 200);
+                $eliminadas = (int) ($resultado['eliminadas'] ?? 1);
+                responder(true, [
+                    'mensaje'         => "Ubicacion #{$id} eliminada definitivamente",
+                    'eliminadas'      => $eliminadas,
+                    'inventario_cero' => $resultado['inventario_cero'] ?? 0,
+                ], 200);
             }
 
             Ubicacion::eliminar($id);
             responder(true, ['mensaje' => "Ubicacion #{$id} marcada como Inactiva"], 200);
+        } catch (InvalidArgumentException $e) {
+            responder(false, $e->getMessage(), 400);
+        } catch (RuntimeException $e) {
+            responder(false, $e->getMessage(), 409);
         } catch (Throwable $e) {
             responder(false, $e->getMessage(), 500);
         }
@@ -111,9 +143,19 @@ class UbicacionController
     {
         $errores = [];
         if (empty($datos['almacen_id'])) $errores[] = 'Debes indicar el almacen';
-        if (empty($datos['idtipo_ubicacion'])) $errores[] = 'Debes indicar el tipo de ubicacion';
-        if (empty($datos['codigo'])) $errores[] = 'El codigo de la ubicacion es obligatorio';
-        if (empty($datos['nombre'])) $errores[] = 'El nombre de la ubicacion es obligatorio';
+
+        $niveles = ['general', 'area', 'zona', 'sector', 'pasillo', 'estante', 'nivel', 'posicion', 'caja', 'vitrina'];
+        $hayNivel = false;
+        foreach ($niveles as $nivel) {
+            if (trim((string) ($datos[$nivel] ?? '')) !== '') {
+                $hayNivel = true;
+                break;
+            }
+        }
+        if (!$hayNivel) {
+            $errores[] = 'Debes indicar al menos el nivel General o el Area';
+        }
+
         return $errores;
     }
 }

@@ -51,6 +51,8 @@ class MarcaController
             $nuevoId = Marca::crear($nombre);
 
             responder(true, ['id' => $nuevoId, 'nombre' => $nombre, 'mensaje' => 'Marca registrada exitosamente'], 201);
+        } catch (RuntimeException $e) {
+            responder(false, $e->getMessage(), 409);
         } catch (Throwable $e) {
             responder(false, $e->getMessage(), 500);
         }
@@ -77,6 +79,8 @@ class MarcaController
 
             Marca::actualizar($id, trim((string) $fusion['nombre']), (int) $fusion['idestatus']);
             responder(true, ['mensaje' => 'Marca actualizada con exito'], 200);
+        } catch (RuntimeException $e) {
+            responder(false, $e->getMessage(), 409);
         } catch (Throwable $e) {
             responder(false, $e->getMessage(), 500);
         }

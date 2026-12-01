@@ -1,6 +1,12 @@
 // Capa de red: unico punto de contacto con la API PHP de Mia's Store.
 // Convencion: index.php?url=recurso
-const API_BASE = 'http://localhost:8000/index.php?url=';
+const obtenerHostApi = () => {
+  if (typeof window === 'undefined' || !window.location?.hostname) return 'localhost';
+  const host = window.location.hostname;
+  return host.includes(':') ? `[${host}]` : host;
+};
+
+const API_BASE = `http://${obtenerHostApi()}:8000/index.php?url=`;
 
 const leerRespuesta = async (res) => {
   let texto = '';
@@ -22,7 +28,13 @@ const leerRespuesta = async (res) => {
 
 const pedir = async (url, opciones = {}) => {
   try {
-    const res = await fetch(url, opciones);
+    const res = await fetch(url, { credentials: 'include', ...opciones });
+
+    // Sesion expirada o cuenta desactivada: el AuthContext vuelve al login.
+    if (res.status === 401 && !url.includes('auth/login')) {
+      window.dispatchEvent(new CustomEvent('mias:sesion-expirada'));
+    }
+
     return await leerRespuesta(res);
   } catch {
     return {
@@ -42,7 +54,7 @@ export const api = {
     pedir(`${API_BASE}${recurso}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(datos),
+      body: JSON.stringify(datos ?? {}),
     }),
 
   // PUT: actualizar (parcial) un registro por ID
@@ -50,7 +62,7 @@ export const api = {
     pedir(`${API_BASE}${recurso}/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(datos),
+      body: JSON.stringify(datos ?? {}),
     }),
 
   // DELETE: borrado logico por ID. Con params="fisico=1" hace borrado fisico.
@@ -64,6 +76,15 @@ export const api = {
     return pedir(`${API_BASE}${recurso}/${id}/imagen`, {
       method: 'POST',
       // NO poner Content-Type: el navegador agrega el boundary automaticamente
+      body: form,
+    });
+  },
+
+  subirImagenes: async (recurso, id, archivos = []) => {
+    const form = new FormData();
+    archivos.forEach((a) => form.append('imagenes[]', a));
+    return pedir(`${API_BASE}${recurso}/${id}/imagenes`, {
+      method: 'POST',
       body: form,
     });
   },

@@ -5,12 +5,12 @@ export default function Header({ busqueda, setBusqueda, categoriaActiva, setCate
     const { isDark } = useTheme();
 
     return (
-        <header className={`py-12 px-6 border-b transition-colors duration-300 ${isDark
-                ? 'bg-gradient-to-b from-slate-900 to-slate-950 border-slate-800 text-white'
-                : 'bg-gradient-to-b from-slate-50 to-slate-100 border-slate-200 text-slate-900'
+        <header className={`py-16 px-6 border-b transition-colors duration-300 ${isDark
+                ? 'bg-slate-950 border-slate-800 text-white'
+                : 'bg-slate-50 border-slate-200 text-slate-900'
             }`}>
             <div className="max-w-4xl mx-auto text-center">
-                <span className="px-3.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs font-bold uppercase tracking-widest inline-block mb-3">
+                <span className="px-3.5 py-1 rounded-full bg-pink-500/10 border border-pink-500/20 text-pink-500 text-xs font-bold uppercase tracking-widest inline-block mb-3">
                     Catálogo Oficial 2026
                 </span>
                 <h1 className="text-3xl md:text-5xl font-black mb-4 tracking-tight">
@@ -29,8 +29,8 @@ export default function Header({ busqueda, setBusqueda, categoriaActiva, setCate
                         value={busqueda}
                         onChange={(e) => setBusqueda(e.target.value)}
                         className={`w-full pl-12 pr-4 py-3.5 rounded-2xl text-sm outline-none transition-all border shadow-inner ${isDark
-                                ? 'bg-black/40 border-slate-800 text-white focus:border-rose-500 placeholder:text-slate-600'
-                                : 'bg-white border-slate-300 text-slate-800 focus:border-rose-500 placeholder:text-slate-400'
+                                ? 'bg-slate-900 border-slate-700 text-white focus:border-pink-400 placeholder:text-slate-500'
+                                : 'bg-white border-slate-300 text-slate-800 focus:border-pink-500 placeholder:text-slate-400'
                             }`}
                     />
                 </div>
@@ -41,11 +41,11 @@ export default function Header({ busqueda, setBusqueda, categoriaActiva, setCate
                         <button
                             key={cat}
                             onClick={() => setCategoriaActiva(cat)}
-                            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${categoriaActiva === cat
-                                    ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/20'
+                            className={`px-4 py-2 rounded-[6px] text-xs font-bold transition-all cursor-pointer ${categoriaActiva === cat
+                                    ? 'bg-pink-500 text-white shadow-lg shadow-pink-500/25'
                                     : isDark
-                                        ? 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
-                                        : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
+                                        ? 'bg-slate-900 text-slate-400 hover:text-white border border-slate-700'
+                                        : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-300'
                                 }`}
                         >
                             {cat}

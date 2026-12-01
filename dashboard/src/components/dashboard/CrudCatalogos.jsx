@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useConfirm } from '../ui/ConfirmProvider';
@@ -9,11 +9,15 @@ import Icono from '../ui/Icono';
 import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
 import { Campo, Input, Select } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
+import CrudMarcas from './CrudMarcas';
+import { exportarExcel, exportarPDF } from '../../utils/reportes';
 
 const TABS = [
+  { id: 'marcas', label: 'Marcas', singular: 'Marca', icono: 'marca' },
   { id: 'modelos', label: 'Modelos', singular: 'Modelo', icono: 'modelo' },
   { id: 'colores', label: 'Colores', singular: 'Color', icono: 'color' },
   { id: 'tallas', label: 'Tallas', singular: 'Talla', icono: 'talla' },
+  { id: 'unidades', label: 'Unidades', singular: 'Unidad', icono: 'inventario' },
 ];
 
 const formVacio = {
@@ -22,13 +26,14 @@ const formVacio = {
   codigo_hex: '#000000',
   tipo: 'letra',
   orden: 0,
+  abreviatura: '',
 };
 
-const CrudCatalogos = () => {
+const CrudCatalogos = ({ tabFijo = null }) => {
   const confirmar = useConfirm();
   const toast = useToast();
 
-  const [tab, setTab] = useState('modelos');
+  const [tab, setTab] = useState(tabFijo || 'marcas');
   const [items, setItems] = useState([]);
   const [marcas, setMarcas] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -37,15 +42,23 @@ const CrudCatalogos = () => {
   const [editando, setEditando] = useState(null);
   const [modalAbierto, setModalAbierto] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const marcasRef = useRef(null);
 
   const qDebounced = useDebounce(filtros.q);
   const tabActual = TABS.find((t) => t.id === tab) || TABS[0];
+  // "Unidades" es un modulo principal del menu; no se muestra como pestaña aqui.
+  const tabsVisibles = TABS.filter((t) => t.id !== 'unidades');
 
-  useEffect(() => {
-    api.get('marcas').then((r) => setMarcas(r.datos || []));
+  const cargarMarcas = useCallback(async () => {
+    const res = await api.get('marcas');
+    if (res.success) setMarcas(res.datos || []);
   }, []);
 
+  useEffect(() => { cargarMarcas(); }, [cargarMarcas]);
+  useEffect(() => { if (tab === 'modelos') cargarMarcas(); }, [tab, cargarMarcas]);
+
   const cargar = useCallback(async () => {
+    if (tab === 'marcas') { setCargando(false); return; }
     setCargando(true);
     const params = new URLSearchParams({ todos: '1' });
     if (qDebounced) params.append('q', qDebounced);
@@ -78,6 +91,7 @@ const CrudCatalogos = () => {
       codigo_hex: item.codigo_hex || '#000000',
       tipo: item.tipo || 'letra',
       orden: item.orden ?? 0,
+      abreviatura: item.abreviatura || '',
     });
     setModalAbierto(true);
   };
@@ -95,6 +109,13 @@ const CrudCatalogos = () => {
     if (tab === 'tallas') {
       payload.tipo = form.tipo;
       payload.orden = Number(form.orden) || 0;
+    }
+    if (tab === 'unidades') {
+      if (!form.abreviatura.trim()) {
+        toast.error('La abreviatura es obligatoria');
+        return;
+      }
+      payload.abreviatura = form.abreviatura.trim().toUpperCase();
     }
 
     setGuardando(true);
@@ -193,38 +214,108 @@ const CrudCatalogos = () => {
   const limpiar = () => setFiltros({ q: '', estatus: '', idmarca: '', tipo: '' });
   const hayFiltros = filtros.q !== '' || filtros.estatus !== '' || filtros.idmarca !== '' || filtros.tipo !== '';
 
+  const exportar = (tipo) => {
+    const filtrosRep = [];
+    if (filtros.q) filtrosRep.push({ label: 'Búsqueda', value: filtros.q });
+    if (filtros.estatus !== '') filtrosRep.push({ label: 'Estatus', value: filtros.estatus === '1' ? 'Activo' : 'Inactivo' });
+    if (filtros.idmarca && tab === 'modelos') filtrosRep.push({ label: 'Marca', value: marcas.find((m) => String(m.id) === String(filtros.idmarca))?.nombre || filtros.idmarca });
+    if (filtros.tipo && tab === 'tallas') filtrosRep.push({ label: 'Tipo', value: filtros.tipo });
+    const nombre = `reporte_${tab}`;
+    const titulo = `Reporte de ${tabActual.label}`;
+
+    if (tab === 'modelos') {
+      const cols = [
+        { header: 'ID', valor: (r) => r.id },
+        { header: 'Modelo', valor: (r) => r.nombre },
+        { header: 'Productos', valor: (r) => r.productos_nombres || (Number(r.total_productos) > 0 ? `${r.total_productos} producto(s)` : 'Sin productos') },
+        { header: 'Estatus', valor: (r) => Number(r.idestatus) === 1 ? 'Activo' : 'Inactivo' },
+      ];
+      const grupos = new Map();
+      items.forEach((m) => {
+        const marca = m.marca_nombre || m.marca || 'Sin marca';
+        if (!grupos.has(marca)) grupos.set(marca, []);
+        grupos.get(marca).push(m);
+      });
+      const secciones = Array.from(grupos.entries()).map(([marca, filas]) => ({
+        titulo: `Marca: ${marca}`,
+        columnas: cols,
+        filas,
+        columnStyles: {
+          0: { cellWidth: 35, halign: 'right' },
+          1: { cellWidth: 140 },
+          2: { cellWidth: 'auto' },
+          3: { cellWidth: 55, halign: 'center' },
+        },
+      }));
+      const opts = { nombre, titulo, filtros: filtrosRep, secciones };
+      if (tipo === 'excel') exportarExcel({ ...opts, hoja: tabActual.label });
+      else exportarPDF(opts);
+      return;
+    }
+
+    const cols = [
+      { header: 'ID', valor: (r) => r.id },
+      { header: 'Nombre', valor: (r) => r.nombre },
+      ...(tab === 'colores' ? [
+        { header: 'Color', valor: () => '', fondo: (r) => r.codigo_hex || '' },
+        { header: 'Hex', valor: (r) => r.codigo_hex || '' },
+      ] : []),
+      ...(tab === 'tallas' ? [{ header: 'Tipo', valor: (r) => r.tipo || '' }, { header: 'Orden', valor: (r) => r.orden ?? '' }] : []),
+      ...(tab === 'unidades' ? [{ header: 'Abreviatura', valor: (r) => r.abreviatura || '' }] : []),
+      { header: 'Estatus', valor: (r) => Number(r.idestatus) === 1 ? 'Activo' : 'Inactivo' },
+    ];
+    if (tipo === 'excel') exportarExcel({ nombre, hoja: tabActual.label, titulo, filtros: filtrosRep, columnas: cols, filas: items });
+    else exportarPDF({ nombre, titulo, filtros: filtrosRep, columnas: cols, filas: items });
+  };
+
   const colSpan = tab === 'tallas' ? 7 : 6;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-black text-slate-900 dark:text-white">Catálogos</h2>
-          <p className="text-[11px] text-slate-500 mt-0.5">Modelos, colores y tallas de los productos</p>
+          <h2 className="text-sm font-black text-gray-900 dark:text-white">
+            {tabFijo ? tabActual.label : 'Catálogos'}
+          </h2>
+          <p className="text-[11px] text-gray-500 mt-0.5">
+            {tabFijo
+              ? `Gestiona las ${tabActual.label.toLowerCase()} disponibles para los productos`
+              : 'Marcas, modelos, colores y tallas de los productos'}
+          </p>
         </div>
-        <Boton variante="primario" icono="mas" onClick={abrirCrear}>
-          Nuevo {tabActual.singular}
-        </Boton>
+        <div className="flex items-center gap-2">
+          <Boton variante="neutral" icono="excel" onClick={() => tab === 'marcas' ? marcasRef.current?.exportar('excel') : exportar('excel')}>Excel</Boton>
+          <Boton variante="neutral" icono="pdf" onClick={() => tab === 'marcas' ? marcasRef.current?.exportar('pdf') : exportar('pdf')}>PDF</Boton>
+          <Boton variante="primario" icono="mas" onClick={() => tab === 'marcas' ? marcasRef.current?.abrirCrear() : abrirCrear()}>
+            {tab === 'marcas' ? 'Nueva Marca' : `Nuevo ${tabActual.singular}`}
+          </Boton>
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => cambiarTab(t.id)}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
-              tab === t.id
-                ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/20'
-                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
-            }`}
-          >
-            <Icono nombre={t.icono} className="w-4 h-4" />
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {!tabFijo && (
+        <div className="flex flex-wrap gap-2">
+          {tabsVisibles.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => cambiarTab(t.id)}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+                tab === t.id
+                  ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/20'
+                  : 'bg-gray-900 text-gray-400 hover:text-white border border-gray-800'
+              }`}
+            >
+              <Icono nombre={t.icono} className="w-4 h-4" />
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
+      {tab === 'marcas' ? (
+        <CrudMarcas ref={marcasRef} embebido />
+      ) : (
+        <>
       <BarraFiltros
         total={items.length}
         etiqueta={tabActual.label.toLowerCase()}
@@ -286,36 +377,35 @@ const CrudCatalogos = () => {
             {tab === 'colores' && <Th>Muestra</Th>}
             {tab === 'tallas' && <Th>Tipo</Th>}
             {tab === 'tallas' && <Th align="right">Orden</Th>}
+            {tab === 'unidades' && <Th>Abreviatura</Th>}
             <Th align="right">Productos</Th>
             <Th>Estado</Th>
-            <Th align="right">Acciones</Th>
+            <Th align="center">Acciones</Th>
           </>
         }
       >
         {items.map((item) => {
           const activo = Number(item.idestatus) === 1;
           return (
-            <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-              <Td className="font-mono text-slate-500">#{item.id}</Td>
-              <Td className="font-bold text-slate-900 dark:text-white">{item.nombre}</Td>
+            <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
+              <Td className="font-mono text-gray-500">#{item.id}</Td>
+              <Td className="font-bold text-gray-900 dark:text-white">{item.nombre}</Td>
               {tab === 'modelos' && <Td className="text-blue-400">{item.marca || '—'}</Td>}
               {tab === 'colores' && (
                 <Td>
-                  <span className="inline-flex items-center gap-2 text-slate-400 font-mono text-[10px]">
-                    <span className="w-4 h-4 rounded-full border border-slate-700" style={{ background: item.codigo_hex || 'transparent' }} />
+                  <span className="inline-flex items-center gap-2 text-gray-400 font-mono text-[10px]">
+                    <span className="w-4 h-4 rounded-full border border-gray-700" style={{ background: item.codigo_hex || 'transparent' }} />
                     {item.codigo_hex || '—'}
                   </span>
                 </Td>
               )}
-              {tab === 'tallas' && <Td className="text-slate-400">{item.tipo}</Td>}
-              {tab === 'tallas' && <Td align="right" className="text-slate-400">{item.orden}</Td>}
-              <Td align="right" className="text-slate-300">{item.total_productos}</Td>
+              {tab === 'tallas' && <Td className="text-gray-400">{item.tipo}</Td>}
+              {tab === 'tallas' && <Td align="right" className="text-gray-400">{item.orden}</Td>}
+              {tab === 'unidades' && <Td className="font-mono text-cyan-400">{item.abreviatura || '—'}</Td>}
+              <Td align="right" className="text-gray-300">{item.total_productos}</Td>
               <Td><BadgeEstado activo={activo} /></Td>
-              <Td align="right">
-                <Acciones>
-                  <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(item)}>
-                    Editar
-                  </Boton>
+              <Td align="center"><Acciones>
+                  <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(item)} title="Editar" aria-label="Editar"></Boton>
                   {activo ? (
                     <Boton
                       tamano="sm"
@@ -324,13 +414,9 @@ const CrudCatalogos = () => {
                       disabled={item.puede_desactivar === false}
                       title={item.puede_desactivar === false ? 'Tiene productos vinculados. Reasígnalos primero.' : undefined}
                       onClick={() => desactivar(item)}
-                    >
-                      Desactivar
-                    </Boton>
+                     aria-label="Desactivar"></Boton>
                   ) : (
-                    <Boton tamano="sm" variante="exito" icono="refrescar" onClick={() => reactivar(item)}>
-                      Reactivar
-                    </Boton>
+                    <Boton tamano="sm" variante="exito" icono="refrescar" onClick={() => reactivar(item)} title="Reactivar" aria-label="Reactivar"></Boton>
                   )}
                   <Boton
                     tamano="sm"
@@ -339,9 +425,7 @@ const CrudCatalogos = () => {
                     disabled={!item.puede_eliminar}
                     title={!item.puede_eliminar ? 'Tiene productos vinculados.' : undefined}
                     onClick={() => eliminar(item)}
-                  >
-                    Eliminar
-                  </Boton>
+                   aria-label="Eliminar"></Boton>
                 </Acciones>
               </Td>
             </tr>
@@ -396,7 +480,7 @@ const CrudCatalogos = () => {
                     type="color"
                     value={form.codigo_hex || '#000000'}
                     onChange={(e) => setForm({ ...form, codigo_hex: e.target.value })}
-                    className="h-10 w-14 bg-slate-950 border border-slate-800 rounded-xl cursor-pointer"
+                    className="h-10 w-14 bg-gray-950 border border-gray-800 rounded-xl cursor-pointer"
                   />
                   <Input
                     value={form.codigo_hex || ''}
@@ -429,8 +513,23 @@ const CrudCatalogos = () => {
                 </Campo>
               </div>
             )}
+
+            {tab === 'unidades' && (
+              <Campo label="Abreviatura" required hint="Ej: UND, PZA, DOC, KG. Se usa en listados y stock.">
+                <Input
+                  required
+                  value={form.abreviatura}
+                  onChange={(e) => setForm({ ...form, abreviatura: e.target.value.toUpperCase() })}
+                  placeholder="UND"
+                  className="font-mono uppercase"
+                  maxLength={20}
+                />
+              </Campo>
+            )}
           </form>
         </Modal>
+      )}
+        </>
       )}
     </div>
   );

@@ -15,6 +15,9 @@ Esta version amplia el proyecto original (Clases 1-3) con:
   - `productos.stock` se mantiene como total cacheado y lo
     actualizan triggers a partir de `inventario`.
 
+  Guia detallada y criterios unificados del modulo de ubicaciones:
+      GUIA_UBICACIONES_MIAS_STORE.md
+
 --------------------------------------------------------
 1. ARCHIVOS DE BASE DE DATOS
 --------------------------------------------------------
@@ -22,6 +25,12 @@ Esta version amplia el proyecto original (Clases 1-3) con:
   database/migracion_v2.sql
       Migracion incremental para una base que ya tiene datos.
       Ya fue aplicada sobre la base `mias_store` actual.
+
+  database/migracion_ubicaciones_niveles.sql
+      Migracion del modulo de ubicaciones: agrega orden,
+      prefijo y descripcion a los 10 niveles fisicos, y
+      ruta_nombre / es_default a las ubicaciones existentes.
+      Idempotente; tambien la aplica DbBootstrap al iniciar.
 
   database/mias_store_v2.sql
       Esquema limpio V2 para una instalacion nueva.
@@ -44,10 +53,12 @@ Esta version amplia el proyecto original (Clases 1-3) con:
   colores          Catalogo de colores con codigo HEX.
   tallas           Catalogo de tallas (letra, numero, libre).
   almacenes        Almacenes fisicos. Cada uno tiene un codigo.
-  tipos_ubicacion  General, Zona, Sector, Pasillo, Estante,
-                   Nivel, Posicion, Caja, Vitrina, Area.
+  tipos_ubicacion  10 niveles fisicos ordenados: General, Area,
+                   Zona, Sector, Pasillo, Estante, Nivel, Posicion,
+                   Caja y Vitrina. Guarda orden, prefijo y descripcion.
   ubicaciones      Arbol de ubicaciones por almacen. Guarda
-                   padre_id, ruta completa y profundidad.
+                   padre_id, ruta tecnica, ruta_nombre legible,
+                   profundidad y es_default (General protegida).
   producto_almacen SKU por almacen, ubicacion preferida y
                    stock minimo/maximo.
   inventario       Cantidad por producto + ubicacion fisica.
@@ -103,7 +114,8 @@ Esta version amplia el proyecto original (Clases 1-3) con:
       GET    ?url=ubicaciones/tipos
       POST   ?url=ubicaciones
       PUT    ?url=ubicaciones/{id}
-      DELETE ?url=ubicaciones/{id}
+      DELETE ?url=ubicaciones/{id}          (desactiva; exige hoja sin uso)
+      DELETE ?url=ubicaciones/{id}?fisico=1 (elimina la rama completa sin uso)
 
   Catalogos
       GET/POST      ?url=modelos   ?url=colores   ?url=tallas

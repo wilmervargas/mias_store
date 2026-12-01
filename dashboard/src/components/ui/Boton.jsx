@@ -1,10 +1,10 @@
 import Icono from './Icono';
 
 const VARIANTES = {
-  primario: 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm border border-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500',
+  primario: 'bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white shadow-sm border-0 dark:from-pink-500 dark:to-purple-600',
   exito: 'bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600',
-  neutral: 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700',
-  fantasma: 'bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-transparent dark:hover:bg-slate-800 dark:text-slate-300 dark:hover:text-white',
+  neutral: 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-200 dark:border-gray-700',
+  fantasma: 'bg-transparent hover:bg-gray-100 text-gray-600 hover:text-gray-900 border border-transparent dark:hover:bg-gray-800 dark:text-gray-300 dark:hover:text-white',
   advertencia: 'bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30',
   peligro: 'bg-rose-600 hover:bg-rose-700 text-white border border-rose-600',
   info: 'bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 dark:bg-cyan-500/10 dark:hover:bg-cyan-500/20 dark:text-cyan-300 dark:border-cyan-500/30',
@@ -31,10 +31,7 @@ const Boton = ({
     <button
       type={type}
       disabled={disabled || cargando}
-      className={`inline-flex items-center justify-center rounded-xl font-bold transition-colors
-        disabled:opacity-50 disabled:cursor-not-allowed
-        focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60
-        ${VARIANTES[variante] || VARIANTES.neutral} ${TAMANOS[tamano] || TAMANOS.md} ${className}`}
+      className={`inline-flex items-center justify-center rounded-[6px] font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400/60 ${VARIANTES[variante] || VARIANTES.neutral} ${TAMANOS[tamano] || TAMANOS.md} ${className}`}
       {...props}
     >
       {cargando ? (

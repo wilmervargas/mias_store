@@ -8,6 +8,7 @@ import Modal from '../ui/Modal';
 import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
 import { Campo, Input, Select } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
+import { exportarExcel, exportarPDF } from '../../utils/reportes';
 
 const vacio = { codigo: '', nombre: '', direccion: '', telefono: '' };
 
@@ -166,16 +167,33 @@ const CrudAlmacenes = () => {
   const limpiar = () => setFiltros({ q: '', estatus: '' });
   const hayFiltros = filtros.q !== '' || filtros.estatus !== '';
 
+  const exportar = (tipo) => {
+    const cols = [
+      { header: 'Código', valor: (r) => r.codigo },
+      { header: 'Nombre', valor: (r) => r.nombre },
+      { header: 'Dirección', valor: (r) => r.direccion || '' },
+      { header: 'Teléfono', valor: (r) => r.telefono || '' },
+      { header: 'Estatus', valor: (r) => Number(r.idestatus) === 1 ? 'Activo' : 'Inactivo' },
+    ];
+    const filtrosRep = [];
+    if (filtros.q) filtrosRep.push({ label: 'Búsqueda', value: filtros.q });
+    if (filtros.estatus !== '') filtrosRep.push({ label: 'Estatus', value: filtros.estatus === '1' ? 'Activo' : 'Inactivo' });
+    if (tipo === 'excel') exportarExcel({ nombre: 'reporte_almacenes', hoja: 'Almacenes', columnas: cols, filas: almacenes });
+    else exportarPDF({ nombre: 'reporte_almacenes', titulo: 'Reporte de Almacenes', filtros: filtrosRep, columnas: cols, filas: almacenes });
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-black text-slate-900 dark:text-white">Almacenes</h2>
-          <p className="text-[11px] text-slate-500 mt-0.5">Depósitos físicos y su inventario</p>
+          <h2 className="text-sm font-black text-gray-900 dark:text-white">Almacenes</h2>
+          <p className="text-[11px] text-gray-500 mt-0.5">Depósitos físicos y su inventario</p>
         </div>
-        <Boton variante="primario" icono="mas" onClick={abrirCrear}>
-          Nuevo Almacén
-        </Boton>
+        <div className="flex items-center gap-2">
+          <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+          <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+          <Boton variante="primario" icono="mas" onClick={abrirCrear}>Nuevo Almacén</Boton>
+        </div>
       </div>
 
       <BarraFiltros
@@ -216,35 +234,28 @@ const CrudAlmacenes = () => {
             <Th align="right">Productos</Th>
             <Th align="right">Unidades</Th>
             <Th>Estado</Th>
-            <Th align="right">Acciones</Th>
+            <Th align="center">Acciones</Th>
           </>
         }
       >
         {almacenes.map((almacen) => {
           const activo = Number(almacen.idestatus) === 1;
           return (
-            <tr key={almacen.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+            <tr key={almacen.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
               <Td className="font-mono text-cyan-400">{almacen.codigo}</Td>
-              <Td className="font-bold text-slate-900 dark:text-white">{almacen.nombre}</Td>
-              <Td className="text-slate-400 max-w-[200px] truncate">{almacen.direccion || '—'}</Td>
-              <Td className="text-slate-400">{almacen.telefono || '—'}</Td>
-              <Td align="right" className="text-slate-300">{almacen.total_ubicaciones}</Td>
-              <Td align="right" className="text-slate-300">{almacen.total_productos}</Td>
-              <Td align="right" className="font-bold text-slate-900 dark:text-white">{Number(almacen.total_unidades).toLocaleString('es-VE')}</Td>
+              <Td className="font-bold text-gray-900 dark:text-white">{almacen.nombre}</Td>
+              <Td className="text-gray-400 max-w-[200px] truncate">{almacen.direccion || '—'}</Td>
+              <Td className="text-gray-400">{almacen.telefono || '—'}</Td>
+              <Td align="right" className="text-gray-300">{almacen.total_ubicaciones}</Td>
+              <Td align="right" className="text-gray-300">{almacen.total_productos}</Td>
+              <Td align="right" className="font-bold text-gray-900 dark:text-white">{Number(almacen.total_unidades).toLocaleString('es-VE')}</Td>
               <Td><BadgeEstado activo={activo} /></Td>
-              <Td align="right">
-                <Acciones>
-                  <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(almacen)}>
-                    Editar
-                  </Boton>
+              <Td align="center"><Acciones>
+                  <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(almacen)} title="Editar" aria-label="Editar"></Boton>
                   {activo ? (
-                    <Boton tamano="sm" variante="advertencia" icono="poder" onClick={() => desactivar(almacen)}>
-                      Desactivar
-                    </Boton>
+                    <Boton tamano="sm" variante="advertencia" icono="poder" onClick={() => desactivar(almacen)} title="Desactivar" aria-label="Desactivar"></Boton>
                   ) : (
-                    <Boton tamano="sm" variante="exito" icono="refrescar" onClick={() => reactivar(almacen)}>
-                      Reactivar
-                    </Boton>
+                    <Boton tamano="sm" variante="exito" icono="refrescar" onClick={() => reactivar(almacen)} title="Reactivar" aria-label="Reactivar"></Boton>
                   )}
                   <Boton
                     tamano="sm"
@@ -253,9 +264,7 @@ const CrudAlmacenes = () => {
                     disabled={!almacen.puede_eliminar}
                     title={!almacen.puede_eliminar ? 'Tiene productos o inventario vinculado.' : undefined}
                     onClick={() => eliminar(almacen)}
-                  >
-                    Eliminar
-                  </Boton>
+                   aria-label="Eliminar"></Boton>
                 </Acciones>
               </Td>
             </tr>

@@ -65,7 +65,13 @@ class Marca
 
     public static function crear(string $nombre): int
     {
-        $db   = Database::conectar();
+        $db = Database::conectar();
+        $stmt = $db->prepare('SELECT id FROM marcas WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(:nombre)) LIMIT 1');
+        $stmt->execute([':nombre' => $nombre]);
+        if ($stmt->fetch()) {
+            throw new RuntimeException('Ya existe una marca con ese nombre. Verifica los datos e inténtalo de nuevo.');
+        }
+
         $stmt = $db->prepare("INSERT INTO marcas (nombre, idestatus) VALUES (:nombre, 1)");
         $stmt->execute([':nombre' => $nombre]);
         return (int) $db->lastInsertId();
@@ -73,7 +79,13 @@ class Marca
 
     public static function actualizar(int $id, string $nombre, int $idestatus = 1): bool
     {
-        $db   = Database::conectar();
+        $db = Database::conectar();
+        $stmt = $db->prepare('SELECT id FROM marcas WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(:nombre)) AND id <> :id LIMIT 1');
+        $stmt->execute([':nombre' => $nombre, ':id' => $id]);
+        if ($stmt->fetch()) {
+            throw new RuntimeException('Ya existe otra marca con ese nombre. Verifica los datos e inténtalo de nuevo.');
+        }
+
         $stmt = $db->prepare("UPDATE marcas SET nombre = :nombre, idestatus = :idestatus WHERE id = :id");
         return $stmt->execute([':id' => $id, ':nombre' => $nombre, ':idestatus' => $idestatus]);
     }

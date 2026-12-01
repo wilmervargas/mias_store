@@ -14,6 +14,16 @@ require_once __DIR__ . '/../controllers/UbicacionController.php';
 require_once __DIR__ . '/../controllers/CatalogoController.php';
 require_once __DIR__ . '/../controllers/InventarioController.php';
 require_once __DIR__ . '/../controllers/WhatsAppController.php';
+require_once __DIR__ . '/../core/Auth.php';
+require_once __DIR__ . '/../core/Authz.php';
+require_once __DIR__ . '/../controllers/AuthController.php';
+require_once __DIR__ . '/../controllers/UsuarioController.php';
+require_once __DIR__ . '/../controllers/RolController.php';
+require_once __DIR__ . '/../controllers/PermisoController.php';
+require_once __DIR__ . '/../controllers/SeguridadController.php';
+require_once __DIR__ . '/../controllers/TasaCambioController.php';
+require_once __DIR__ . '/../controllers/EmpresaController.php';
+require_once __DIR__ . '/../controllers/ComboController.php';
 
 $ctrlProd  = new ProductoController();
 $ctrlCat   = new CategoriaController();
@@ -25,14 +35,154 @@ $ctrlUbi   = new UbicacionController();
 $ctrlCatal = new CatalogoController();
 $ctrlInv   = new InventarioController();
 $ctrlWa    = new WhatsAppController();
+$ctrlAuth  = new AuthController();
+$ctrlUser  = new UsuarioController();
+$ctrlRol   = new RolController();
+$ctrlPerm  = new PermisoController();
+$ctrlSeg   = new SeguridadController();
+$ctrlTasa  = new TasaCambioController();
+$ctrlEmp   = new EmpresaController();
+$ctrlCombo = new ComboController();
 
 // ==============================================================
-// 1. PRODUCTOS
+// 0. AUTENTICACION Y CONTROL DE ACCESOS
+// ==============================================================
+if ($metodo === 'POST' && ($url === 'auth/login' || $url === 'api/auth/login')) {
+    $ctrlAuth->login();
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'auth/me' || $url === 'api/auth/me')) {
+    $ctrlAuth->me();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'auth/logout' || $url === 'api/auth/logout')) {
+    $ctrlAuth->logout();
+    exit;
+}
+
+// Usuarios y cuentas
+if ($metodo === 'GET' && preg_match('#^(?:api/)?usuarios/([0-9]+)$#', $url, $m)) {
+    $ctrlUser->mostrar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'usuarios' || $url === 'api/usuarios')) {
+    $ctrlUser->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'usuarios' || $url === 'api/usuarios')) {
+    $ctrlUser->crear();
+    exit;
+}
+if ($metodo === 'PUT' && preg_match('#^(?:api/)?usuarios/([0-9]+)$#', $url, $m)) {
+    $ctrlUser->actualizar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?usuarios/([0-9]+)$#', $url, $m)) {
+    $ctrlUser->eliminar((int) $m[1]);
+    exit;
+}
+
+// Roles y permisos
+if ($metodo === 'GET' && preg_match('#^(?:api/)?roles/([0-9]+)$#', $url, $m)) {
+    $ctrlRol->mostrar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'roles' || $url === 'api/roles')) {
+    $ctrlRol->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'roles' || $url === 'api/roles')) {
+    $ctrlRol->crear();
+    exit;
+}
+if ($metodo === 'PUT' && preg_match('#^(?:api/)?roles/([0-9]+)$#', $url, $m)) {
+    $ctrlRol->actualizar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?roles/([0-9]+)$#', $url, $m)) {
+    $ctrlRol->eliminar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'permisos' || $url === 'api/permisos')) {
+    $ctrlPerm->listar();
+    exit;
+}
+
+// Centro de claves y seguridad
+if ($metodo === 'POST' && ($url === 'seguridad/cambiar-password' || $url === 'api/seguridad/cambiar-password')) {
+    $ctrlSeg->cambiarPassword();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'seguridad/restablecer-password' || $url === 'api/seguridad/restablecer-password')) {
+    $ctrlSeg->restablecerPassword();
+    exit;
+}
+
+// ==============================================================
+// 1. COMBOS
+// ==============================================================
+if ($metodo === 'GET' && ($url === 'combos/productos-disponibles' || $url === 'api/combos/productos-disponibles')) {
+    $ctrlCombo->productosDisponibles();
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?combos/([0-9]+)/imagen$#', $url, $m)) {
+    $ctrlCombo->subirImagen((int) $m[1]);
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?combos/([0-9]+)/vender$#', $url, $m)) {
+    $ctrlCombo->vender((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && preg_match('#^(?:api/)?combos/([0-9]+)$#', $url, $m)) {
+    $ctrlCombo->mostrar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'combos' || $url === 'api/combos')) {
+    $ctrlCombo->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'combos' || $url === 'api/combos')) {
+    $ctrlCombo->crear();
+    exit;
+}
+if ($metodo === 'PUT' && preg_match('#^(?:api/)?combos/([0-9]+)$#', $url, $m)) {
+    $ctrlCombo->actualizar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?combos/([0-9]+)$#', $url, $m)) {
+    $ctrlCombo->eliminar((int) $m[1]);
+    exit;
+}
+
+// ==============================================================
+// 2. PRODUCTOS
 // ==============================================================
 
-// Subida de imagen -> va ANTES de /productos/{id}
+// Imágenes de producto -> van ANTES de /productos/{id}
+if ($metodo === 'GET' && preg_match('#^(?:api/)?productos/([0-9]+)/imagenes$#', $url, $m)) {
+    $ctrlProd->listarImagenes((int) $m[1]);
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?productos/([0-9]+)/imagenes$#', $url, $m)) {
+    $ctrlProd->subirImagenes((int) $m[1]);
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?productos/imagenes/([0-9]+)$#', $url, $m)) {
+    $ctrlProd->eliminarImagenProducto((int) $m[1]);
+    exit;
+}
+// Subida de imagen (legacy, una sola) -> va ANTES de /productos/{id}
 if ($metodo === 'POST' && preg_match('#^(?:api/)?productos/([0-9]+)/imagen$#', $url, $m)) {
     $ctrlProd->subirImagen((int) $m[1]);
+    exit;
+}
+// Edicion de una presentacion/SKU y su stock en un almacen
+if ($metodo === 'PUT' && preg_match('#^(?:api/)?productos/([0-9]+)/presentacion$#', $url, $m)) {
+    $ctrlProd->actualizarPresentacion((int) $m[1]);
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?productos/([0-9]+)/stock-inicial$#', $url, $m)) {
+    $ctrlProd->actualizarStockInicial((int) $m[1]);
     exit;
 }
 if ($metodo === 'GET' && preg_match('#^(?:api/)?productos/([0-9]+)$#', $url, $m)) {
@@ -159,6 +309,10 @@ if ($metodo === 'GET' && ($url === 'ubicaciones/tipos' || $url === 'api/ubicacio
     $ctrlUbi->tipos();
     exit;
 }
+if ($metodo === 'GET' && ($url === 'ubicaciones/sugerir' || $url === 'api/ubicaciones/sugerir')) {
+    $ctrlUbi->sugerir();
+    exit;
+}
 if ($metodo === 'GET' && preg_match('#^(?:api/)?ubicaciones/([0-9]+)$#', $url, $m)) {
     $ctrlUbi->mostrar((int) $m[1]);
     exit;
@@ -181,9 +335,9 @@ if ($metodo === 'DELETE' && preg_match('#^(?:api/)?ubicaciones/([0-9]+)$#', $url
 }
 
 // ==============================================================
-// 6. CATALOGOS (modelos, colores, tallas)
+// 6. CATALOGOS (modelos, colores, tallas, unidades)
 // ==============================================================
-foreach (['modelos', 'colores', 'tallas'] as $catalogo) {
+foreach (['modelos', 'colores', 'tallas', 'unidades'] as $catalogo) {
     if ($metodo === 'GET' && preg_match('#^(?:api/)?' . $catalogo . '/([0-9]+)$#', $url, $m)) {
         $ctrlCatal->mostrar($catalogo, (int) $m[1]);
         exit;
@@ -209,6 +363,10 @@ foreach (['modelos', 'colores', 'tallas'] as $catalogo) {
 // ==============================================================
 // 7. INVENTARIO Y MOVIMIENTOS
 // ==============================================================
+if ($metodo === 'GET' && ($url === 'inventario/listado' || $url === 'api/inventario/listado')) {
+    $ctrlInv->listado();
+    exit;
+}
 if ($metodo === 'GET' && preg_match('#^(?:api/)?inventario/producto/([0-9]+)$#', $url, $m)) {
     $ctrlInv->stockProducto((int) $m[1]);
     exit;
@@ -219,6 +377,14 @@ if ($metodo === 'GET' && ($url === 'inventario/movimientos' || $url === 'api/inv
 }
 if ($metodo === 'POST' && ($url === 'inventario/movimientos' || $url === 'api/inventario/movimientos')) {
     $ctrlInv->registrar();
+    exit;
+}
+if ($metodo === 'PUT' && preg_match('#^(?:api/)?inventario/([0-9]+)$#', $url, $m)) {
+    $ctrlInv->actualizar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?inventario/([0-9]+)$#', $url, $m)) {
+    $ctrlInv->eliminar((int) $m[1]);
     exit;
 }
 if ($metodo === 'GET' && ($url === 'inventario' || $url === 'api/inventario')) {
@@ -271,6 +437,90 @@ if ($metodo === 'POST' && ($url === 'whatsapp/reiniciar' || $url === 'api/whatsa
 }
 if ($metodo === 'POST' && ($url === 'whatsapp/logout' || $url === 'api/whatsapp/logout' || $url === 'whatsapp/cerrar' || $url === 'api/whatsapp/cerrar')) {
     $ctrlWa->cerrarSesion();
+    exit;
+}
+
+// ==============================================================
+// 11. TASAS DE CAMBIO / DIVISAS
+// ==============================================================
+if ($metodo === 'GET' && ($url === 'tasas-cambio/resumen' || $url === 'api/tasas-cambio/resumen')) {
+    $ctrlTasa->resumen();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'tasas-cambio/sincronizar' || $url === 'api/tasas-cambio/sincronizar')) {
+    $ctrlTasa->sincronizar();
+    exit;
+}
+if ($metodo === 'GET' && preg_match('#^(?:api/)?tasas-cambio/([0-9]+)$#', $url, $m)) {
+    $ctrlTasa->mostrar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'tasas-cambio' || $url === 'api/tasas-cambio')) {
+    $ctrlTasa->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'tasas-cambio' || $url === 'api/tasas-cambio')) {
+    $ctrlTasa->crear();
+    exit;
+}
+if ($metodo === 'PUT' && preg_match('#^(?:api/)?tasas-cambio/([0-9]+)$#', $url, $m)) {
+    $ctrlTasa->actualizar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?tasas-cambio/([0-9]+)$#', $url, $m)) {
+    $ctrlTasa->eliminar((int) $m[1]);
+    exit;
+}
+
+// ==============================================================
+// 12. EMPRESA / CONFIGURACION
+// ==============================================================
+if ($metodo === 'GET' && ($url === 'empresa' || $url === 'api/empresa')) {
+    $ctrlEmp->mostrar();
+    exit;
+}
+if (($metodo === 'PUT' || $metodo === 'POST') && ($url === 'empresa' || $url === 'api/empresa')) {
+    $ctrlEmp->guardar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'empresa/logo' || $url === 'api/empresa/logo')) {
+    $ctrlEmp->subirLogo();
+    exit;
+}
+if ($metodo === 'DELETE' && ($url === 'empresa/logo' || $url === 'api/empresa/logo')) {
+    $ctrlEmp->eliminarLogo();
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'empresa/registros-mercantiles' || $url === 'api/empresa/registros-mercantiles')) {
+    $ctrlEmp->listarRegistrosMercantiles();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'empresa/registros-mercantiles' || $url === 'api/empresa/registros-mercantiles')) {
+    $ctrlEmp->guardarRegistroMercantil();
+    exit;
+}
+if (($metodo === 'PUT' || $metodo === 'POST') && preg_match('#^(?:api/)?empresa/registros-mercantiles/([0-9]+)$#', $url, $m)) {
+    $ctrlEmp->actualizarRegistroMercantil((int) $m[1]);
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?empresa/registros-mercantiles/([0-9]+)$#', $url, $m)) {
+    $ctrlEmp->eliminarRegistroMercantil((int) $m[1]);
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?empresa/registros-mercantiles/([0-9]+)/archivos$#', $url, $m)) {
+    $ctrlEmp->subirArchivoRegistro((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'empresa/documentos-rif' || $url === 'api/empresa/documentos-rif')) {
+    $ctrlEmp->listarDocumentosRif();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'empresa/documentos-rif' || $url === 'api/empresa/documentos-rif')) {
+    $ctrlEmp->subirDocumentoRif();
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?empresa/documentos/([0-9]+)$#', $url, $m)) {
+    $ctrlEmp->eliminarDocumento((int) $m[1]);
     exit;
 }
 

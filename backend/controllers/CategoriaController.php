@@ -52,6 +52,8 @@ class CategoriaController
             $nuevoId     = Categoria::crear($nombre, $descripcion);
 
             responder(true, ['id' => $nuevoId, 'nombre' => $nombre, 'mensaje' => 'Categoria creada con exito'], 201);
+        } catch (RuntimeException $e) {
+            responder(false, $e->getMessage(), 409);
         } catch (Throwable $e) {
             responder(false, $e->getMessage(), 500);
         }
@@ -83,6 +85,8 @@ class CategoriaController
                 (int) $fusion['idestatus']
             );
             responder(true, ['mensaje' => 'Categoria actualizada exitosamente'], 200);
+        } catch (RuntimeException $e) {
+            responder(false, $e->getMessage(), 409);
         } catch (Throwable $e) {
             responder(false, $e->getMessage(), 500);
         }

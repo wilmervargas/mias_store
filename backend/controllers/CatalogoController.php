@@ -45,8 +45,13 @@ class CatalogoController
             if (empty($datos['nombre'])) {
                 responder(false, 'El nombre es obligatorio', 400);
             }
+            if ($tabla === 'unidades' && empty($datos['abreviatura'])) {
+                responder(false, 'La abreviatura es obligatoria', 400);
+            }
             $id = Catalogo::crear($tabla, $datos);
             responder(true, ['id' => $id, 'mensaje' => 'Registro creado correctamente'], 201);
+        } catch (RuntimeException $e) {
+            responder(false, $e->getMessage(), 409);
         } catch (Throwable $e) {
             responder(false, $e->getMessage(), 500);
         }
@@ -65,6 +70,8 @@ class CatalogoController
             }
             Catalogo::actualizar($tabla, $id, array_merge($actual, $datos));
             responder(true, ['mensaje' => 'Registro actualizado correctamente'], 200);
+        } catch (RuntimeException $e) {
+            responder(false, $e->getMessage(), 409);
         } catch (Throwable $e) {
             responder(false, $e->getMessage(), 500);
         }

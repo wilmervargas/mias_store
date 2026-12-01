@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from 'react';
 import { api } from '../../services/api';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useConfirm } from '../ui/ConfirmProvider';
@@ -8,14 +8,16 @@ import Modal from '../ui/Modal';
 import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
 import { Campo, Input, Select, TextArea } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
+import { exportarExcel, exportarPDF } from '../../utils/reportes';
 
 const formVacio = { nombre: '', descripcion: '' };
 
-const CrudCategorias = () => {
+const CrudCategorias = forwardRef(({ embebido = false }, ref) => {
   const confirmar = useConfirm();
   const toast = useToast();
 
   const [categorias, setCategorias] = useState([]);
+  const [subsPorCat, setSubsPorCat] = useState({});
   const [cargando, setCargando] = useState(true);
   const [filtros, setFiltros] = useState({ q: '', estatus: '' });
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -31,11 +33,25 @@ const CrudCategorias = () => {
     if (qDebounced) params.append('q', qDebounced);
     if (filtros.estatus !== '') params.append('estatus', filtros.estatus);
 
-    const res = await api.get('categorias', params.toString());
+    const [res, resSub] = await Promise.all([
+      api.get('categorias', params.toString()),
+      api.get('subcategorias'),
+    ]);
     if (res.success) {
       setCategorias(res.datos || []);
     } else {
       toast.error(res.error || 'No se pudieron cargar las categorías');
+    }
+    if (resSub?.success && Array.isArray(resSub.datos)) {
+      const map = resSub.datos.reduce((acc, s) => {
+        const k = String(s.idcategoria ?? s.categoria_id ?? '');
+        if (!k) return acc;
+        (acc[k] ||= []).push(s.nombre || s.subcategoria || '');
+        return acc;
+      }, {});
+      setSubsPorCat(map);
+    } else {
+      setSubsPorCat({});
     }
     setCargando(false);
   }, [qDebounced, filtros.estatus, toast]);
@@ -156,17 +172,52 @@ const CrudCategorias = () => {
   const limpiar = () => setFiltros({ q: '', estatus: '' });
   const hayFiltros = filtros.q !== '' || filtros.estatus !== '';
 
+  const exportar = async (tipo) => {
+    let subsPorCat = {};
+    try {
+      const resSub = await api.get('subcategorias');
+      const subs = resSub?.success && Array.isArray(resSub.datos) ? resSub.datos : [];
+      subsPorCat = subs.reduce((acc, s) => {
+        const k = String(s.idcategoria ?? s.categoria_id ?? '');
+        if (!k) return acc;
+        (acc[k] ||= []).push(s.nombre || s.subcategoria || '');
+        return acc;
+      }, {});
+    } catch {}
+
+    const cols = [
+      { header: 'ID', valor: (r) => r.id },
+      { header: 'Nombre', valor: (r) => r.nombre },
+      { header: 'Descripción', valor: (r) => r.descripcion || '' },
+      { header: 'Subcategorías', valor: (r) => (subsPorCat[String(r.id)] || []).filter(Boolean).join(', ') },
+      { header: 'Productos', valor: (r) => r.total_productos ?? '' },
+      { header: 'Estatus', valor: (r) => Number(r.idestatus) === 1 ? 'Activo' : 'Inactivo' },
+    ];
+    const filtrosRep = [];
+    if (filtros.q) filtrosRep.push({ label: 'Búsqueda', value: filtros.q });
+    if (filtros.estatus !== '') filtrosRep.push({ label: 'Estatus', value: filtros.estatus === '1' ? 'Activo' : 'Inactivo' });
+    const opts = { nombre: 'reporte_categorias', titulo: 'Reporte de Categorías', filtros: filtrosRep, columnas: cols, filas: categorias };
+    if (tipo === 'excel') await exportarExcel({ ...opts, hoja: 'Categorías' });
+    else await exportarPDF(opts);
+  };
+
+  useImperativeHandle(ref, () => ({ exportar, abrirCrear }), [exportar, abrirCrear]);
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-black text-slate-900 dark:text-white">Categorías</h2>
-          <p className="text-[11px] text-slate-500 mt-0.5">Clasificación principal de los productos</p>
+      {!embebido ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-black text-gray-900 dark:text-white">Categorías</h2>
+            <p className="text-[11px] text-gray-500 mt-0.5">Gestiona las categorías para clasificar tus productos</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+            <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+            <Boton variante="primario" icono="mas" onClick={abrirCrear}>Nueva Categoría</Boton>
+          </div>
         </div>
-        <Boton variante="primario" icono="mas" onClick={abrirCrear}>
-          Nueva Categoría
-        </Boton>
-      </div>
+      ) : null}
 
       <BarraFiltros
         total={categorias.length}
@@ -201,28 +252,25 @@ const CrudCategorias = () => {
             <Th>ID</Th>
             <Th>Nombre</Th>
             <Th>Descripción</Th>
-            <Th align="right">Subcategorías</Th>
+            <Th>Subcategorías</Th>
             <Th align="right">Productos</Th>
             <Th>Estado</Th>
-            <Th align="right">Acciones</Th>
+            <Th align="center">Acciones</Th>
           </>
         }
       >
         {categorias.map((categoria) => {
           const activa = Number(categoria.idestatus) === 1;
           return (
-            <tr key={categoria.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-              <Td className="font-mono text-slate-500">#{categoria.id}</Td>
-              <Td className="font-bold text-slate-900 dark:text-white">{categoria.nombre}</Td>
-              <Td className="text-slate-400 max-w-[240px] truncate">{categoria.descripcion || '—'}</Td>
-              <Td align="right" className="text-slate-300">{categoria.total_subcategorias}</Td>
+            <tr key={categoria.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
+              <Td className="font-mono text-gray-500">#{categoria.id}</Td>
+              <Td className="font-bold text-gray-900 dark:text-white">{categoria.nombre}</Td>
+              <Td className="text-gray-400 max-w-[240px] truncate">{categoria.descripcion || '—'}</Td>
+              <Td className="text-gray-500 dark:text-gray-400 max-w-[260px] truncate" title={(subsPorCat[String(categoria.id)] || []).join(', ')}>{(subsPorCat[String(categoria.id)] || []).join(', ') || <span className="text-gray-400">Sin subcategorías</span>}</Td>
               <Td align="right" className="text-emerald-400 font-bold">{categoria.total_productos}</Td>
               <Td><BadgeEstado activo={activa} activoLabel="Activa" inactivoLabel="Inactiva" /></Td>
-              <Td align="right">
-                <Acciones>
-                  <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(categoria)}>
-                    Editar
-                  </Boton>
+              <Td align="center"><Acciones>
+                  <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(categoria)} title="Editar" aria-label="Editar"></Boton>
                   {activa ? (
                     <Boton
                       tamano="sm"
@@ -231,13 +279,9 @@ const CrudCategorias = () => {
                       disabled={!categoria.puede_desactivar}
                       title={!categoria.puede_desactivar ? 'Tiene productos vinculados. Reasígnalos primero.' : undefined}
                       onClick={() => desactivar(categoria)}
-                    >
-                      Desactivar
-                    </Boton>
+                     aria-label="Desactivar"></Boton>
                   ) : (
-                    <Boton tamano="sm" variante="exito" icono="refrescar" onClick={() => reactivar(categoria)}>
-                      Reactivar
-                    </Boton>
+                    <Boton tamano="sm" variante="exito" icono="refrescar" onClick={() => reactivar(categoria)} title="Reactivar" aria-label="Reactivar"></Boton>
                   )}
                   <Boton
                     tamano="sm"
@@ -246,9 +290,7 @@ const CrudCategorias = () => {
                     disabled={!categoria.puede_eliminar}
                     title={!categoria.puede_eliminar ? 'Solo se puede eliminar si no tiene productos ni subcategorías.' : undefined}
                     onClick={() => eliminar(categoria)}
-                  >
-                    Eliminar
-                  </Boton>
+                   aria-label="Eliminar"></Boton>
                 </Acciones>
               </Td>
             </tr>
@@ -296,6 +338,6 @@ const CrudCategorias = () => {
       )}
     </div>
   );
-};
+});
 
 export default CrudCategorias;

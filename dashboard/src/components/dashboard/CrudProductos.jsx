@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { api } from '../../services/api';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useConfirm } from '../ui/ConfirmProvider';
 import { useToast } from '../ui/ToastProvider';
 import ModalProducto from './ModalProducto';
+import ModalPresentacion from './ModalPresentacion';
+import ModalVerProducto from './ModalVerProducto';
 import Boton from '../ui/Boton';
 import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
 import { Input, Select } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
+import { exportarExcel, exportarPDF } from '../../utils/reportes';
 
 const filtrosIniciales = {
   q: '',
@@ -36,7 +39,10 @@ const CrudProductos = () => {
   const [cargando, setCargando] = useState(true);
   const [modalAbierto, setModalAbierto] = useState(false);
   const [productoEditar, setProductoEditar] = useState(null);
+  const [presentacionEditar, setPresentacionEditar] = useState(null);
+  const [productoVer, setProductoVer] = useState(null);
   const [filtros, setFiltros] = useState(filtrosIniciales);
+  const [detalles, setDetalles] = useState({});
 
   const qDebounced = useDebounce(filtros.q);
 
@@ -50,7 +56,7 @@ const CrudProductos = () => {
 
   const cargarProductos = useCallback(async () => {
     setCargando(true);
-    const params = new URLSearchParams({ todos: '1' });
+    const params = new URLSearchParams({ todos: '1', agrupado: '1' });
     if (qDebounced) params.append('q', qDebounced);
     if (filtros.idcategoria) params.append('idcategoria', filtros.idcategoria);
     if (filtros.idmarca) params.append('idmarca', filtros.idmarca);
@@ -65,7 +71,18 @@ const CrudProductos = () => {
 
     const res = await api.get('productos', params.toString());
     if (res.success) {
-      setProductos(res.datos || []);
+      const lista = res.datos || [];
+      setProductos(lista);
+      // Cargar detalles por producto para mostrar en la misma vista
+      const entradas = await Promise.all(lista.map(async (p) => {
+        const det = await api.get(`productos/${p.id}`);
+        let filas = det.success ? (det.datos?.filas || []) : [];
+        if (filtros.idcolor) filas = filas.filter((f) => String(f.idcolor) === String(filtros.idcolor));
+        if (filtros.idtalla) filas = filas.filter((f) => String(f.idtalla) === String(filtros.idtalla));
+        if (filtros.almacen) filas = filas.filter((f) => (f.stock_por_almacen || []).some((a) => String(a.almacen_id) === String(filtros.almacen)));
+        return [p.id, filas];
+      }));
+      setDetalles(Object.fromEntries(entradas));
     } else {
       toast.error(res.error || 'No se pudieron cargar los productos');
     }
@@ -93,15 +110,34 @@ const CrudProductos = () => {
     setModalAbierto(true);
   };
 
+  const onGuardadoProducto = async () => {
+    setModalAbierto(false);
+    cargarProductos();
+  };
+
+  const abrirEditarPresentacion = (producto, fila, almacen) => {
+    setPresentacionEditar({
+      producto,
+      fila,
+      almacen,
+    });
+  };
+
+  const onGuardadoPresentacion = () => {
+    setPresentacionEditar(null);
+    cargarProductos();
+  };
+
   const desactivar = async (producto) => {
+    const stock = Number(producto.stock_total ?? producto.stock ?? 0);
     const ok = await confirmar({
       titulo: 'Desactivar producto',
       mensaje: `¿Deseas desactivar "${producto.nombre}"?`,
       variante: 'advertencia',
       textoConfirmar: 'Sí, desactivar',
       detalle: [
-        `SKU: ${producto.sku_base}`,
-        `${producto.stock} unidad(es) en stock.`,
+        `SKU: ${producto.codigo_producto || producto.sku_base}`,
+        `${stock} unidad(es) en stock.`,
         'Dejará de mostrarse en la tienda y podrás reactivarlo.',
       ],
     });
@@ -113,6 +149,65 @@ const CrudProductos = () => {
       return;
     }
     toast.exito('Producto desactivado');
+    cargarProductos();
+  };
+
+  const cambiarEstadoPresentacion = async (producto, fila, activar) => {
+    const ok = await confirmar({
+      titulo: activar ? 'Reactivar presentación' : 'Desactivar presentación',
+      mensaje: `¿Deseas ${activar ? 'reactivar' : 'desactivar'} el SKU "${fila.sku_base || fila.codigo_detalle || fila.id}"?`,
+      variante: activar ? 'exito' : 'advertencia',
+      textoConfirmar: activar ? 'Sí, reactivar' : 'Sí, desactivar',
+      detalle: [
+        `Producto: ${producto.nombre}`,
+        `Stock actual: ${Number(fila.stock || 0)} unidad(es).`,
+        activar
+          ? 'Volverá a estar disponible para la venta.'
+          : 'Dejará de estar disponible, pero conservará su inventario.',
+      ],
+    });
+    if (!ok) return;
+
+    const res = await api.put('productos', fila.id, { idestatus: activar ? 1 : 2 });
+    if (!res.success) {
+      toast.error(res.error || 'No se pudo actualizar la presentación');
+      return;
+    }
+    toast.exito(activar ? 'Presentación reactivada' : 'Presentación desactivada');
+    cargarProductos();
+  };
+
+  const eliminarPresentacion = async (producto, fila, almacen) => {
+    const stock = Number(fila.stock || 0);
+    if (stock > 0) {
+      toast.error(`No se puede eliminar: la presentación tiene ${stock} unidad(es) en stock. Ajusta el stock a cero primero.`);
+      return;
+    }
+
+    const almacenes = (fila.stock_por_almacen || [])
+      .map((a) => `${a.codigo} · ${a.almacen}`)
+      .join(', ');
+
+    const ok = await confirmar({
+      titulo: 'Eliminar presentación definitivamente',
+      mensaje: `Se eliminará el SKU "${fila.sku_base || fila.codigo_detalle || fila.id}" de "${producto.nombre}".`,
+      variante: 'peligro',
+      textoConfirmar: 'Sí, eliminar',
+      detalle: [
+        almacenes ? `Almacén(es): ${almacenes}.` : `Almacén: ${almacen?.codigo || 'sin asignar'}.`,
+        'Solo se permite porque no tiene stock en inventario.',
+        'No se puede deshacer.',
+      ],
+      checkLabel: 'Entiendo que esta presentación se eliminará de forma permanente.',
+    });
+    if (!ok) return;
+
+    const res = await api.delete('productos', fila.id, 'fisico=1');
+    if (!res.success) {
+      toast.error(res.error || 'No se pudo eliminar la presentación');
+      return;
+    }
+    toast.exito('Presentación eliminada definitivamente');
     cargarProductos();
   };
 
@@ -135,14 +230,27 @@ const CrudProductos = () => {
   };
 
   const eliminar = async (producto) => {
+    const totalFilas = Number(producto.total_filas ?? 0);
+    const stock = Number(producto.stock_total ?? producto.stock ?? 0);
+    const esBase = Number(producto.es_base) === 1;
+
+    if (esBase && totalFilas > 0) {
+      toast.error(`No se puede eliminar el producto principal: tiene ${totalFilas} presentación(es) vinculada(s). Elimina o desvincula primero las presentaciones.`);
+      return;
+    }
+    if (stock > 0) {
+      toast.error(`No se puede eliminar: el producto tiene ${stock} unidad(es) en inventario. Ajusta el stock a cero primero.`);
+      return;
+    }
+
     const ok = await confirmar({
       titulo: 'Eliminar producto definitivamente',
       mensaje: `Esta acción eliminará "${producto.nombre}" y todo su historial relacionado de forma permanente.`,
       variante: 'peligro',
       textoConfirmar: 'Sí, eliminar',
       detalle: [
-        `SKU: ${producto.sku_base}`,
-        `${producto.stock} unidad(es) en stock serán eliminadas.`,
+        `SKU: ${producto.codigo_producto || producto.sku_base}`,
+        'No tiene presentaciones vinculadas ni stock pendiente.',
         'También se eliminarán su inventario, movimientos e ítems de pedidos/carritos.',
         'No se puede deshacer.',
       ],
@@ -162,24 +270,51 @@ const CrudProductos = () => {
   const limpiar = () => setFiltros(filtrosIniciales);
   const hayFiltros = Object.values(filtros).some((v) => v !== '');
 
-  const totalUnidades = productos.reduce((acc, p) => acc + Number(p.stock || 0), 0);
+  const exportar = (tipo) => {
+    const cols = [
+      { header: 'Código', valor: (r) => r.codigo_producto || r.sku_base || '' },
+      { header: 'Nombre', valor: (r) => r.nombre || '' },
+      { header: 'Categoría', valor: (r) => r.categoria || '' },
+      { header: 'Subcategoría', valor: (r) => r.subcategoria || '' },
+      { header: 'Marca', valor: (r) => r.marca || '' },
+      { header: 'Modelo', valor: (r) => r.modelo || '' },
+      { header: 'Stock', valor: (r) => r.stock_total ?? r.stock ?? 0 },
+      { header: 'Costo', valor: (r) => r.costo ?? '' },
+      { header: 'Precio', valor: (r) => r.precio ?? '' },
+      { header: 'Estatus', valor: (r) => Number(r.idestatus) === 1 ? 'Activo' : 'Inactivo' },
+    ];
+    const filtrosRep = [];
+    if (filtros.q) filtrosRep.push({ label: 'Búsqueda', value: filtros.q });
+    if (filtros.idcategoria) filtrosRep.push({ label: 'Categoría', value: categorias.find((c) => String(c.id) === String(filtros.idcategoria))?.nombre || filtros.idcategoria });
+    if (filtros.idmarca) filtrosRep.push({ label: 'Marca', value: marcas.find((m) => String(m.id) === String(filtros.idmarca))?.nombre || filtros.idmarca });
+    if (filtros.estatus !== '') filtrosRep.push({ label: 'Estatus', value: filtros.estatus === '1' ? 'Activo' : 'Inactivo' });
+    if (tipo === 'excel') exportarExcel({ nombre: 'reporte_productos', hoja: 'Productos', columnas: cols, filas: productos });
+    else exportarPDF({ nombre: 'reporte_productos', titulo: 'Reporte de Productos', filtros: filtrosRep, columnas: cols, filas: productos });
+  };
+
+  const totalUnidades = productos.reduce((acc, p) => acc + Number(p.stock_total ?? p.stock ?? 0), 0);
+  const totalPresentaciones = productos.reduce((acc, p) => acc + Number(p.total_filas ?? 1), 0);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-black text-slate-900 dark:text-white">Productos y SKUs</h2>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            {productos.length} productos · {totalUnidades.toLocaleString('es-VE')} unidades en el listado
+          <h2 className="text-sm font-black text-gray-900 dark:text-white">Productos</h2>
+          <p className="text-[11px] text-gray-500 mt-0.5">
+            {productos.length} productos · {totalPresentaciones.toLocaleString('es-VE')} presentaciones · {totalUnidades.toLocaleString('es-VE')} unidades
           </p>
         </div>
-        <Boton
-          variante="primario"
-          icono="mas"
-          onClick={() => { setProductoEditar(null); setModalAbierto(true); }}
-        >
-          Nuevo Producto
-        </Boton>
+        <div className="flex items-center gap-2">
+          <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+          <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+          <Boton
+            variante="primario"
+            icono="mas"
+            onClick={() => { setProductoEditar(null); setModalAbierto(true); }}
+          >
+            Nuevo Producto
+          </Boton>
+        </div>
       </div>
 
       <BarraFiltros
@@ -210,14 +345,17 @@ const CrudProductos = () => {
           <option value="">Marca</option>
           {marcas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
         </Select>
-        <Select
-          value={filtros.idcolor}
-          onChange={(e) => setFiltros({ ...filtros, idcolor: e.target.value })}
-          className="md:w-32"
-        >
-          <option value="">Color</option>
-          {colores.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-        </Select>
+        <div className="flex items-center gap-1.5 md:w-36">
+          <span className="w-3.5 h-3.5 rounded-full border border-gray-300 dark:border-gray-600 shrink-0" style={{ background: (colores.find((c) => String(c.id) === String(filtros.idcolor))?.codigo_hex) || '#d1d5db' }} />
+          <Select
+            value={filtros.idcolor}
+            onChange={(e) => setFiltros({ ...filtros, idcolor: e.target.value })}
+            className="w-full"
+          >
+            <option value="">Color</option>
+            {colores.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </Select>
+        </div>
         <Select
           value={filtros.idtalla}
           onChange={(e) => setFiltros({ ...filtros, idtalla: e.target.value })}
@@ -264,7 +402,7 @@ const CrudProductos = () => {
           <option value="1">Activos</option>
           <option value="2">Inactivos</option>
         </Select>
-        <label className="flex items-center gap-2 px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-[11px] text-slate-300 cursor-pointer">
+        <label className="flex items-center gap-2 px-3 py-2.5 bg-gray-950 border border-gray-800 rounded-xl text-[11px] text-gray-300 cursor-pointer">
           <input
             type="checkbox"
             checked={filtros.solo_agotados === '1'}
@@ -280,82 +418,195 @@ const CrudProductos = () => {
         cargando={cargando}
         vacio={productos.length === 0}
         textoVacio="No hay productos para los filtros seleccionados."
+        minWidth="min-w-[1040px]"
         cabecera={
           <>
-            <Th>Img</Th>
-            <Th>SKU</Th>
-            <Th>Nombre</Th>
-            <Th>Modelo / Color / Talla</Th>
-            <Th>Categoría</Th>
-            <Th>Marca</Th>
-            <Th align="right">Costo</Th>
-            <Th align="right">Precio</Th>
-            <Th align="right">Stock</Th>
-            <Th>Estado</Th>
-            <Th align="right">Acciones</Th>
+            <Th compacta>Imagen</Th>
+            <Th compacta>SKU</Th>
+            <Th compacta>Producto / Descripción</Th>
+            <Th compacta>Categoría / Marca</Th>
+            <Th compacta align="right">Stock total</Th>
+            <Th compacta align="right">Precio / Costo</Th>
+            <th colSpan={4} className="border-l-2 border-purple-200 p-0 text-left dark:border-purple-500/30">
+              <table className="w-full table-fixed text-[10px]">
+                <thead>
+                  <tr className="uppercase tracking-wide">
+                    <th className="w-[16%] px-2 py-1 text-left font-bold">Almacén</th>
+                    <th className="px-2 py-1 text-left font-bold">Ubicación</th>
+                    <th className="w-[14%] px-2 py-1 text-left font-bold">C/Talla</th>
+                    <th className="w-[14%] px-2 py-1 text-right font-bold">Stock</th>
+                  </tr>
+                </thead>
+              </table>
+            </th>
+            <Th compacta align="center">Acciones</Th>
           </>
         }
       >
         {productos.map((producto) => {
           const activo = Number(producto.idestatus) === 1;
+          const esBase = Number(producto.es_base) === 1;
+          const stockTotal = Number(producto.stock_total ?? producto.stock ?? 0);
+          const totalFilas = Number(producto.total_filas ?? 0);
+          const precioMin = producto.precio_min ?? producto.precio;
+          const precioMax = producto.precio_max ?? producto.precio;
+          const costoMin = producto.costo_min ?? producto.costo;
+          const costoMax = producto.costo_max ?? producto.costo;
+          const fmtUsd = (n) => `$ ${Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+          const rangoPrecio = precioMin === precioMax || precioMax == null
+            ? fmtUsd(precioMin)
+            : `${fmtUsd(precioMin)} - ${fmtUsd(precioMax)}`;
+          const rangoCosto = costoMin === costoMax || costoMax == null
+            ? fmtUsd(costoMin)
+            : `${fmtUsd(costoMin)} - ${fmtUsd(costoMax)}`;
+          const filasDetalle = detalles[producto.id] || [];
+
+          // Cada fila de almacén representa una presentación/SKU dentro de un almacén.
+          const presentaciones = [];
+          filasDetalle.forEach((fila) => {
+            const almacenesFila = Array.isArray(fila.stock_por_almacen) ? fila.stock_por_almacen : [];
+            if (almacenesFila.length === 0) {
+              presentaciones.push({ fila, almacen: null });
+            } else {
+              almacenesFila.forEach((almacen) => presentaciones.push({ fila, almacen }));
+            }
+          });
+          presentaciones.sort((a, b) => {
+            const codigoA = a.almacen?.codigo || '';
+            const codigoB = b.almacen?.codigo || '';
+            return codigoA.localeCompare(codigoB)
+              || String(a.fila.sku_base || '').localeCompare(String(b.fila.sku_base || ''));
+          });
+
+          const gruposAlmacen = [];
+          const grupoMap = new Map();
+          presentaciones.forEach((item) => {
+            const key = item.almacen?.almacen_id ? String(item.almacen.almacen_id) : 'sin';
+            if (!grupoMap.has(key)) {
+              const grupo = { key, almacen: item.almacen, items: [] };
+              grupoMap.set(key, grupo);
+              gruposAlmacen.push(grupo);
+            }
+            grupoMap.get(key).items.push(item);
+          });
+
+          const almacenesCodigo = [...new Set(
+            presentaciones.map((p) => p.almacen?.codigo).filter(Boolean)
+          )];
+
+          const motivoNoEliminarProducto = esBase && totalFilas > 0
+            ? `Tiene ${totalFilas} presentación(es) vinculada(s). Elimina o desvincula primero las presentaciones.`
+            : stockTotal > 0
+              ? 'Tiene inventario. Ajusta el stock a cero antes de eliminar.'
+              : undefined;
+
           return (
-            <tr key={producto.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-              <Td>
-                <img
-                  src={`http://localhost:8000/imagenes/${producto.imagen}`}
-                  alt={producto.nombre}
-                  className="w-10 h-10 rounded-lg object-contain bg-slate-950 border border-slate-800"
-                />
-              </Td>
-              <Td className="font-mono text-[10px] text-cyan-400">
-                {producto.sku_base}
-                <span className="block text-slate-600">{producto.sku_almacen || '—'}</span>
-              </Td>
-              <Td className="font-bold text-slate-900 dark:text-white max-w-xs truncate">{producto.nombre}</Td>
-              <Td className="text-slate-400 text-[10px]">
-                <span className="block">{producto.modelo || 'Sin modelo'}</span>
-                <span className="flex items-center gap-1">
-                  {producto.color_hex && (
-                    <span className="inline-block w-2.5 h-2.5 rounded-full border border-slate-700" style={{ background: producto.color_hex }} />
-                  )}
-                  {producto.color || 'Sin color'} · {producto.talla || 'Sin talla'}
-                </span>
-              </Td>
-              <Td className="text-slate-400">{producto.categoria || 'N/A'}</Td>
-              <Td className="text-blue-400">{producto.marca || 'N/A'}</Td>
-              <Td align="right" className="text-amber-400 font-mono">$ {Number(producto.costo || 0).toFixed(2)}</Td>
-              <Td align="right" className="font-bold text-slate-900 dark:text-white">$ {Number(producto.precio || 0).toFixed(2)}</Td>
-              <Td align="right">
-                <span className={`font-bold ${Number(producto.stock) < 10 ? 'text-rose-400' : 'text-slate-200'}`}>
-                  {producto.stock}
-                </span>
-                {Number(producto.stock) < 10 && (
-                  <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400">
-                    Bajo
+            <Fragment key={producto.id}>
+              <tr className={`transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40 ${!activo ? 'bg-rose-50/60 dark:bg-rose-500/5' : ''}`}>
+                <Td compacta>
+                  <img
+                    src={`http://localhost:8000/imagenes/${producto.imagen}`}
+                    alt={producto.nombre}
+                    title="Doble clic para ver detalle"
+                    onDoubleClick={() => setProductoVer(producto)}
+                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="42" height="52"><rect width="100%" height="100%" fill="%23111827"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%236b7280" font-size="8">Sin foto</text></svg>'; }}
+                    className="w-[42px] h-[52px] rounded-lg object-contain bg-gray-950 border border-gray-800 cursor-pointer hover:ring-2 hover:ring-rose-500/60"
+                  />
+                </Td>
+                <Td compacta className="font-mono text-[10px] text-cyan-400">
+                  <span className="block">{producto.codigo_producto || producto.sku_base}</span>
+                  <span className="mt-0.5 block text-gray-500">
+                    {esBase ? `${totalFilas} presentación(es)` : 'Producto simple'}
                   </span>
-                )}
-              </Td>
-              <Td><BadgeEstado activo={activo} /></Td>
-              <Td align="right">
-                <Acciones>
-                  <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(producto)}>
-                    Editar
-                  </Boton>
-                  {activo ? (
-                    <Boton tamano="sm" variante="advertencia" icono="poder" onClick={() => desactivar(producto)}>
-                      Desactivar
-                    </Boton>
+                  <span className="mt-1 block"><BadgeEstado activo={activo} /></span>
+                </Td>
+                <Td compacta className="max-w-[240px]">
+                  <span className="block truncate font-bold text-gray-900 dark:text-white">{producto.nombre}</span>
+                  <span className="block truncate text-[10px] text-gray-500">
+                    {producto.descripcion || producto.modelo || 'Sin descripción'}
+                  </span>
+                </Td>
+                <Td compacta className="text-[11px] text-gray-400">
+                  <span className="block">{producto.categoria || 'N/A'}</span>
+                  <span className="block text-blue-400">{producto.marca || 'N/A'}</span>
+                </Td>
+                <Td compacta align="right">
+                  <span className={`font-bold ${stockTotal < 10 ? 'text-rose-400' : 'text-gray-900 dark:text-white'}`}>{stockTotal}</span>
+                  <span className="ml-1 text-[10px] text-gray-500">{producto.unidad_abreviatura || producto.unidad_medida || ''}</span>
+                </Td>
+                <Td compacta align="right" className="whitespace-nowrap font-mono text-[11px]">
+                  <span className="block text-gray-900 dark:text-gray-100">{rangoPrecio}</span>
+                  <span className="block text-[10px] text-gray-500">Costo {rangoCosto}</span>
+                </Td>
+                <Td colSpan={4} className="border-l-2 border-purple-200 p-0 align-top dark:border-purple-500/30">
+                  {gruposAlmacen.length === 0 ? (
+                    <div className="px-2 py-1 text-gray-500">-</div>
                   ) : (
-                    <Boton tamano="sm" variante="exito" icono="refrescar" onClick={() => reactivar(producto)}>
-                      Reactivar
-                    </Boton>
+                    <table className="w-full table-fixed text-[10px]">
+                      <tbody>
+                        {gruposAlmacen.map((grupo, gIdx) => (
+                          <Fragment key={`${producto.id}-grp-${grupo.key}`}>
+                            {grupo.items.map(({ fila, almacen }, iIdx) => {
+                              const ubics = Array.isArray(fila?.ubicaciones)
+                                ? fila.ubicaciones.filter((u) => !grupo.almacen?.almacen_id || Number(u.almacen_id) === Number(grupo.almacen.almacen_id))
+                                : [];
+                              const ubicCod = [...new Set(ubics.map((u) => u.ruta_nombre || u.ruta || u.ubicacion_codigo || u.codigo).filter(Boolean))].join(', ');
+                              const stockFila = Number(almacen?.stock ?? fila.stock ?? 0);
+                              const borde = iIdx === 0
+                                ? (gIdx > 0 ? 'border-t-2 border-gray-200 dark:border-gray-700' : '')
+                                : 'border-t border-gray-100 dark:border-gray-800';
+                              return (
+                                <tr key={`${producto.id}-${fila.id}-${grupo.key}-${iIdx}`}>
+                                  {iIdx === 0 && (
+                                    <td rowSpan={grupo.items.length} className={`w-[16%] px-2 py-0.5 align-top ${borde}`}>
+                                      {grupo.almacen ? (
+                                        <span className="rounded-md bg-cyan-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-300">
+                                          {grupo.almacen.codigo}
+                                        </span>
+                                      ) : <span className="text-gray-500">Sin almacén</span>}
+                                    </td>
+                                  )}
+                                  <td className={`px-2 py-0.5 align-top font-mono text-[10px] text-gray-600 dark:text-gray-300 ${borde}`}>
+                                    {ubicCod || '-'}
+                                  </td>
+                                  <td className={`w-[14%] px-2 py-0.5 align-top ${borde}`}>
+                                    <span className="inline-flex items-center gap-1">
+                                      <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-gray-300 shadow-sm dark:border-gray-600" style={{ background: fila.color_hex || '#d1d5db' }} title={fila.color || ''} />
+                                      <span className="rounded bg-gray-200 px-1 py-0.5 text-[10px] font-bold text-gray-600 dark:bg-gray-800 dark:text-gray-300">{fila.talla || '-'}</span>
+                                    </span>
+                                  </td>
+                                  <td className={`w-[14%] whitespace-nowrap px-2 py-0.5 text-right align-top ${borde}`}>
+                                    <span className={`font-bold ${stockFila <= 0 ? 'text-rose-500' : 'text-gray-900 dark:text-white'}`}>{stockFila}</span>
+                                    <span className="ml-1 text-[10px] text-gray-500">{producto.unidad_abreviatura || producto.unidad_medida || ''}</span>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </Fragment>
+                        ))}
+                      </tbody>
+                    </table>
                   )}
-                  <Boton tamano="sm" variante="peligro" icono="papelera" onClick={() => eliminar(producto)}>
-                    Eliminar
-                  </Boton>
-                </Acciones>
-              </Td>
-            </tr>
+                </Td>
+                <Td compacta align="center"><Acciones>
+                    <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(producto)} title="Editar" aria-label="Editar"></Boton>
+                    {activo ? (
+                      <Boton tamano="sm" variante="advertencia" icono="poder" onClick={() => desactivar(producto)} title="Desactivar" aria-label="Desactivar"></Boton>
+                    ) : (
+                      <Boton tamano="sm" variante="exito" icono="refrescar" onClick={() => reactivar(producto)} title="Reactivar" aria-label="Reactivar"></Boton>
+                    )}
+                    <Boton
+                      tamano="sm"
+                      variante="peligro"
+                      icono="papelera"
+                      disabled={Boolean(motivoNoEliminarProducto)}
+                      title={motivoNoEliminarProducto}
+                      onClick={() => eliminar(producto)}
+                     aria-label="Eliminar"></Boton>
+                  </Acciones>
+                </Td>
+              </tr>
+            </Fragment>
           );
         })}
       </Tabla>
@@ -364,7 +615,26 @@ const CrudProductos = () => {
         <ModalProducto
           productoEditar={productoEditar}
           onClose={() => setModalAbierto(false)}
-          onGuardado={() => { cargarProductos(); setModalAbierto(false); }}
+          onGuardado={onGuardadoProducto}
+        />
+      )}
+
+      {productoVer && (
+        <ModalVerProducto
+          producto={productoVer}
+          onClose={() => setProductoVer(null)}
+        />
+      )}
+
+      {presentacionEditar && (
+        <ModalPresentacion
+          producto={presentacionEditar.producto}
+          fila={presentacionEditar.fila}
+          almacen={presentacionEditar.almacen}
+          colores={colores}
+          tallas={tallas}
+          onClose={() => setPresentacionEditar(null)}
+          onGuardado={onGuardadoPresentacion}
         />
       )}
     </div>
@@ -372,3 +642,7 @@ const CrudProductos = () => {
 };
 
 export default CrudProductos;
+
+
+
+

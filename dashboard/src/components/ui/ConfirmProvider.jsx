@@ -62,15 +62,15 @@ export const ConfirmProvider = ({ children }) => {
             </>
           }
         >
-          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+          <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
             {opciones.mensaje}
           </p>
 
           {Array.isArray(opciones.detalle) && opciones.detalle.length > 0 && (
-            <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-1.5 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="mt-4 rounded-2xl border border-gray-200 bg-gray-50 p-3 space-y-1.5 dark:border-gray-800 dark:bg-gray-950/60">
               {opciones.detalle.map((linea, i) => (
-                <div key={i} className="flex items-start gap-2 text-[11px] text-slate-600 dark:text-slate-400">
-                  <span className="mt-1.5 w-1 h-1 rounded-full bg-slate-400 dark:bg-slate-600 shrink-0" />
+                <div key={i} className="flex items-start gap-2 text-[11px] text-gray-600 dark:text-gray-400">
+                  <span className="mt-1.5 w-1 h-1 rounded-full bg-gray-400 dark:bg-gray-600 shrink-0" />
                   <span>{linea}</span>
                 </div>
               ))}
@@ -90,7 +90,7 @@ export const ConfirmProvider = ({ children }) => {
           )}
 
           {opciones.nota && (
-            <div className="mt-3 flex items-start gap-2 text-[11px] text-slate-500">
+            <div className="mt-3 flex items-start gap-2 text-[11px] text-gray-500">
               <Icono nombre="alerta" className="w-4 h-4 shrink-0 text-amber-500/70" />
               <span>{opciones.nota}</span>
             </div>

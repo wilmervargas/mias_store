@@ -37,15 +37,25 @@ class Subcategoria
         $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
         $sql = "SELECT s.id, s.idcategoria, s.idestatus, s.nombre,
                        c.nombre AS categoria_nombre,
-                       c.idestatus AS categoria_estatus
+                       c.idestatus AS categoria_estatus,
+                       COUNT(DISTINCT p.id) AS total_productos,
+                       GROUP_CONCAT(DISTINCT p.nombre ORDER BY p.nombre SEPARATOR ', ') AS productos_nombres
                 FROM subcategorias s
                 INNER JOIN categorias c ON c.id = s.idcategoria
+                LEFT JOIN productos p ON p.idsubcategoria = s.id AND p.idestatus = 1
                 {$whereSql}
+                GROUP BY s.id, s.idcategoria, s.idestatus, s.nombre, c.nombre, c.idestatus
                 ORDER BY c.nombre ASC, s.nombre ASC";
 
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
-        return $stmt->fetchAll();
+        $rows = $stmt->fetchAll();
+        foreach ($rows as &$r) {
+            $r['total_productos'] = (int) ($r['total_productos'] ?? 0);
+            $r['productos_nombres'] = (string) ($r['productos_nombres'] ?? '');
+        }
+        unset($r);
+        return $rows;
     }
 
     public static function obtenerPorId(int $id): ?array
@@ -53,20 +63,33 @@ class Subcategoria
         $db   = Database::conectar();
         $sql  = "SELECT s.id, s.idcategoria, s.idestatus, s.nombre,
                         c.nombre AS categoria_nombre,
-                        c.idestatus AS categoria_estatus
+                        c.idestatus AS categoria_estatus,
+                        COUNT(DISTINCT p.id) AS total_productos,
+                        GROUP_CONCAT(DISTINCT p.nombre ORDER BY p.nombre SEPARATOR ', ') AS productos_nombres
                  FROM subcategorias s
                  INNER JOIN categorias c ON c.id = s.idcategoria
+                 LEFT JOIN productos p ON p.idsubcategoria = s.id AND p.idestatus = 1
                  WHERE s.id = :id
+                 GROUP BY s.id, s.idcategoria, s.idestatus, s.nombre, c.nombre, c.idestatus
                  LIMIT 1";
         $stmt = $db->prepare($sql);
         $stmt->execute([':id' => $id]);
         $fila = $stmt->fetch();
-        return $fila ?: null;
+        if (!$fila) return null;
+        $fila['total_productos'] = (int) ($fila['total_productos'] ?? 0);
+        $fila['productos_nombres'] = (string) ($fila['productos_nombres'] ?? '');
+        return $fila;
     }
 
     public static function crear(int $idcategoria, string $nombre, int $idestatus = 1): int
     {
-        $db   = Database::conectar();
+        $db = Database::conectar();
+        $stmt = $db->prepare('SELECT id FROM subcategorias WHERE idcategoria = :idcategoria AND LOWER(TRIM(nombre)) = LOWER(TRIM(:nombre)) LIMIT 1');
+        $stmt->execute([':idcategoria' => $idcategoria, ':nombre' => $nombre]);
+        if ($stmt->fetch()) {
+            throw new RuntimeException('Ya existe una subcategoría con ese nombre en la categoría seleccionada. Verifica los datos e inténtalo de nuevo.');
+        }
+
         $stmt = $db->prepare(
             "INSERT INTO subcategorias (idcategoria, idestatus, nombre)
              VALUES (:idcategoria, :idestatus, :nombre)"
@@ -81,7 +104,13 @@ class Subcategoria
 
     public static function actualizar(int $id, int $idcategoria, string $nombre, int $idestatus = 1): bool
     {
-        $db   = Database::conectar();
+        $db = Database::conectar();
+        $stmt = $db->prepare('SELECT id FROM subcategorias WHERE idcategoria = :idcategoria AND LOWER(TRIM(nombre)) = LOWER(TRIM(:nombre)) AND id <> :id LIMIT 1');
+        $stmt->execute([':idcategoria' => $idcategoria, ':nombre' => $nombre, ':id' => $id]);
+        if ($stmt->fetch()) {
+            throw new RuntimeException('Ya existe otra subcategoría con ese nombre en la categoría seleccionada. Verifica los datos e inténtalo de nuevo.');
+        }
+
         $stmt = $db->prepare(
             "UPDATE subcategorias
              SET idcategoria = :idcategoria, idestatus = :idestatus, nombre = :nombre

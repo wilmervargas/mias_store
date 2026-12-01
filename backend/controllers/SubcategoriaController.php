@@ -67,6 +67,8 @@ class SubcategoriaController
                 'nombre'      => $nombre,
                 'mensaje'     => 'Subcategoria creada con exito',
             ], 201);
+        } catch (RuntimeException $e) {
+            responder(false, $e->getMessage(), 409);
         } catch (Throwable $e) {
             responder(false, $e->getMessage(), 500);
         }
@@ -106,6 +108,8 @@ class SubcategoriaController
                 (int) ($fusion['idestatus'] ?? 1)
             );
             responder(true, ['mensaje' => 'Subcategoria actualizada exitosamente'], 200);
+        } catch (RuntimeException $e) {
+            responder(false, $e->getMessage(), 409);
         } catch (Throwable $e) {
             responder(false, $e->getMessage(), 500);
         }

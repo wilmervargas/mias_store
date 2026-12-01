@@ -11,6 +11,21 @@ declare(strict_types=1);
  * La clave 'datos' es la que ya consume la Tienda Publica (Clase 1),
  * por lo que mantenerla conserva la retrocompatibilidad.
  */
+/**
+ * Lee el cuerpo JSON de la peticion y lo devuelve como arreglo asociativo.
+ * Si el cuerpo esta vacio o es invalido devuelve un arreglo vacio.
+ */
+function cuerpoJson(): array
+{
+    $contenido = file_get_contents('php://input');
+    if ($contenido === false || trim($contenido) === '') {
+        return [];
+    }
+
+    $datos = json_decode($contenido, true);
+    return is_array($datos) ? $datos : [];
+}
+
 function responder(bool $success, mixed $contenido, int $codigo = 200): void
 {
     http_response_code($codigo);

@@ -4,15 +4,16 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/Database.php';
 
 /**
- * Catalogos simples: modelos, colores y tallas.
+ * Catalogos simples: modelos, colores, tallas y unidades.
  * Se usa una sola clase con lista blanca de tablas y columnas.
  */
 class Catalogo
 {
     private const TABLAS = [
-        'modelos' => ['idmarca', 'nombre'],
-        'colores' => ['nombre', 'codigo_hex'],
-        'tallas'  => ['nombre', 'tipo', 'orden'],
+        'modelos'  => ['idmarca', 'nombre'],
+        'colores'  => ['nombre', 'codigo_hex'],
+        'tallas'   => ['nombre', 'tipo', 'orden'],
+        'unidades' => ['nombre', 'abreviatura'],
     ];
 
     private static function validar(string $tabla): array
@@ -59,7 +60,8 @@ class Catalogo
 
         if ($tabla === 'modelos') {
             $sql = "SELECT x.*, m.nombre AS marca,
-                           (SELECT COUNT(*) FROM productos p WHERE p.idmodelo = x.id) AS total_productos
+                           (SELECT COUNT(*) FROM productos p WHERE p.idmodelo = x.id) AS total_productos,
+                           (SELECT GROUP_CONCAT(DISTINCT p2.nombre ORDER BY p2.nombre SEPARATOR ', ') FROM productos p2 WHERE p2.idmodelo = x.id AND p2.idestatus = 1) AS productos_nombres
                     FROM modelos x
                     LEFT JOIN marcas m ON m.id = x.idmarca
                     {$whereSql}
@@ -68,6 +70,12 @@ class Catalogo
             $sql = "SELECT x.*,
                            (SELECT COUNT(*) FROM productos p WHERE p.idcolor = x.id) AS total_productos
                     FROM colores x
+                    {$whereSql}
+                    ORDER BY x.nombre";
+        } elseif ($tabla === 'unidades') {
+            $sql = "SELECT x.*,
+                           (SELECT COUNT(*) FROM productos p WHERE p.idunidad = x.id) AS total_productos
+                    FROM unidades x
                     {$whereSql}
                     ORDER BY x.nombre";
         } else {
@@ -87,6 +95,9 @@ class Catalogo
             $fila['total_productos_todos'] = (int) ($fila['total_productos'] ?? 0);
             $fila['puede_desactivar']    = $fila['total_productos'] === 0;
             $fila['puede_eliminar']      = $fila['total_productos'] === 0;
+            if (array_key_exists('productos_nombres', $fila)) {
+                $fila['productos_nombres'] = (string) ($fila['productos_nombres'] ?? '');
+            }
         }
 
         return $filas;
@@ -102,10 +113,55 @@ class Catalogo
         return $fila ?: null;
     }
 
+    private static function verificarDuplicado(string $tabla, array $d, ?int $excluirId = null): void
+    {
+        $db = Database::conectar();
+        $nombre = trim((string) ($d['nombre'] ?? ''));
+        if ($nombre === '') return;
+
+        $checks = [];
+        // nombre duplicado
+        $sqlNombre = "SELECT id FROM {$tabla} WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(:nombre))";
+        $paramsNombre = [':nombre' => $nombre];
+        if ($tabla === 'modelos' && !empty($d['idmarca'])) {
+            $sqlNombre .= " AND idmarca = :idmarca";
+            $paramsNombre[':idmarca'] = (int) $d['idmarca'];
+        }
+        if ($tabla === 'tallas' && !empty($d['tipo'])) {
+            $sqlNombre .= " AND tipo = :tipo";
+            $paramsNombre[':tipo'] = (string) $d['tipo'];
+        }
+        if ($excluirId) { $sqlNombre .= " AND id <> :id"; $paramsNombre[':id'] = $excluirId; }
+        $sqlNombre .= " LIMIT 1";
+        $checks[] = [$sqlNombre, $paramsNombre, "Ya existe un registro con ese nombre en " . rtrim($tabla, 's') . ". Verifica los datos e inténtalo de nuevo."];
+
+        // codigo/abreviatura/codigo_hex duplicado
+        $campoCodigo = null;
+        if ($tabla === 'colores') $campoCodigo = 'codigo_hex';
+        if ($tabla === 'unidades') $campoCodigo = 'abreviatura';
+        if ($campoCodigo && isset($d[$campoCodigo]) && trim((string) $d[$campoCodigo]) !== '') {
+            $valorCod = trim((string) $d[$campoCodigo]);
+            $sqlCod = "SELECT id FROM {$tabla} WHERE LOWER(TRIM({$campoCodigo})) = LOWER(TRIM(:cod))";
+            $paramsCod = [':cod' => $valorCod];
+            if ($excluirId) { $sqlCod .= " AND id <> :id"; $paramsCod[':id'] = $excluirId; }
+            $sqlCod .= " LIMIT 1";
+            $checks[] = [$sqlCod, $paramsCod, "Ya existe un registro con ese código en " . rtrim($tabla, 's') . ". Verifica los datos e inténtalo de nuevo."];
+        }
+
+        foreach ($checks as [$sql, $params, $msg]) {
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            if ($stmt->fetch()) {
+                throw new RuntimeException($msg);
+            }
+        }
+    }
+
     public static function crear(string $tabla, array $d): int
     {
         $columnas = self::validar($tabla);
         $db = Database::conectar();
+        self::verificarDuplicado($tabla, $d, null);
 
         $valores = [];
         $params = [];
@@ -125,6 +181,11 @@ class Catalogo
     {
         $columnas = self::validar($tabla);
         $db = Database::conectar();
+
+        $actual = self::obtenerPorId($tabla, $id);
+        if ($actual) {
+            self::verificarDuplicado($tabla, array_merge($actual, $d), $id);
+        }
 
         $sets = [];
         $params = [':id' => $id];
@@ -147,9 +208,10 @@ class Catalogo
         self::validar($tabla);
 
         $columnaProducto = [
-            'modelos' => 'idmodelo',
-            'colores' => 'idcolor',
-            'tallas'  => 'idtalla',
+            'modelos'  => 'idmodelo',
+            'colores'  => 'idcolor',
+            'tallas'   => 'idtalla',
+            'unidades' => 'idunidad',
         ][$tabla];
 
         $db = Database::conectar();
@@ -173,9 +235,10 @@ class Catalogo
         self::validar($tabla);
 
         $columnaProducto = [
-            'modelos' => 'idmodelo',
-            'colores' => 'idcolor',
-            'tallas'  => 'idtalla',
+            'modelos'  => 'idmodelo',
+            'colores'  => 'idcolor',
+            'tallas'   => 'idtalla',
+            'unidades' => 'idunidad',
         ][$tabla];
 
         $db = Database::conectar();

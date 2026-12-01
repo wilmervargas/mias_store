@@ -6,25 +6,26 @@ export const Tabla = ({
   colSpan = 8,
   textoCargando = 'Cargando...',
   textoVacio = 'Sin registros.',
+  minWidth = 'min-w-[680px]',
 }) => (
-  <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-sm dark:bg-slate-900 dark:border-slate-800">
-    <table className="w-full min-w-[680px] text-left text-xs">
-      <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200 dark:bg-slate-950 dark:text-slate-400 dark:border-slate-800">
+  <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto shadow-sm dark:bg-gray-900 dark:border-gray-800">
+    <table className={`w-full ${minWidth} text-left text-xs`}>
+      <thead className="bg-gray-50 text-gray-600 font-bold uppercase text-[10px] border-b border-gray-200 dark:bg-gray-950 dark:text-gray-400 dark:border-gray-800">
         <tr>{cabecera}</tr>
       </thead>
-      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+      <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60">
         {cargando ? (
           <tr>
-            <td colSpan={colSpan} className="p-8 text-center text-slate-500 dark:text-slate-500">
+            <td colSpan={colSpan} className="p-8 text-center text-gray-500 dark:text-gray-500">
               <span className="inline-flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-300 border-t-indigo-500 animate-spin dark:border-slate-600 dark:border-t-indigo-400" />
+                <span className="w-3.5 h-3.5 rounded-full border-2 border-gray-300 border-t-purple-500 animate-spin dark:border-gray-600 dark:border-t-purple-400" />
                 {textoCargando}
               </span>
             </td>
           </tr>
         ) : vacio ? (
           <tr>
-            <td colSpan={colSpan} className="p-8 text-center text-slate-500 dark:text-slate-500">
+            <td colSpan={colSpan} className="p-8 text-center text-gray-500 dark:text-gray-500">
               {textoVacio}
             </td>
           </tr>
@@ -36,14 +37,14 @@ export const Tabla = ({
   </div>
 );
 
-export const Th = ({ children, align = 'left', className = '' }) => (
-  <th className={`p-3.5 whitespace-nowrap ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'} ${className}`}>
+export const Th = ({ children, align = 'left', compacta = false, className = '' }) => (
+  <th className={`${compacta ? 'px-2 py-1' : 'p-3.5'} whitespace-nowrap ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'} ${className}`}>
     {children}
   </th>
 );
 
-export const Td = ({ children, align = 'left', className = '' }) => (
-  <td className={`p-3.5 text-slate-700 dark:text-slate-300 ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'} ${className}`}>
+export const Td = ({ children, align = 'left', compacta = false, className = '', rowSpan, colSpan }) => (
+  <td rowSpan={rowSpan} colSpan={colSpan} className={`${compacta ? 'px-2 py-0.5' : 'p-3.5'} text-gray-700 dark:text-gray-300 ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'} ${className}`}>
     {children}
   </td>
 );
@@ -66,7 +67,7 @@ export const BadgeVinculo = ({ libre, textoLibre = 'Libre', textoVinculado = 'Vi
 );
 
 export const Acciones = ({ children }) => (
-  <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+  <div className="flex items-center justify-center gap-1 whitespace-nowrap">
     {children}
   </div>
 );

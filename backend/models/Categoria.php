@@ -66,7 +66,13 @@ class Categoria
 
     public static function crear(string $nombre, string $descripcion): int
     {
-        $db   = Database::conectar();
+        $db = Database::conectar();
+        $stmt = $db->prepare('SELECT id FROM categorias WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(:nombre)) LIMIT 1');
+        $stmt->execute([':nombre' => $nombre]);
+        if ($stmt->fetch()) {
+            throw new RuntimeException('Ya existe una categoría con ese nombre. Verifica los datos e inténtalo de nuevo.');
+        }
+
         $stmt = $db->prepare("INSERT INTO categorias (nombre, descripcion, idestatus) VALUES (:nombre, :descripcion, 1)");
         $stmt->execute([':nombre' => $nombre, ':descripcion' => $descripcion]);
         return (int) $db->lastInsertId();
@@ -74,7 +80,13 @@ class Categoria
 
     public static function actualizar(int $id, string $nombre, string $descripcion, int $idestatus = 1): bool
     {
-        $db   = Database::conectar();
+        $db = Database::conectar();
+        $stmt = $db->prepare('SELECT id FROM categorias WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(:nombre)) AND id <> :id LIMIT 1');
+        $stmt->execute([':nombre' => $nombre, ':id' => $id]);
+        if ($stmt->fetch()) {
+            throw new RuntimeException('Ya existe otra categoría con ese nombre. Verifica los datos e inténtalo de nuevo.');
+        }
+
         $stmt = $db->prepare("UPDATE categorias SET nombre = :nombre, descripcion = :descripcion, idestatus = :idestatus WHERE id = :id");
         return $stmt->execute([
             ':id'          => $id,
