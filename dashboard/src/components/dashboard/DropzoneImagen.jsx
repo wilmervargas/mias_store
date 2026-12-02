@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { imagenUrl } from '../../services/api';
+import { useToast } from '../ui/ToastProvider';
 
 const MAX = 6;
 const PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp'];
 
 const DropzoneImagen = ({ imagenesActuales = [], onNuevosChange, onEliminarExistente, max = MAX, soloLectura = false }) => {
+  const toast = useToast();
   const [nuevos, setNuevos] = useState([]); // { file, preview }
 
   useEffect(() => () => { nuevos.forEach((n) => URL.revokeObjectURL(n.preview)); }, [nuevos]);
@@ -18,8 +20,8 @@ const DropzoneImagen = ({ imagenesActuales = [], onNuevosChange, onEliminarExist
     const aceptados = [];
     for (const file of lista) {
       if (aceptados.length >= cupo) break;
-      if (!PERMITIDOS.includes(file.type)) { alert('Solo se permiten imágenes JPG, PNG o WEBP'); continue; }
-      if (file.size > 2 * 1024 * 1024) { alert(`"${file.name}" supera el límite de 2 MB`); continue; }
+      if (!PERMITIDOS.includes(file.type)) { toast.dialogo({ titulo: 'Formato no permitido', mensaje: 'Solo se permiten imágenes en formato JPG, PNG o WEBP.', tono: 'advertencia' }); continue; }
+      if (file.size > 2 * 1024 * 1024) { toast.dialogo({ titulo: 'Imagen muy grande', mensaje: `"${file.name}" supera el límite de 2 MB. Selecciona una imagen más liviana.`, tono: 'advertencia' }); continue; }
       aceptados.push({ file, preview: URL.createObjectURL(file) });
     }
     if (!aceptados.length) return;

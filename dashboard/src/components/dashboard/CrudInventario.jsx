@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { api } from '../../services/api';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { api, imagenUrl } from '../../services/api';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useConfirm } from '../ui/ConfirmProvider';
 import { useToast } from '../ui/ToastProvider';
@@ -11,30 +11,12 @@ import { Campo, Input, Select } from '../ui/Campo';
 import { Acciones, Tabla, Td, Th } from '../ui/Tabla';
 import SelectorUbicacion from '../ui/SelectorUbicacion';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
-import { fmtNumero, parsearNumeroEs, formatearInputNumero } from '../../utils/formato';
+import { fmtNumero } from '../../utils/formato';
 
-const TIPOS = [
-  { id: 'entrada', label: 'Entrada', signo: '+' },
-  { id: 'salida', label: 'Salida', signo: '-' },
-  { id: 'merma', label: 'Merma', signo: '-' },
-  { id: 'ajuste', label: 'Ajuste (fija cantidad)', signo: '=' },
-  { id: 'transferencia', label: 'Transferencia', signo: '<->' },
-  { id: 'compra', label: 'Compra', signo: '+' },
-  { id: 'venta', label: 'Venta', signo: '-' },
-  { id: 'devolucion', label: 'Devolución', signo: '+' },
-];
-
-const formVacio = {
-  tipo: 'entrada',
-  producto_id: '',
-  cantidad: '',
-  almacen_origen_id: '',
-  ubicacion_origen_id: '',
-  almacen_destino_id: '',
-  ubicacion_destino_id: '',
-  costo_unitario: '',
-  referencia: '',
-  motivo: '',
+const fmtMoneda = (v) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '—';
+  return '$ ' + n.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
 const CrudInventario = () => {
@@ -42,26 +24,19 @@ const CrudInventario = () => {
   const toast = useToast();
 
   const [inventario, setInventario] = useState([]);
-  const [productos, setProductos] = useState([]);
   const [almacenes, setAlmacenes] = useState([]);
-  const [ubicacionesOrigen, setUbicacionesOrigen] = useState([]);
-  const [ubicacionesDestino, setUbicacionesDestino] = useState([]);
-  const [ubicacionesEditar, setUbicacionesEditar] = useState([]);
   const [ubicacionesFiltro, setUbicacionesFiltro] = useState([]);
   const [filtros, setFiltros] = useState({ almacen: '', ubicacion: '', q: '', solo_con_stock: '1' });
   const [cargando, setCargando] = useState(true);
-  const [modalAbierto, setModalAbierto] = useState(false);
-  const [form, setForm] = useState(formVacio);
-  const [guardando, setGuardando] = useState(false);
-  const [modalEditar, setModalEditar] = useState(false);
-  const [registroEditar, setRegistroEditar] = useState(null);
-  const [formEditar, setFormEditar] = useState({ producto_id: '', almacen_id: '', ubicacion_id: '', cantidad: '', lote: '', fecha_vencimiento: '' });
-  const [guardandoEditar, setGuardandoEditar] = useState(false);
+
+  const [ajuste, setAjuste] = useState(null);
+  const [guardandoAjuste, setGuardandoAjuste] = useState(false);
+  const [ubicacionesAjusteOrigen, setUbicacionesAjusteOrigen] = useState([]);
+  const [ubicacionesAjusteDestino, setUbicacionesAjusteDestino] = useState([]);
 
   const qDebounced = useDebounce(filtros.q);
 
   useEffect(() => {
-    api.get('productos', 'todos=1').then((r) => setProductos(r.datos || []));
     api.get('almacenes').then((r) => setAlmacenes(r.datos || []));
   }, []);
 
@@ -74,11 +49,8 @@ const CrudInventario = () => {
     if (filtros.solo_con_stock !== '') params.append('solo_con_stock', filtros.solo_con_stock);
 
     const res = await api.get('inventario', params.toString());
-    if (res.success) {
-      setInventario(res.datos || []);
-    } else {
-      toast.error(res.error || 'No se pudo cargar el inventario');
-    }
+    if (res.success) setInventario(res.datos || []);
+    else toast.error(res.error || 'No se pudo cargar el inventario');
     setCargando(false);
   }, [qDebounced, filtros.almacen, filtros.ubicacion, filtros.solo_con_stock, toast]);
 
@@ -94,155 +66,146 @@ const CrudInventario = () => {
   }, [filtros.almacen]);
 
   useEffect(() => {
-    if (!form.almacen_origen_id) { setUbicacionesOrigen([]); return; }
+    if (!ajuste?.almacen_id) { setUbicacionesAjusteOrigen([]); return; }
     let activo = true;
-    api.get('ubicaciones', `almacen=${form.almacen_origen_id}`).then((r) => {
-      if (activo && r.success) setUbicacionesOrigen(r.datos || []);
+    api.get('ubicaciones', `almacen=${ajuste.almacen_id}`).then((r) => {
+      if (activo && r.success) setUbicacionesAjusteOrigen(r.datos || []);
     });
     return () => { activo = false; };
-  }, [form.almacen_origen_id]);
+  }, [ajuste?.almacen_id]);
 
   useEffect(() => {
-    if (!form.almacen_destino_id) { setUbicacionesDestino([]); return; }
+    if (!ajuste?.almacen_destino_id) { setUbicacionesAjusteDestino([]); return; }
     let activo = true;
-    api.get('ubicaciones', `almacen=${form.almacen_destino_id}`).then((r) => {
-      if (activo && r.success) setUbicacionesDestino(r.datos || []);
+    api.get('ubicaciones', `almacen=${ajuste.almacen_destino_id}`).then((r) => {
+      if (activo && r.success) setUbicacionesAjusteDestino(r.datos || []);
     });
     return () => { activo = false; };
-  }, [form.almacen_destino_id]);
+  }, [ajuste?.almacen_destino_id]);
 
-  useEffect(() => {
-    if (!formEditar.almacen_id) { setUbicacionesEditar([]); return; }
-    let activo = true;
-    api.get('ubicaciones', `almacen=${formEditar.almacen_id}`).then((r) => {
-      if (activo && r.success) setUbicacionesEditar(r.datos || []);
-    });
-    return () => { activo = false; };
-  }, [formEditar.almacen_id]);
-
-  const set = (campo, valor) => setForm((prev) => ({ ...prev, [campo]: valor }));
-
-  const cambiarTipo = (tipo) => {
-    setForm((prev) => ({
-      ...prev,
-      tipo,
-      almacen_origen_id: '',
-      ubicacion_origen_id: '',
+  const abrirAjuste = (item) => {
+    setAjuste({
+      item,
+      producto_id: String(item.producto_id || ''),
+      almacen_id: String(item.almacen_id || ''),
+      ubicacion_id: String(item.ubicacion_id || ''),
       almacen_destino_id: '',
       ubicacion_destino_id: '',
-    }));
+      tipo: 'entrada',
+      concepto: 'compra',
+      cantidad: 1,
+      motivo: '',
+    });
   };
 
-  const requiereOrigen = ['salida', 'venta', 'transferencia'].includes(form.tipo);
-  const requiereDestino = ['entrada', 'compra', 'devolucion', 'ajuste', 'transferencia'].includes(form.tipo);
-
-  const abrirMovimiento = () => {
-    setForm(formVacio);
-    setModalAbierto(true);
-  };
-
-  const registrar = async (e) => {
-    e.preventDefault();
-    if (!form.producto_id || !form.cantidad) {
-      toast.error('Selecciona un producto e indica la cantidad');
+  const guardarAjuste = async () => {
+    if (!ajuste?.producto_id) return;
+    const cantidad = Number(ajuste.cantidad);
+    if (!Number.isFinite(cantidad) || cantidad <= 0) {
+      toast.dialogo({ titulo: 'Cantidad inválida', mensaje: 'Indica una cantidad mayor a 0 para registrar el ajuste.', tono: 'advertencia' });
+      return;
+    }
+    if (!ajuste.almacen_id) {
+      toast.dialogo({ titulo: 'Almacén requerido', mensaje: 'Selecciona el almacén para registrar el ajuste.', tono: 'advertencia' });
       return;
     }
 
+    const concepto = ajuste.concepto || 'otro';
+    const esTransferencia = ['transferencia', 'migracion'].includes(concepto);
+    // En Inventario solo se modifican registros existentes del producto.
+    ajuste.almacen_id = String(ajuste.item?.almacen_id || ajuste.almacen_id || '');
+    ajuste.ubicacion_id = String(ajuste.item?.ubicacion_id || ajuste.ubicacion_id || '');
+    if (esTransferencia && !ajuste.almacen_destino_id) {
+      toast.dialogo({ titulo: 'Almacén destino requerido', mensaje: 'Selecciona el almacén destino para completar la transferencia.', tono: 'advertencia' });
+      return;
+    }
+    if (esTransferencia) {
+      if (String(ajuste.almacen_id) === String(ajuste.almacen_destino_id) && String(ajuste.ubicacion_id || '') === String(ajuste.ubicacion_destino_id || '')) {
+        toast.dialogo({ titulo: 'Origen y destino iguales', mensaje: 'La ubicación de origen y destino no pueden ser la misma.', tono: 'advertencia' });
+        return;
+      }
+    }
+
+    let tipoMov = ajuste.tipo === 'entrada' ? 'entrada' : 'salida';
+    if (ajuste.tipo === 'ajuste') tipoMov = 'ajuste';
+    if (concepto === 'devolucion') tipoMov = 'entrada';
+    if (concepto === 'merma') tipoMov = 'salida';
+    if (concepto === 'transferencia') tipoMov = 'transferencia';
+    if (concepto === 'migracion') tipoMov = 'migracion';
+
+    const ok = await confirmar({
+      titulo: 'Registrar ajuste de inventario',
+      mensaje: `Se registrará un movimiento de tipo ${tipoMov.toUpperCase()} (${concepto}) por ${cantidad} unidad(es). Esto actualizará el stock y generará auditoría. ¿Deseas continuar?`,
+      textoConfirmar: 'Sí, registrar ajuste',
+      variante: 'peligro',
+    });
+    if (!ok) return;
+
     const payload = {
-      tipo: form.tipo,
-      producto_id: Number(form.producto_id),
-      cantidad: Number(form.cantidad),
-      costo_unitario: form.costo_unitario !== '' ? (parsearNumeroEs(form.costo_unitario) ?? null) : null,
-      referencia: form.referencia || null,
-      motivo: form.motivo || null,
+      tipo: tipoMov,
+      producto_id: Number(ajuste.producto_id),
+      cantidad,
+      concepto,
+      motivo: ajuste.motivo || concepto || '',
+      referencia: 'Ajuste manual',
+      solo_existentes: true,
     };
-    if (requiereOrigen) {
-      payload.almacen_origen_id = form.almacen_origen_id ? Number(form.almacen_origen_id) : null;
-      payload.ubicacion_origen_id = form.ubicacion_origen_id ? Number(form.ubicacion_origen_id) : null;
-    }
-    if (requiereDestino) {
-      payload.almacen_destino_id = form.almacen_destino_id ? Number(form.almacen_destino_id) : null;
-      payload.ubicacion_destino_id = form.ubicacion_destino_id ? Number(form.ubicacion_destino_id) : null;
+    if (['entrada', 'devolucion', 'ajuste'].includes(tipoMov)) {
+      payload.almacen_destino_id = Number(ajuste.almacen_id);
+      if (ajuste.ubicacion_id) payload.ubicacion_destino_id = Number(ajuste.ubicacion_id);
+    } else if (['salida', 'venta', 'merma'].includes(tipoMov)) {
+      payload.almacen_origen_id = Number(ajuste.almacen_id);
+      if (ajuste.ubicacion_id) payload.ubicacion_origen_id = Number(ajuste.ubicacion_id);
+    } else if (['transferencia', 'migracion'].includes(tipoMov)) {
+      payload.almacen_origen_id = Number(ajuste.almacen_id);
+      if (ajuste.ubicacion_id) payload.ubicacion_origen_id = Number(ajuste.ubicacion_id);
+      payload.almacen_destino_id = Number(ajuste.almacen_destino_id);
+      if (ajuste.ubicacion_destino_id) payload.ubicacion_destino_id = Number(ajuste.ubicacion_destino_id);
     }
 
-    setGuardando(true);
+    setGuardandoAjuste(true);
     const res = await api.post('inventario/movimientos', payload);
-    setGuardando(false);
-
+    setGuardandoAjuste(false);
     if (!res.success) {
-      toast.error(res.error || 'No se pudo registrar el movimiento');
+      toast.dialogo({ titulo: 'No se pudo registrar el ajuste', mensaje: res.error || res.message || 'Ocurrió un error al registrar el ajuste de inventario.', tono: 'error' });
       return;
     }
 
     toast.exito('Movimiento registrado correctamente');
-    setModalAbierto(false);
-    setForm(formVacio);
-    cargar();
-  };
-
-  const abrirEditar = (item) => {
-    setRegistroEditar(item);
-    setFormEditar({
-      producto_id: String(item.producto_id || ''),
-      almacen_id: String(item.almacen_id || ''),
-      ubicacion_id: String(item.ubicacion_id || ''),
-      cantidad: item.cantidad ?? '',
-      lote: item.lote || '',
-      fecha_vencimiento: item.fecha_vencimiento || '',
-    });
-    setModalEditar(true);
-  };
-
-  const guardarEdicion = async (e) => {
-    e.preventDefault();
-    if (!registroEditar) return;
-    if (!formEditar.producto_id || !formEditar.ubicacion_id || formEditar.cantidad === '') {
-      toast.error('Producto, ubicación y cantidad son obligatorios');
-      return;
-    }
-    setGuardandoEditar(true);
-    const res = await api.put('inventario', registroEditar.id, {
-      producto_id: Number(formEditar.producto_id),
-      ubicacion_id: Number(formEditar.ubicacion_id),
-      cantidad: Number(formEditar.cantidad),
-      lote: formEditar.lote || null,
-      fecha_vencimiento: formEditar.fecha_vencimiento || null,
-    });
-    setGuardandoEditar(false);
-    if (!res.success) {
-      toast.error(res.error || 'No se pudo actualizar el registro');
-      return;
-    }
-    toast.exito('Registro de inventario actualizado');
-    setModalEditar(false);
-    setRegistroEditar(null);
-    cargar();
-  };
-
-  const eliminarRegistro = async (item) => {
-    const ok = await confirmar({
-      titulo: 'Eliminar registro de inventario',
-      mensaje: `¿Deseas eliminar el registro de "${item.producto}" en ${item.ruta_nombre || item.ruta || item.ubicacion_codigo || 'la ubicación'}?`,
-      variante: 'peligro',
-      textoConfirmar: 'Sí, eliminar',
-      detalle: [
-        `SKU: ${item.sku_base || '—'}`,
-        `Cantidad actual: ${fmtNumero(item.cantidad)}`,
-        'El stock del producto se recalculará automáticamente.',
-      ],
-    });
-    if (!ok) return;
-    const res = await api.delete('inventario', item.id);
-    if (!res.success) {
-      toast.error(res.error || 'No se pudo eliminar el registro');
-      return;
-    }
-    toast.exito('Registro de inventario eliminado');
+    setAjuste(null);
     cargar();
   };
 
   const limpiar = () => setFiltros({ almacen: '', ubicacion: '', q: '', solo_con_stock: '1' });
   const hayFiltros = filtros.q !== '' || filtros.almacen !== '' || filtros.ubicacion !== '' || filtros.solo_con_stock !== '1';
+
+  const grupos = useMemo(() => {
+    const acc = {};
+    for (const item of inventario) {
+      const key = String(item.producto_cabecera_id || item.codigo_producto || item.sku_base || item.producto_id);
+      if (!acc[key]) {
+        acc[key] = {
+          key,
+          producto: item.producto,
+          sku_base: item.sku_base,
+          codigo_producto: item.codigo_producto,
+          descripcion: item.descripcion,
+          imagen: item.imagen,
+          categoria: item.categoria,
+          marca: item.marca,
+          unidad: item.unidad,
+          stock_total: item.stock_total,
+          costo: item.costo,
+          precio: item.precio,
+          filas: [],
+        };
+      }
+      acc[key].filas.push(item);
+    }
+    return Object.values(acc);
+  }, [inventario]);
+
+  const totalStock = useMemo(() => inventario.reduce((acc, item) => acc + (Number(item.cantidad) || 0), 0), [inventario]);
 
   const exportar = (tipo) => {
     const cols = [
@@ -252,11 +215,15 @@ const CrudInventario = () => {
       { header: 'Descripción', valor: (r) => r.descripcion || '' },
       { header: 'Categoría', valor: (r) => r.categoria || '' },
       { header: 'Marca', valor: (r) => r.marca || '' },
+      { header: 'Color', valor: (r) => r.color_nombre || '' },
+      { header: 'Talla', valor: (r) => r.talla_nombre || '' },
       { header: 'Almacén', valor: (r) => r.almacen_codigo || '' },
       { header: 'Ubicación', valor: (r) => r.ruta_nombre || r.ruta || '' },
       { header: 'Tipo', valor: (r) => r.tipo_ubicacion || '' },
       { header: 'Cantidad', valor: (r) => r.cantidad },
       { header: 'Stock total', valor: (r) => r.stock_total ?? '' },
+      { header: 'Costo', valor: (r) => r.costo ?? '' },
+      { header: 'Precio', valor: (r) => r.precio ?? '' },
     ];
     const filtrosRep = [];
     if (filtros.q) filtrosRep.push({ label: 'Búsqueda', value: filtros.q });
@@ -264,50 +231,33 @@ const CrudInventario = () => {
     if (filtros.ubicacion) filtrosRep.push({ label: 'Ubicación', value: ubicacionesFiltro.find((u) => String(u.id) === String(filtros.ubicacion))?.ruta_nombre || filtros.ubicacion });
     filtrosRep.push({ label: 'Solo con stock', value: filtros.solo_con_stock === '1' ? 'Sí' : 'No' });
     if (tipo === 'excel') exportarExcel({ nombre: 'reporte_inventario', hoja: 'Inventario', columnas: cols, filas: inventario });
-    else exportarPDF({ nombre: 'reporte_inventario', titulo: 'Reporte de Inventario', filtros: filtrosRep, columnas: cols, filas: inventario });
+    else exportarPDF({ nombre: 'reporte_inventario', titulo: 'Reporte de Inventario', filtros: filtrosRep, columnas: cols, filas: inventario, orientacion: 'landscape' });
   };
 
-  const tipoActual = TIPOS.find((t) => t.id === form.tipo);
-
-  const grupos = inventario.reduce((acc, item) => {
-    const key = String(item.codigo_producto || item.sku_base || item.producto_id);
-    if (!acc[key]) acc[key] = { key, producto_id: item.producto_id, producto: item.producto, sku_base: item.sku_base, codigo_producto: item.codigo_producto, descripcion: item.descripcion, categoria: item.categoria, marca: item.marca, unidad: item.unidad, stock_total: item.stock_total, costo: item.costo, precio: item.precio, filas: [] };
-    acc[key].filas.push(item);
-    return acc;
-  }, {});
-  const gruposArr = Object.values(grupos);
+  const esTransferencia = ['transferencia', 'migracion'].includes(ajuste?.concepto);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-black text-gray-900 dark:text-white">Inventario por ubicación</h2>
-          <p className="text-[11px] text-gray-500 mt-0.5">Stock real distribuido por almacén y ubicación física</p>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="text-sm font-black text-gray-900 dark:text-white">Inventario por ubicación</h2>
+            <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-300 px-2.5 py-1 text-[10px] font-bold">
+              Stock total: {fmtNumero(totalStock)}
+            </span>
+          </div>
+          <p className="text-[11px] text-gray-500 mt-0.5">Stock real distribuido por almacén y ubicación física, con ajustes y trazabilidad.</p>
         </div>
         <div className="flex items-center gap-2">
           <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
           <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
-          <Boton variante="primario" icono="movimiento" onClick={abrirMovimiento}>Registrar Movimiento</Boton>
+          <Boton variante="info" icono="refrescar" onClick={cargar} cargando={cargando}>Actualizar</Boton>
         </div>
       </div>
 
-      <BarraFiltros
-        total={inventario.length}
-        etiqueta="registros de inventario"
-        onLimpiar={limpiar}
-        puedeLimpiar={hayFiltros}
-      >
-        <Buscador
-          valor={filtros.q}
-          onChange={(q) => setFiltros({ ...filtros, q })}
-          placeholder="Buscar producto o SKU..."
-          className="col-span-2 md:w-72"
-        />
-        <Select
-          value={filtros.almacen}
-          onChange={(e) => setFiltros({ ...filtros, almacen: e.target.value, ubicacion: '' })}
-          className="md:w-52"
-        >
+      <BarraFiltros total={inventario.length} etiqueta="registros de inventario" onLimpiar={limpiar} puedeLimpiar={hayFiltros}>
+        <Buscador valor={filtros.q} onChange={(q) => setFiltros({ ...filtros, q })} placeholder="Buscar producto, SKU, código, color, talla..." className="col-span-2 md:w-72" />
+        <Select value={filtros.almacen} onChange={(e) => setFiltros({ ...filtros, almacen: e.target.value, ubicacion: '' })} className="md:w-52">
           <option value="">Todos los almacenes</option>
           {almacenes.map((a) => <option key={a.id} value={a.id}>{a.codigo} · {a.nombre}</option>)}
         </Select>
@@ -320,261 +270,246 @@ const CrudInventario = () => {
           className="md:w-64"
         />
         <label className="flex items-center gap-2 px-3 py-2.5 bg-gray-950 border border-gray-800 rounded-xl text-[11px] text-gray-300 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={filtros.solo_con_stock === '1'}
-            onChange={(e) => setFiltros({ ...filtros, solo_con_stock: e.target.checked ? '1' : '' })}
-            className="accent-rose-500"
-          />
+          <input type="checkbox" checked={filtros.solo_con_stock === '1'} onChange={(e) => setFiltros({ ...filtros, solo_con_stock: e.target.checked ? '1' : '' })} className="accent-rose-500" />
           Solo con stock
         </label>
       </BarraFiltros>
 
       <Tabla
-        colSpan={6}
+        colSpan={7}
         cargando={cargando}
         vacio={inventario.length === 0}
         textoVacio="Sin registros de inventario para los filtros seleccionados."
         cabecera={
           <>
-            <Th>Almacén</Th>
-            <Th>Ubicación</Th>
-            <Th>Tipo</Th>
-            <Th>Lote / Venc.</Th>
-            <Th align="right">Cantidad</Th>
-            <Th align="center">Acciones</Th>
+            <Th>Imagen</Th>
+            <Th>SKU / Código</Th>
+            <Th>Producto / Descripción</Th>
+            <Th>Categoría / Marca</Th>
+            <Th align="right">Stock total / Actual</Th>
+            <Th align="right">Precio / Costo</Th>
+            <Th>Ubicaciones / Acciones</Th>
           </>
         }
       >
-        {gruposArr.map((g) => (
+        {grupos.map((g) => (
           <React.Fragment key={`g-${g.key}`}>
             <tr className="bg-gray-100/80 dark:bg-gray-800/60 border-y border-gray-200 dark:border-gray-700">
-              <td colSpan={6} className="px-3 py-2">
-                <div className="flex items-center gap-3 text-[10px] whitespace-nowrap overflow-x-auto">
-                  <span className="font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold shrink-0">{g.codigo_producto || g.sku_base || '—'}</span>
-                  <span className="font-black text-xs text-gray-900 dark:text-white shrink-0">{g.producto}</span>
-                  {g.descripcion ? <span className="text-gray-500 truncate max-w-[280px] shrink" title={g.descripcion}>{g.descripcion}</span> : null}
-                  {g.sku_base ? <span className="text-gray-500 shrink-0">SKU: <b className="text-gray-700 dark:text-gray-300 font-mono">{g.sku_base}</b></span> : null}
-                  {g.categoria ? <span className="text-gray-500 shrink-0">Cat: <b className="text-gray-700 dark:text-gray-300">{g.categoria}</b></span> : null}
-                  {g.marca ? <span className="text-gray-500 shrink-0">Marca: <b className="text-gray-700 dark:text-gray-300">{g.marca}</b></span> : null}
-                  {g.unidad ? <span className="text-gray-500 shrink-0">Und: <b className="text-gray-700 dark:text-gray-300">{g.unidad}</b></span> : null}
-                  <span className="text-gray-500 shrink-0">Stock: <b className="text-gray-900 dark:text-white text-xs">{fmtNumero(g.stock_total)}</b></span>
-                  {g.precio != null && g.precio !== '' ? <span className="text-gray-500 shrink-0">Precio: <b className="text-gray-900 dark:text-white">${fmtNumero(g.precio)}</b></span> : null}
-                </div>
+              <td className="px-3 py-2">
+                {g.imagen ? (
+                  <img src={imagenUrl(g.imagen)} alt={g.producto || 'Producto'} className="h-12 w-12 rounded-lg object-cover border border-gray-200 dark:border-gray-700 bg-white" />
+                ) : (
+                  <div className="h-12 w-12 rounded-lg border border-dashed border-gray-300 dark:border-gray-700 grid place-items-center text-[10px] text-gray-400">N/A</div>
+                )}
+              </td>
+              <td className="px-3 py-2">
+                <div className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold inline-block">{g.codigo_producto || g.sku_base || '—'}</div>
+                <div className="text-[10px] text-gray-500 mt-1">SKU: {g.sku_base || '—'}</div>
+              </td>
+              <td className="px-3 py-2">
+                <div className="font-black text-xs text-gray-900 dark:text-white">{g.producto || 'Producto no encontrado'}</div>
+                {g.descripcion ? <div className="text-[10px] text-gray-500 max-w-[320px] truncate" title={g.descripcion}>{g.descripcion}</div> : null}
+              </td>
+              <td className="px-3 py-2 text-[11px] text-gray-600 dark:text-gray-300">
+                <div>{g.categoria || '—'}</div>
+                <div className="text-[10px] text-gray-500">{g.marca || '—'}</div>
+              </td>
+              <td className="px-3 py-2 text-right">
+                <div className="font-black text-gray-900 dark:text-white">{fmtNumero(g.filas.reduce((a, f) => a + (Number(f.cantidad) || 0), 0))}</div>
+                <div className="text-[10px] text-gray-500">Stock total</div>
+              </td>
+              <td className="px-3 py-2 text-right text-[11px]">
+                <div className="font-bold text-gray-900 dark:text-white">{fmtMoneda(g.precio)}</div>
+                <div className="text-[10px] text-gray-500">Costo: {fmtMoneda(g.costo)}</div>
+              </td>
+              <td className="px-3 py-2">
+                <div className="text-[10px] text-gray-500">{g.filas.length} ubicación(es)</div>
               </td>
             </tr>
             {g.filas.map((item) => (
               <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
-                <Td className="text-gray-300">{item.almacen_codigo} {item.almacen ? <span className="text-gray-500 text-[10px]">{item.almacen}</span> : null}</Td>
-                <Td>
-                  <div className="text-[11px] font-semibold text-gray-700 dark:text-gray-300">{item.ruta_nombre || item.ruta || item.ubicacion_codigo || '—'}</div>
-                  <div className="font-mono text-[9px] text-gray-500">{item.ruta || item.ubicacion_codigo || ''}</div>
-                </Td>
-                <Td className="text-gray-400">{item.tipo_ubicacion || '—'}</Td>
-                <Td className="text-[10px] text-gray-500">{item.lote || '—'}{item.fecha_vencimiento ? ` / ${item.fecha_vencimiento}` : ''}</Td>
-                <Td align="right" className={`font-bold ${Number(item.cantidad) === 0 ? 'text-rose-400' : 'text-white'}`}>
-                  {fmtNumero(item.cantidad)}
-                </Td>
-                <Td align="center"><Acciones>
-                    <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(item)} title="Editar" aria-label="Editar"></Boton>
-                    <Boton tamano="sm" variante="peligro" icono="papelera" onClick={() => eliminarRegistro(item)} title="Eliminar" aria-label="Eliminar"></Boton>
+                <td className="px-3 py-2" />
+                <td className="px-3 py-2 text-[10px] text-gray-500">
+                  {(item.color_nombre || item.talla_nombre) ? (
+                    <span className="inline-flex items-center gap-1 flex-wrap">
+                      {item.color_nombre ? <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full border border-gray-300 dark:border-gray-600" style={{ background: item.color_hex || '#d1d5db' }} />{item.color_nombre}</span> : null}
+                      {item.color_nombre && item.talla_nombre ? <span>·</span> : null}
+                      {item.talla_nombre ? <span>{item.talla_nombre}</span> : null}
+                    </span>
+                  ) : '—'}
+                </td>
+                <td className="px-3 py-2">
+                  <div className="text-[11px] font-semibold text-gray-700 dark:text-gray-300">{item.almacen_codigo} {item.almacen ? <span className="text-gray-500 text-[10px]">{item.almacen}</span> : null}</div>
+                  <div className="text-[10px] text-gray-500">{item.ruta_nombre || item.ruta || item.ubicacion_codigo || '—'}</div>
+                </td>
+                <td className="px-3 py-2 text-[10px] text-gray-500">{item.tipo_ubicacion || '—'}{item.lote ? ` · Lote: ${item.lote}` : ''}{item.fecha_vencimiento ? ` · Vence: ${item.fecha_vencimiento}` : ''}</td>
+                <td className="px-3 py-2 text-right">
+                  <div className={`font-bold ${Number(item.cantidad) === 0 ? 'text-rose-400' : 'text-gray-900 dark:text-white'}`}>{fmtNumero(item.cantidad)}</div>
+                  <div className="text-[10px] text-gray-500">Stock actual</div>
+                </td>
+                <td className="px-3 py-2 text-right text-[11px]">
+                  <div className="font-semibold text-gray-900 dark:text-white">{fmtMoneda(item.precio)}</div>
+                  <div className="text-[10px] text-gray-500">Costo: {fmtMoneda(item.costo)}</div>
+                </td>
+                <td className="px-3 py-2">
+                  <Acciones>
+                    <Boton tamano="sm" variante="neutral" icono="movimiento" onClick={() => abrirAjuste(item)} title="Registrar movimiento" aria-label="Registrar movimiento"></Boton>
                   </Acciones>
-                </Td>
+                </td>
               </tr>
             ))}
           </React.Fragment>
         ))}
       </Tabla>
 
-      {modalAbierto && (
+      {ajuste && (
         <Modal
-          titulo="Registrar movimiento"
-          subtitulo="El stock se actualiza automáticamente en la ubicación indicada"
+          titulo="Registrar ajuste de inventario"
+          subtitulo={`${ajuste.item?.codigo_producto || ajuste.item?.sku_base || '—'} · ${ajuste.item?.producto || ''}`}
           icono="movimiento"
           tono="info"
-          onClose={() => setModalAbierto(false)}
-          maxW="max-w-2xl"
+          onClose={() => setAjuste(null)}
+          maxW="max-w-3xl"
           footer={
             <>
-              <Boton variante="neutral" onClick={() => setModalAbierto(false)}>
-                Cancelar
-              </Boton>
-              <Boton type="submit" form="form-movimiento" variante="exito" icono="guardar" cargando={guardando}>
-                Registrar movimiento
-              </Boton>
+              <Boton variante="neutral" onClick={() => setAjuste(null)}>Cancelar</Boton>
+              <Boton type="button" variante="exito" icono="guardar" cargando={guardandoAjuste} onClick={guardarAjuste}>Registrar movimiento</Boton>
             </>
           }
         >
-          <form id="form-movimiento" onSubmit={registrar} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Campo label="Tipo de movimiento" required>
-                <Select value={form.tipo} onChange={(e) => cambiarTipo(e.target.value)}>
-                  {TIPOS.map((t) => <option key={t.id} value={t.id}>{t.signo} {t.label}</option>)}
-                </Select>
-              </Campo>
-              <Campo label="Producto" required className="sm:col-span-2">
-                <Select
-                  required
-                  value={form.producto_id}
-                  onChange={(e) => set('producto_id', e.target.value)}
-                >
-                  <option value="">Selecciona un producto...</option>
-                  {productos.map((p) => <option key={p.id} value={p.id}>#{p.id} · {p.sku_base} · {p.nombre}</option>)}
-                </Select>
-              </Campo>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <Campo label={form.tipo === 'ajuste' ? 'Nueva cantidad' : 'Cantidad'} required>
-                <Input
-                  type="number"
-                  min="1"
-                  required
-                  value={form.cantidad}
-                  onChange={(e) => set('cantidad', e.target.value)}
-                  placeholder="0"
-                />
-              </Campo>
-              <Campo label="Costo unitario">
-                <Input
-                  type="text"
-                  inputMode="decimal"
-                  value={form.costo_unitario}
-                  onChange={(e) => set('costo_unitario', e.target.value)}
-                  onBlur={(e) => set('costo_unitario', formatearInputNumero(e.target.value, { decimales: 2 }))}
-                  placeholder="0,00"
-                />
-              </Campo>
-              <Campo label="Referencia">
-                <Input
-                  value={form.referencia}
-                  onChange={(e) => set('referencia', e.target.value)}
-                  placeholder="Factura, guía..."
-                />
-              </Campo>
-              <Campo label="Motivo">
-                <Input
-                  value={form.motivo}
-                  onChange={(e) => set('motivo', e.target.value)}
-                  placeholder="Reubicación..."
-                />
-              </Campo>
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-950/40">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px]">
+                <div>
+                  <p className="text-gray-500">Producto</p>
+                  <p className="font-bold text-gray-900 dark:text-white">{ajuste.item?.producto || '—'}</p>
+                  <p className="font-mono text-[10px] text-cyan-600 dark:text-cyan-400">{ajuste.item?.codigo_producto || ajuste.item?.sku_base || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Ubicación actual</p>
+                  <p className="font-semibold text-gray-800 dark:text-gray-200">{ajuste.item?.almacen_codigo || '—'} {ajuste.item?.almacen ? `· ${ajuste.item?.almacen}` : ''}</p>
+                  <p className="text-[10px] text-gray-500">{ajuste.item?.ruta_nombre || ajuste.item?.ruta || ajuste.item?.ubicacion_codigo || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Stock actual</p>
+                  <p className="text-lg font-black text-gray-900 dark:text-white">{fmtNumero(ajuste.item?.cantidad ?? 0)}</p>
+                  {(ajuste.item?.color_nombre || ajuste.item?.talla_nombre) ? (
+                    <p className="text-[10px] text-gray-500 inline-flex items-center gap-1 flex-wrap">
+                      {ajuste.item?.color_nombre ? <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full border border-gray-300 dark:border-gray-600" style={{ background: ajuste.item?.color_hex || '#d1d5db' }} />{ajuste.item.color_nombre}</span> : null}
+                      {ajuste.item?.color_nombre && ajuste.item?.talla_nombre ? <span>·</span> : null}
+                      {ajuste.item?.talla_nombre ? <span>{ajuste.item.talla_nombre}</span> : null}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className={`p-3.5 rounded-2xl border ${requiereOrigen ? 'bg-rose-500/5 border-rose-500/20' : 'bg-gray-950/30 border-gray-800/60 opacity-50'}`}>
-                <div className="flex items-center gap-2 mb-3">
-                  <Icono nombre="subir" className="w-4 h-4 text-rose-400" />
-                  <span className="text-[10px] font-black text-rose-400 uppercase tracking-wider">Origen</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <Select
-                    disabled={!requiereOrigen}
-                    value={form.almacen_origen_id}
-                    onChange={(e) => setForm({ ...form, almacen_origen_id: e.target.value, ubicacion_origen_id: '' })}
-                  >
-                    <option value="">Almacén...</option>
-                    {almacenes.map((a) => <option key={a.id} value={a.id}>{a.codigo}</option>)}
-                  </Select>
-                  <SelectorUbicacion
-                    ubicaciones={ubicacionesOrigen}
-                    value={form.ubicacion_origen_id}
-                    onChange={(e) => set('ubicacion_origen_id', e.target.value)}
-                    vacio="Ubicación general"
-                    mostrarStock
-                    disabled={!requiereOrigen}
-                  />
-                </div>
-              </div>
-
-              <div className={`p-3.5 rounded-2xl border ${requiereDestino ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-gray-950/30 border-gray-800/60 opacity-50'}`}>
-                <div className="flex items-center gap-2 mb-3">
-                  <Icono nombre="inventario" className="w-4 h-4 text-emerald-400" />
-                  <span className="text-[10px] font-black text-emerald-400 uppercase tracking-wider">Destino</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <Select
-                    disabled={!requiereDestino}
-                    value={form.almacen_destino_id}
-                    onChange={(e) => setForm({ ...form, almacen_destino_id: e.target.value, ubicacion_destino_id: '' })}
-                  >
-                    <option value="">Almacén...</option>
-                    {almacenes.map((a) => <option key={a.id} value={a.id}>{a.codigo}</option>)}
-                  </Select>
-                  <SelectorUbicacion
-                    ubicaciones={ubicacionesDestino}
-                    value={form.ubicacion_destino_id}
-                    onChange={(e) => set('ubicacion_destino_id', e.target.value)}
-                    vacio="Ubicación general"
-                    mostrarStock
-                    disabled={!requiereDestino}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <p className="text-[10px] text-gray-500 flex items-start gap-2">
-              <Icono nombre="alerta" className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-500/70" />
-              {tipoActual?.id === 'ajuste'
-                ? 'El ajuste fija la cantidad exacta en la ubicación de destino.'
-                : tipoActual?.id === 'transferencia'
-                  ? 'La transferencia resta en origen y suma en destino.'
-                  : 'El movimiento queda registrado en la auditoría de inventario.'}
-            </p>
-          </form>
-        </Modal>
-      )}
-
-      {modalEditar && registroEditar && (
-        <Modal
-          titulo="Editar registro de inventario"
-          subtitulo={`#${registroEditar.id} · ${registroEditar.producto || ''}`}
-          icono="editar"
-          tono="info"
-          onClose={() => { setModalEditar(false); setRegistroEditar(null); }}
-          maxW="max-w-2xl"
-          footer={
-            <>
-              <Boton variante="neutral" onClick={() => { setModalEditar(false); setRegistroEditar(null); }}>Cancelar</Boton>
-              <Boton type="submit" form="form-editar-inventario" variante="exito" icono="guardar" cargando={guardandoEditar}>Guardar cambios</Boton>
-            </>
-          }
-        >
-          <form id="form-editar-inventario" onSubmit={guardarEdicion} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Campo label="Producto" required className="sm:col-span-2">
-                <Select required value={formEditar.producto_id} onChange={(e) => setFormEditar({ ...formEditar, producto_id: e.target.value })}>
-                  <option value="">Selecciona un producto...</option>
-                  {productos.map((p) => <option key={p.id} value={p.id}>#{p.id} · {p.sku_base || p.codigo_producto} · {p.nombre}</option>)}
+              <Campo label="Tipo" required>
+                <Select value={ajuste.tipo} onChange={(e) => {
+                  const tipo = e.target.value;
+                  const concepto = tipo === 'entrada' ? 'compra' : tipo === 'salida' ? 'venta' : tipo === 'ajuste' ? 'ajuste' : 'otro';
+                  setAjuste((p) => ({ ...p, tipo, concepto }));
+                }}>
+                  <option value="entrada">Entrada</option>
+                  <option value="salida">Salida</option>
+                  <option value="ajuste">Ajuste</option>
                 </Select>
               </Campo>
-              <Campo label="Almacén" required>
-                <Select required value={formEditar.almacen_id} onChange={(e) => setFormEditar({ ...formEditar, almacen_id: e.target.value, ubicacion_id: '' })}>
-                  <option value="">Selecciona almacén...</option>
-                  {almacenes.map((a) => <option key={a.id} value={a.id}>{a.codigo} · {a.nombre}</option>)}
+              <Campo label="Concepto" required>
+                <Select value={ajuste.concepto} onChange={(e) => {
+                  const concepto = e.target.value;
+                  setAjuste((p) => {
+                    const next = { ...p, concepto };
+                    if (['transferencia', 'migracion'].includes(concepto)) {
+                      next.almacen_id = String(p.item?.almacen_id || '');
+                      next.ubicacion_id = String(p.item?.ubicacion_id || '');
+                      next.almacen_destino_id = next.almacen_destino_id || '';
+                      next.ubicacion_destino_id = next.ubicacion_destino_id || '';
+                    }
+                    return next;
+                  });
+                }}>
+                  {ajuste.tipo === 'entrada' ? (
+                    <>
+                      <option value="compra">Compra</option>
+                      <option value="devolucion">Devolución</option>
+                      <option value="otro">Otro</option>
+                    </>
+                  ) : ajuste.tipo === 'salida' ? (
+                    <>
+                      <option value="venta">Venta</option>
+                      <option value="merma">Merma</option>
+                      <option value="danado">Dañado</option>
+                      <option value="extravio">Extravío</option>
+                      <option value="robo">Robo</option>
+                      <option value="otro">Otro</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="ajuste">Ajuste de inventario</option>
+                      <option value="conteo">Conteo físico</option>
+                    </>
+                  )}
                 </Select>
               </Campo>
-              <Campo label="Ubicación" required>
+
+              <Campo label={esTransferencia ? 'Almacén origen' : 'Almacén / Registro'} required hint="Bloqueado: en Inventario solo se modifican registros existentes.">
+                <Select value={ajuste.almacen_id} disabled onChange={(e) => setAjuste((p) => ({ ...p, almacen_id: e.target.value, ubicacion_id: '' }))}>
+                  <option value="">Selecciona...</option>
+                  {almacenes.map((a) => <option key={a.id} value={a.id}>{a.codigo} - {a.nombre}</option>)}
+                </Select>
+              </Campo>
+              <Campo label={esTransferencia ? 'Ubicación origen' : 'Ubicación / Registro'} hint="Bloqueada para modificar solo el registro seleccionado.">
                 <SelectorUbicacion
-                  ubicaciones={ubicacionesEditar}
-                  value={formEditar.ubicacion_id}
-                  onChange={(e) => setFormEditar({ ...formEditar, ubicacion_id: e.target.value })}
-                  vacio="Selecciona ubicación..."
+                  ubicaciones={ubicacionesAjusteOrigen}
+                  value={ajuste.ubicacion_id}
+                  onChange={(e) => setAjuste((p) => ({ ...p, ubicacion_id: e.target.value }))}
+                  vacio="Automática"
                   mostrarStock
-                  required
+                  disabled
                 />
               </Campo>
-              <Campo label="Cantidad" required>
-                <Input type="number" min="0" required value={formEditar.cantidad} onChange={(e) => setFormEditar({ ...formEditar, cantidad: e.target.value })} />
+
+                                          {esTransferencia && (() => {
+                const grupo = grupos.find((g) => g.filas.some((f) => String(f.id) === String(ajuste.item?.id)));
+                const destinos = (grupo?.filas || []).filter((f) => String(f.id) !== String(ajuste.item?.id));
+                const destinoSel = `${ajuste.almacen_destino_id || ''}:${ajuste.ubicacion_destino_id || ''}`;
+                return (
+                  <Campo label="Registro destino (mismo producto)" required hint="Solo se permiten intercambios entre registros existentes del mismo producto principal. No se crean registros nuevos.">
+                    <Select
+                      value={destinoSel === ':' ? '' : destinoSel}
+                      onChange={(e) => {
+                        const [alm, ubi] = String(e.target.value || '').split(':');
+                        setAjuste((p) => ({ ...p, almacen_destino_id: alm || '', ubicacion_destino_id: ubi || '' }));
+                      }}
+                    >
+                      <option value="">Selecciona un registro existente...</option>
+                      {destinos.map((f) => (
+                        <option key={f.id} value={`${f.almacen_id}:${f.ubicacion_id}`}>
+                          {(f.almacen_codigo || f.almacen || 'Almacén')} · {(f.ruta_nombre || f.ruta || f.ubicacion_codigo || 'Ubicación')} · Stock: {fmtNumero(f.cantidad)}
+                        </option>
+                      ))}
+                    </Select>
+                    {destinos.length === 0 ? (
+                      <p className="text-[10px] text-amber-600 mt-1">No hay otros registros existentes de este producto para transferir/migrar.</p>
+                    ) : null}
+                  </Campo>
+                );
+              })()}
+
+              <Campo label={ajuste.tipo === 'ajuste' ? 'Nueva cantidad' : 'Cantidad'} required>
+                <Input type="number" min="1" value={ajuste.cantidad} onChange={(e) => setAjuste((p) => ({ ...p, cantidad: e.target.value }))} />
               </Campo>
-              <Campo label="Lote">
-                <Input value={formEditar.lote} onChange={(e) => setFormEditar({ ...formEditar, lote: e.target.value })} />
-              </Campo>
-              <Campo label="Fecha de vencimiento">
-                <Input type="date" value={formEditar.fecha_vencimiento || ''} onChange={(e) => setFormEditar({ ...formEditar, fecha_vencimiento: e.target.value })} />
+              <Campo label="Motivo / referencia interna">
+                <Input value={ajuste.motivo} onChange={(e) => setAjuste((p) => ({ ...p, motivo: e.target.value }))} placeholder="Detalle del ajuste" />
               </Campo>
             </div>
-          </form>
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+              <span className="font-bold">Nota:</span> para <b>transferencia</b> o <b>migración</b>, el origen queda bloqueado al registro seleccionado para evitar movimientos desde una ubicación incorrecta.
+            </div>
+          </div>
         </Modal>
       )}
     </div>

@@ -31,6 +31,7 @@ class InventarioController
             $filtros = [
                 'producto' => $_GET['producto'] ?? '',
                 'tipo'     => $_GET['tipo'] ?? '',
+                'concepto' => $_GET['concepto'] ?? '',
                 'almacen'  => $_GET['almacen'] ?? '',
                 'desde'    => $_GET['desde'] ?? '',
                 'hasta'    => $_GET['hasta'] ?? '',

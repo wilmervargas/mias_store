@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../services/api';
 import { useConfirm } from '../ui/ConfirmProvider';
+import { useToast } from '../ui/ToastProvider';
 import Modal from '../ui/Modal';
 import Boton from '../ui/Boton';
 import Icono from '../ui/Icono';
@@ -13,6 +14,7 @@ const compVacio = () => ({ _key: `c-${Date.now()}-${Math.random().toString(36).s
 
 export default function ModalCombo({ comboEditar, onClose, onGuardado }) {
   const confirmar = useConfirm();
+  const toast = useToast();
   const editando = Boolean(comboEditar?.id);
   const [form, setForm] = useState(vacio);
   const [componentes, setComponentes] = useState([compVacio()]);
@@ -92,7 +94,7 @@ export default function ModalCombo({ comboEditar, onClose, onGuardado }) {
     const comps = componentes
       .filter((c) => c.producto_id)
       .map((c) => ({ producto_id: Number(c.producto_id), cantidad: parsearNumeroEs(c.cantidad) || 0 }));
-    if (comps.length === 0) { alert('Agrega al menos un componente.'); return; }
+    if (comps.length === 0) { toast.dialogo({ titulo: 'Faltan componentes', mensaje: 'Agrega al menos un componente al combo antes de guardar.', tono: 'advertencia' }); return; }
 
     setGuardando(true);
     try {
@@ -107,20 +109,20 @@ export default function ModalCombo({ comboEditar, onClose, onGuardado }) {
       if (!res?.success) {
         console.error('Combo guardar error:', res);
         const msg = Array.isArray(res?.error) ? res.error.join(', ') : (res?.error || 'No se pudo guardar el combo');
-        alert(msg);
+        toast.dialogo({ titulo: 'No se pudo guardar el combo', mensaje: msg, tono: 'error' });
         return;
       }
       const comboId = res.datos?.id || res.datos?.combo?.id || comboEditar?.id;
 
       if (imagenArchivo && comboId) {
         const up = await api.subirImagen('combos', comboId, imagenArchivo);
-        if (!up.success) alert(up.error || 'Combo guardado, pero la imagen no se pudo subir');
+        if (!up.success) toast.dialogo({ titulo: 'Imagen no subida', mensaje: up.error || 'El combo se guardó, pero la imagen no se pudo subir.', tono: 'advertencia' });
       }
 
       onGuardado?.();
       onClose();
     } catch (err) {
-      alert(err?.message || 'Error al guardar el combo');
+      toast.dialogo({ titulo: 'Error al guardar', mensaje: err?.message || 'Ocurrió un error al guardar el combo.', tono: 'error' });
     } finally {
       setGuardando(false);
     }
@@ -190,13 +192,13 @@ export default function ModalCombo({ comboEditar, onClose, onGuardado }) {
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-200">Componentes</p>
-              <p className="text-[11px] text-gray-500">Solo presentaciones vendibles. La disponibilidad se calcula por el stock de estos productos.</p>
+              <p className="text-[11px] text-gray-500">Selecciona el SKU del producto cabecera (no presentaciones). La disponibilidad se calcula por el stock total de estos productos.</p>
             </div>
             <Boton type="button" variante="neutral" icono="mas" onClick={agregarComp}>Agregar</Boton>
           </div>
           {!cargandoProductos && productos.length === 0 ? (
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
-              No hay presentaciones disponibles para agregar. Verifica que existan productos con presentaciones activas.
+              No hay productos cabecera disponibles para agregar. Verifica que existan productos activos.
             </div>
           ) : null}
 
@@ -205,14 +207,17 @@ export default function ModalCombo({ comboEditar, onClose, onGuardado }) {
               const p = productosPorId.get(String(c.producto_id));
               return (
                 <div key={c._key} className="grid grid-cols-1 md:grid-cols-[1fr_130px_90px_40px] gap-2 items-end rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900/40">
-                  <Campo label={idx === 0 ? 'Producto / presentación' : undefined}>
+                  <Campo label={idx === 0 ? 'Producto (SKU cabecera)' : undefined}>
                     <Select value={c.producto_id} onChange={(e) => setComp(c._key, 'producto_id', e.target.value)}>
                       <option value="">Selecciona...</option>
-                      {productos.map((prod) => (
-                        <option key={prod.id} value={prod.id}>
-                          {(prod.codigo_detalle || prod.codigo_producto || prod.sku_base)} - {prod.nombre} {prod.color ? `(${prod.color}` : ''}{prod.talla ? `/${prod.talla})` : prod.color ? ')' : ''} · Stock: {prod.stock}
-                        </option>
-                      ))}
+                      {productos.map((prod) => {
+                        const sku = prod.codigo_producto || prod.sku_base || prod.id;
+                        return (
+                          <option key={prod.id} value={prod.id}>
+                            {sku} - {prod.nombre} · Stock: {prod.stock ?? 0}
+                          </option>
+                        );
+                      })}
                     </Select>
                   </Campo>
                   <Campo label={idx === 0 ? 'Cantidad' : undefined}>

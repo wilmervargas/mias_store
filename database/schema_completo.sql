@@ -197,7 +197,7 @@ CREATE TABLE IF NOT EXISTS `modelos` (
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `movimientos_inventario` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `tipo` enum('entrada','salida','ajuste','transferencia','devolucion','venta','compra','migracion') NOT NULL,
+  `tipo` enum('entrada','salida','ajuste','transferencia','devolucion','venta','compra','migracion','merma') NOT NULL,
   `producto_id` int(11) NOT NULL,
   `almacen_origen_id` int(11) DEFAULT NULL,
   `almacen_destino_id` int(11) DEFAULT NULL,

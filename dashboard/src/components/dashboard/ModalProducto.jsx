@@ -253,15 +253,15 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
     if (res.success) {
       setImagenesExistentes((prev) => prev.filter((x) => Number(x.id) !== Number(imgId)));
     } else {
-      alert(res.error || 'No se pudo eliminar la imagen');
+      toast.dialogo({ titulo: 'No se pudo eliminar la imagen', mensaje: res.error || 'Ocurrió un error al eliminar la imagen.', tono: 'error' });
     }
   };
 
   const guardarStockInicial = async () => {
     if (!ajuste?.filaId) return;
     const valor = Number(stockInicialEdit.valor);
-    if (!Number.isInteger(valor) || valor < 0) { alert('El stock inicial debe ser un entero mayor o igual a 0.'); return; }
-    if (!stockInicialEdit.password) { alert('Debes ingresar la contraseña del superusuario.'); return; }
+    if (!Number.isInteger(valor) || valor < 0) { toast.dialogo({ titulo: 'Stock inicial inválido', mensaje: 'El stock inicial debe ser un entero mayor o igual a 0.', tono: 'advertencia' }); return; }
+    if (!stockInicialEdit.password) { toast.dialogo({ titulo: 'Contraseña requerida', mensaje: 'Debes ingresar la contraseña del superusuario para modificar el stock inicial.', tono: 'advertencia' }); return; }
 
     const ok = await confirmar({
       titulo: 'Modificar stock inicial',
@@ -278,38 +278,44 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
     });
     setStockInicialEdit((p) => ({ ...p, guardando: false }));
     if (!res?.success) {
-      alert(res?.error || 'No se pudo actualizar el stock inicial.');
+      toast.dialogo({ titulo: 'No se pudo actualizar el stock inicial', mensaje: res?.error || 'Ocurrió un error al actualizar el stock inicial.', tono: 'error' });
       return;
     }
     setFilas((prev) => prev.map((f) => Number(f.id) === Number(ajuste.filaId) ? { ...f, stock_inicial: valor } : f));
     setStockInicialEdit({ abierto: false, valor: '', password: '', guardando: false });
-    alert(res?.datos?.mensaje || 'Stock inicial actualizado correctamente.');
+    toast.exito(res?.datos?.mensaje || 'Stock inicial actualizado correctamente.');
   };
 
   const guardarAjuste = async () => {
     if (!ajuste?.filaId) return;
     const cantidad = Number(ajuste.cantidad);
-    if (!Number.isFinite(cantidad) || cantidad <= 0) { alert('Indica una cantidad mayor a 0.'); return; }
-    if (!ajuste.almacen_id) { alert('Selecciona el almacén.'); return; }
+    if (!Number.isFinite(cantidad) || cantidad <= 0) { toast.dialogo({ titulo: 'Cantidad inválida', mensaje: 'Indica una cantidad mayor a 0 para registrar el ajuste.', tono: 'advertencia' }); return; }
+    if (!ajuste.almacen_id) { toast.dialogo({ titulo: 'Almacén requerido', mensaje: 'Selecciona el almacén para registrar el ajuste.', tono: 'advertencia' }); return; }
 
     const concepto = ajuste.concepto || 'otro';
     const esTransferencia = ['transferencia', 'migracion'].includes(concepto);
-    if (esTransferencia && !ajuste.almacen_destino_id) { alert('Selecciona el almacén destino.'); return; }
+    if (esTransferencia) {
+      const filaOrigen = filas.find((f) => Number(f.id) === Number(ajuste.filaId));
+      if (!filaOrigen) { toast.dialogo({ titulo: 'Error', mensaje: 'No se encontró la presentación de origen.', tono: 'error' }); return; }
+      ajuste.almacen_id = String(filaOrigen.almacen_id || '');
+      ajuste.ubicacion_id = String(filaOrigen.ubicacion_id || '');
+    }
+    if (esTransferencia && !ajuste.almacen_destino_id) { toast.dialogo({ titulo: 'Almacén destino requerido', mensaje: 'Selecciona el almacén destino para completar la transferencia.', tono: 'advertencia' }); return; }
     if (esTransferencia) {
       if (almacenesProducto.length > 0 && !almacenesProducto.includes(String(ajuste.almacen_destino_id))) {
-        alert('El almacén destino no está registrado para este producto.');
+        toast.dialogo({ titulo: 'Almacén no válido', mensaje: 'El almacén destino no está registrado para este producto.', tono: 'advertencia' });
         return;
       }
       if (String(ajuste.almacen_id) === String(ajuste.almacen_destino_id) && String(ajuste.ubicacion_id || '') === String(ajuste.ubicacion_destino_id || '')) {
-        alert('La ubicación de origen y destino no pueden ser la misma.');
+        toast.dialogo({ titulo: 'Origen y destino iguales', mensaje: 'La ubicación de origen y destino no pueden ser la misma.', tono: 'advertencia' });
         return;
       }
     }
 
     let tipoMov = ajuste.tipo === 'entrada' ? 'entrada' : 'salida';
     if (ajuste.tipo === 'ajuste') tipoMov = 'ajuste';
-    if (concepto === 'devolucion') tipoMov = 'devolucion';
-    if (concepto === 'merma') tipoMov = 'merma';
+    if (concepto === 'devolucion') tipoMov = 'entrada';
+    if (concepto === 'merma') tipoMov = 'salida';
     if (concepto === 'transferencia') tipoMov = 'transferencia';
     if (concepto === 'migracion') tipoMov = 'migracion';
 
@@ -348,7 +354,7 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
     setGuardandoAjuste(true);
     const res = await api.post('inventario/movimientos', payload);
     setGuardandoAjuste(false);
-    if (!res.success) { alert(res.error || res.message || 'No se pudo registrar el ajuste.'); return; }
+    if (!res.success) { toast.dialogo({ titulo: 'No se pudo registrar el ajuste', mensaje: res.error || res.message || 'Ocurrió un error al registrar el ajuste de inventario.', tono: 'error' }); return; }
 
     // Actualizar stock local
     setFilas((prev) => prev.map((f) => {
@@ -379,11 +385,11 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
     if (guardando || enviandoRef.current) return;
     const fd = formDataRef.current;
     if (!fd.idsubcategoria) {
-      alert('Debes seleccionar una subcategoría para el producto.');
+      toast.dialogo({ titulo: 'Subcategoría requerida', mensaje: 'Debes seleccionar una subcategoría para el producto antes de guardar.', tono: 'advertencia' });
       return;
     }
     if (filas.length === 0) {
-      alert('Debes agregar al menos una fila de almacén/variante.');
+      toast.dialogo({ titulo: 'Falta presentación', mensaje: 'Debes agregar al menos una fila de almacén/variante para el producto.', tono: 'advertencia' });
       return;
     }
 
@@ -738,7 +744,22 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
                 </Select>
               </Campo>
               <Campo label="Concepto" required>
-                <Select value={ajuste.concepto} onChange={(e) => setAjuste((p) => ({ ...p, concepto: e.target.value }))}>
+                <Select value={ajuste.concepto} onChange={(e) => {
+                  const concepto = e.target.value;
+                  setAjuste((p) => {
+                    const next = { ...p, concepto };
+                    if (['transferencia', 'migracion'].includes(concepto)) {
+                      const filaOrigen = filas.find((f) => Number(f.id) === Number(p.filaId));
+                      if (filaOrigen) {
+                        next.almacen_id = String(filaOrigen.almacen_id || '');
+                        next.ubicacion_id = String(filaOrigen.ubicacion_id || '');
+                      }
+                      next.almacen_destino_id = next.almacen_destino_id || '';
+                      next.ubicacion_destino_id = next.ubicacion_destino_id || '';
+                    }
+                    return next;
+                  });
+                }}>
                   {ajuste.tipo === 'entrada' ? (
                     <>
                       <option value="compra">Compra</option>
@@ -764,21 +785,24 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
                   )}
                 </Select>
               </Campo>
-              <Campo label={['transferencia','migracion'].includes(ajuste.concepto) ? 'Almacén origen' : 'Almacén'} required>
-                <Select value={ajuste.almacen_id} onChange={(e) => { setAjuste((p) => ({ ...p, almacen_id: e.target.value, ubicacion_id: '' })); }}>
+              {(() => { const esTransferencia = ['transferencia','migracion'].includes(ajuste.concepto); return (<>
+              <Campo label={esTransferencia ? 'Almacén origen' : 'Almacén'} required hint={esTransferencia ? 'Bloqueado: la transferencia/migración parte de la presentación seleccionada.' : undefined}>
+                <Select value={ajuste.almacen_id} disabled={esTransferencia} onChange={(e) => { setAjuste((p) => ({ ...p, almacen_id: e.target.value, ubicacion_id: '' })); }}>
                   <option value="">Selecciona...</option>
                   {almacenes.map((a) => <option key={a.id} value={a.id}>{a.codigo} - {a.nombre}</option>)}
                 </Select>
               </Campo>
-              <Campo label={['transferencia','migracion'].includes(ajuste.concepto) ? 'Ubicación origen' : 'Ubicación'}>
+              <Campo label={esTransferencia ? 'Ubicación origen' : 'Ubicación'} hint={esTransferencia ? 'Bloqueada para mantener la trazabilidad del origen.' : undefined}>
                 <SelectorUbicacion
                   ubicaciones={ubicacionesPorAlmacen[ajuste.almacen_id] || []}
                   value={ajuste.ubicacion_id}
                   onChange={(e) => setAjuste((p) => ({ ...p, ubicacion_id: e.target.value }))}
                   vacio="Automática"
                   mostrarStock
+                  disabled={esTransferencia}
                 />
               </Campo>
+              </>); })()}
               {['transferencia','migracion'].includes(ajuste.concepto) && (
                 <>
                   <Campo label="Almacén destino" required>

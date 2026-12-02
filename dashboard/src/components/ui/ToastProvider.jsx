@@ -49,6 +49,11 @@ const TONOS = {
     icono: 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
     boton: 'bg-amber-600 hover:bg-amber-700',
   },
+  info: {
+    borde: 'border-sky-200 dark:border-cyan-500/30',
+    icono: 'bg-sky-100 text-sky-600 dark:bg-cyan-500/15 dark:text-cyan-300',
+    boton: 'bg-sky-600 hover:bg-sky-700',
+  },
 };
 
 export const ToastProvider = ({ children }) => {
@@ -78,11 +83,22 @@ export const ToastProvider = ({ children }) => {
     window.setTimeout(() => quitar(id), 4200);
   }, [quitar]);
 
+  const abrirDialogo = useCallback((cfg = {}) => {
+    const opts = typeof cfg === 'string' ? { mensaje: cfg } : (cfg || {});
+    setDialogo({
+      mensaje: String(opts.mensaje ?? ''),
+      titulo: opts.titulo || (opts.tono === 'error' ? 'Ocurrió un problema' : 'Aviso'),
+      tono: opts.tono || 'advertencia',
+      nota: opts.nota,
+    });
+  }, []);
+
   const valor = useMemo(() => ({
     exito: (mensaje) => agregar('exito', mensaje),
     error: (mensaje) => agregar('error', mensaje),
     info: (mensaje) => agregar('info', mensaje),
-  }), [agregar]);
+    dialogo: abrirDialogo,
+  }), [agregar, abrirDialogo]);
 
   return (
     <ToastContext.Provider value={valor}>
@@ -122,7 +138,7 @@ export const ToastProvider = ({ children }) => {
                 <Icono nombre="alerta" className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white">{dialogo.titulo || 'No se pudo guardar'}</h3>
+                <h3 className="text-sm font-bold text-gray-900 dark:text-white">{dialogo.titulo || 'Aviso'}</h3>
                 <p className="mt-1 whitespace-pre-line text-[12px] leading-relaxed text-gray-600 dark:text-gray-300">{dialogo.mensaje}</p>
                 {dialogo.nota && (
                   <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">

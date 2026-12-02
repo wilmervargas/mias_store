@@ -70,17 +70,18 @@ class Combo
         $db = Database::conectar();
         $stmt = $db->prepare(
             "SELECT cd.id, cd.combo_id, cd.producto_id, cd.cantidad,
-                    p.sku_base, p.codigo_producto, p.codigo_detalle, p.nombre AS producto_nombre,
-                    p.stock, p.precio AS producto_precio, p.imagen AS producto_imagen,
-                    p.es_base, p.idestatus AS producto_estatus,
-                    c.nombre AS color, c.codigo_hex AS color_hex,
-                    t.nombre AS talla,
+                    p.sku_base, p.codigo_producto, p.nombre AS producto_nombre,
+                    COALESCE((
+                        SELECT SUM(d.stock)
+                        FROM producto_detalles d
+                        WHERE d.producto_id = p.id AND d.idestatus = 1
+                    ), p.stock, 0) AS stock,
+                    p.precio AS producto_precio, p.imagen AS producto_imagen,
+                    p.idestatus AS producto_estatus,
                     COALESCE(m.nombre, '') AS marca,
                     COALESCE(cat.nombre, '') AS categoria
              FROM combo_detalle cd
              JOIN productos p ON p.id = cd.producto_id
-             LEFT JOIN colores c ON c.id = p.idcolor
-             LEFT JOIN tallas t ON t.id = p.idtalla
              LEFT JOIN marcas m ON m.id = p.idmarca
              LEFT JOIN categorias cat ON cat.id = p.idcategoria
              WHERE cd.combo_id = :id
@@ -262,7 +263,12 @@ class Combo
             if (isset($vistos[$productoId])) throw new InvalidArgumentException('No repitas el mismo producto en el combo');
             $vistos[$productoId] = true;
 
-            $stmt = $db->prepare("SELECT d.id, d.idestatus, p.nombre FROM producto_detalles d JOIN productos p ON p.id=d.producto_id WHERE d.id = :id LIMIT 1");
+            $stmt = $db->prepare(
+                "SELECT p.id, p.nombre, p.idestatus
+                 FROM productos p
+                 WHERE p.id = :id
+                 LIMIT 1"
+            );
             $stmt->execute([':id' => $productoId]);
             $p = $stmt->fetch();
             if (!$p) throw new InvalidArgumentException("El producto #{$productoId} no existe");
@@ -279,25 +285,30 @@ class Combo
         return 'http://localhost:8000/imagenes/' . ltrim($img, '/');
     }
 
-    /** Productos vendibles para seleccionar como componentes (solo presentaciones). */
+    /** Productos cabecera disponibles para seleccionar como componentes del combo. */
     public static function productosDisponibles(): array
     {
         $db = Database::conectar();
         $stmt = $db->query(
-            "SELECT d.id, p.nombre, d.sku AS sku_base, p.codigo_producto, d.codigo_detalle, d.stock, d.precio, p.imagen,
-                    d.idestatus, 0 AS es_base,
-                    c.nombre AS color, c.codigo_hex AS color_hex,
-                    t.nombre AS talla,
-                    m.nombre AS marca,
-                    cat.nombre AS categoria
-             FROM producto_detalles d
-             JOIN productos p ON p.id = d.producto_id
-             LEFT JOIN colores c ON c.id = d.idcolor
-             LEFT JOIN tallas t ON t.id = d.idtalla
+            "SELECT p.id,
+                    p.nombre,
+                    p.sku_base,
+                    p.codigo_producto,
+                    COALESCE((
+                        SELECT SUM(d.stock)
+                        FROM producto_detalles d
+                        WHERE d.producto_id = p.id AND d.idestatus = 1
+                    ), p.stock, 0) AS stock,
+                    p.precio,
+                    p.imagen,
+                    p.idestatus,
+                    COALESCE(m.nombre, '') AS marca,
+                    COALESCE(cat.nombre, '') AS categoria
+             FROM productos p
              LEFT JOIN marcas m ON m.id = p.idmarca
              LEFT JOIN categorias cat ON cat.id = p.idcategoria
-             WHERE d.idestatus = 1
-             ORDER BY p.nombre ASC, d.id ASC"
+             WHERE p.idestatus = 1
+             ORDER BY p.nombre ASC, p.id ASC"
         );
         return $stmt->fetchAll();
     }

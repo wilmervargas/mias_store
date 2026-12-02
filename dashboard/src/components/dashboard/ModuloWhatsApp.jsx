@@ -5,6 +5,8 @@ import { Card, CardBody } from '../ui/Card';
 import { Campo, Input, TextArea } from '../ui/Campo';
 import PageHeader from '../ui/PageHeader';
 import Icono from '../ui/Icono';
+import { useConfirm } from '../ui/ConfirmProvider';
+import { useToast } from '../ui/ToastProvider';
 
 const STATE_LABELS = {
   starting: 'Iniciando',
@@ -39,6 +41,8 @@ function normalizeStatus(raw) {
 }
 
 export default function ModuloWhatsApp() {
+  const confirmar = useConfirm();
+  const toast = useToast();
   const [status, setStatus] = useState(normalizeStatus(null));
   const [backendDown, setBackendDown] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -98,9 +102,15 @@ export default function ModuloWhatsApp() {
   };
 
   const handleLogout = async () => {
-    const confirmed = window.confirm(
-      'Esto cerrará la sesión actual y borrará las credenciales guardadas. Tendrás que escanear un QR nuevo.\n\n¿Continuar?'
-    );
+    const confirmed = await confirmar({
+      titulo: 'Vincular otro número',
+      subtitulo: 'WhatsApp Web',
+      icono: 'poder',
+      variante: 'advertencia',
+      mensaje: 'Esto cerrará la sesión actual y borrará las credenciales guardadas. Tendrás que escanear un QR nuevo para volver a conectar.',
+      textoConfirmar: 'Sí, cerrar sesión',
+      nota: 'El servicio quedará desconectado hasta que vincules un nuevo número.',
+    });
     if (!confirmed) return;
     setBusy(true);
     setNotice(null);
@@ -290,7 +300,7 @@ export default function ModuloWhatsApp() {
                 variante="neutral"
                 icono="whatsapp"
                 onClick={() => {
-                  if (!/^58\d{10}$/.test(cleanPhone)) { alert('Indica un número destino válido.'); return; }
+                  if (!/^58\d{10}$/.test(cleanPhone)) { toast.dialogo({ titulo: 'Número no válido', mensaje: 'Indica un número destino válido en formato venezolano, por ejemplo 0424 4032682.', tono: 'advertencia' }); return; }
                   const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message || '')}`;
                   window.open(url, '_blank', 'noopener,noreferrer');
                 }}

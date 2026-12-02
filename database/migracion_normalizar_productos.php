@@ -84,8 +84,9 @@ if (!$hasDetalles && $hasHijos) {
         ':est'=>$p['idestatus'] ?: 1, ':leg'=>$p['id'], ':ca'=>$p['created_at'], ':ua'=>$p['updated_at']
       ]);
       $newId = (int)$db->lastInsertId();
-      // remapear referencias del viejo producto id (que ahora es cabecera) a nuevo detalle id
-      foreach (['inventario','movimientos_inventario','compra_detalle','combo_detalle','producto_almacen'] as $t) {
+      // remapear referencias del viejo producto id (que ahora es cabecera) a nuevo detalle id.
+      // combo_detalle referencia productos (cabecera), no producto_detalles.
+      foreach (['inventario','movimientos_inventario','compra_detalle','producto_almacen'] as $t) {
         $exists = $db->query("SHOW TABLES LIKE '$t'")->fetchColumn();
         if (!$exists) continue;
         $db->prepare("UPDATE `$t` SET producto_id=:new WHERE producto_id=:old")->execute([':new'=>$newId, ':old'=>$p['id']]);
@@ -93,7 +94,8 @@ if (!$hasDetalles && $hasHijos) {
     }
 
     // 3) Quitar FKs que apuntan a productos desde tablas dependientes (para poder borrar hijos de productos)
-    foreach (['inventario','movimientos_inventario','compra_detalle','combo_detalle','producto_almacen'] as $t) {
+    // combo_detalle referencia productos (cabecera) por diseño actual; no debe apuntar a producto_detalles.
+    foreach (['inventario','movimientos_inventario','compra_detalle','producto_almacen'] as $t) {
       $exists = $db->query("SHOW TABLES LIKE '$t'")->fetchColumn();
       if (!$exists) continue;
       dropFkToTable($db, $t, 'producto_id', 'productos');
@@ -111,7 +113,8 @@ if (!$hasDetalles && $hasHijos) {
 }
 
 // 5) Asegurar FKs a producto_detalles
-foreach ([['inventario','fk_inv_detalle','CASCADE'], ['movimientos_inventario','fk_mov_detalle','RESTRICT'], ['compra_detalle','fk_cdet_detalle','RESTRICT'], ['combo_detalle','fk_cbdet_detalle','RESTRICT'], ['producto_almacen','fk_pa_detalle','CASCADE']] as [$t,$fk,$del]) {
+// combo_detalle.producto_id referencia productos (cabecera), no producto_detalles.
+foreach ([['inventario','fk_inv_detalle','CASCADE'], ['movimientos_inventario','fk_mov_detalle','RESTRICT'], ['compra_detalle','fk_cdet_detalle','RESTRICT'], ['producto_almacen','fk_pa_detalle','CASCADE']] as [$t,$fk,$del]) {
   $exists = $db->query("SHOW TABLES LIKE '$t'")->fetchColumn();
   if (!$exists) continue;
   dropFkToTable($db, $t, 'producto_id', 'productos');
@@ -121,6 +124,17 @@ foreach ([['inventario','fk_inv_detalle','CASCADE'], ['movimientos_inventario','
       $db->exec("ALTER TABLE `$t` ADD CONSTRAINT `$fk` FOREIGN KEY (`producto_id`) REFERENCES `producto_detalles`(`id`) ON DELETE $del");
       echo "added $fk\n";
     } catch (Throwable $e) { echo "warn $fk: {$e->getMessage()}\n"; }
+  }
+}
+
+// 5b) combo_detalle debe apuntar a productos (cabecera)
+if ($db->query("SHOW TABLES LIKE 'combo_detalle'")->fetchColumn()) {
+  dropFkToTable($db, 'combo_detalle', 'producto_id', 'producto_detalles');
+  if (!hasFk($db, 'combo_detalle', 'fk_combo_detalle_producto')) {
+    try {
+      $db->exec("ALTER TABLE `combo_detalle` ADD CONSTRAINT `fk_combo_detalle_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos`(`id`) ON DELETE RESTRICT");
+      echo "added fk_combo_detalle_producto\n";
+    } catch (Throwable $e) { echo "warn fk_combo_detalle_producto: {$e->getMessage()}\n"; }
   }
 }
 

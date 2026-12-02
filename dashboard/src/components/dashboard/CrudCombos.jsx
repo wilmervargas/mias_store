@@ -88,8 +88,8 @@ export default function CrudCombos() {
 
       detalle.forEach((d, idx) => {
         const encabezado = idx === 0;
-        const desc = d.producto_nombre || d.codigo_detalle || d.codigo_producto || d.sku_base || '';
-        const variante = [d.color, d.talla].filter(Boolean).join(' / ');
+        const skuComp = d.codigo_producto || d.sku_base || '';
+        const desc = d.producto_nombre || 'Producto';
         filas.push({
           sku: encabezado ? base.sku : '',
           nombre: encabezado ? base.nombre : '',
@@ -97,7 +97,7 @@ export default function CrudCombos() {
           disponibilidad: encabezado ? base.disponibilidad : '',
           estatus: encabezado ? base.estatus : '',
           cantidad: Number(d.cantidad || 0),
-          componente: `${desc}${variante ? ` (${variante})` : ''}`,
+          componente: skuComp ? `${skuComp} - ${desc}` : desc,
           stock_comp: d.stock ?? '',
         });
       });
@@ -175,11 +175,10 @@ export default function CrudCombos() {
             <Td>
               <div className="space-y-0.5 text-[10px] text-gray-500 dark:text-gray-400 max-w-[320px]">
                 {(c.detalle || []).slice(0, 4).map((d) => {
-                  const variante = [d.color, d.talla].filter(Boolean).join(' / ');
+                  const sku = d.codigo_producto || d.sku_base || '';
                   return (
                     <div key={d.id || d.producto_id} className="truncate">
-                      {Number(d.cantidad)} x {d.producto_nombre || d.codigo_detalle || d.codigo_producto || d.sku_base}
-                      {variante ? ` (${variante})` : ''}
+                      {Number(d.cantidad)} x {sku ? `${sku} - ` : ''}{d.producto_nombre || 'Producto'}
                     </div>
                   );
                 })}

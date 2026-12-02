@@ -84,13 +84,21 @@ class Compra
         $db = Database::conectar();
         $stmt = $db->prepare(
             "SELECT cd.*,
-                    p.nombre AS producto_nombre, p.sku_base, p.codigo_producto, p.codigo_detalle, p.es_base,
-                    p.imagen AS producto_imagen, p.stock AS producto_stock,
-                    c.nombre AS color, t.nombre AS talla, m.nombre AS marca
+                    pd.id AS detalle_id,
+                    pd.producto_id AS producto_cabecera_id,
+                    p.nombre AS producto_nombre,
+                    COALESCE(NULLIF(pd.sku,''), p.sku_base) AS sku_base,
+                    COALESCE(NULLIF(p.codigo_producto,''), NULLIF(pd.codigo_detalle,''), pd.sku) AS codigo_producto,
+                    pd.codigo_detalle,
+                    p.imagen AS producto_imagen,
+                    COALESCE(NULLIF(pd.stock,0), p.stock, 0) AS producto_stock,
+                    c.nombre AS color, c.codigo_hex AS color_hex,
+                    t.nombre AS talla, m.nombre AS marca
              FROM compra_detalle cd
-             JOIN productos p ON p.id = cd.producto_id
-             LEFT JOIN colores c ON c.id = p.idcolor
-             LEFT JOIN tallas t ON t.id = p.idtalla
+             LEFT JOIN producto_detalles pd ON pd.id = cd.producto_id
+             LEFT JOIN productos p ON p.id = COALESCE(pd.producto_id, cd.producto_id)
+             LEFT JOIN colores c ON c.id = pd.idcolor
+             LEFT JOIN tallas t ON t.id = pd.idtalla
              LEFT JOIN marcas m ON m.id = p.idmarca
              WHERE cd.compra_id = :id
              ORDER BY cd.id ASC"
