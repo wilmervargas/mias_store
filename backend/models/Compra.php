@@ -18,7 +18,7 @@ class Compra
                        (SELECT COALESCE(SUM(cd.cantidad),0) FROM compra_detalle cd WHERE cd.compra_id = c.id) AS total_cantidad
                 FROM compras c
                 JOIN proveedores p ON p.id = c.proveedor_id
-                JOIN almacenes a ON a.id = c.almacen_id
+                LEFT JOIN almacenes a ON a.id = c.almacen_id
                 LEFT JOIN ubicaciones u ON u.id = c.ubicacion_id
                 LEFT JOIN users uc ON uc.id = c.usuario_id
                 WHERE 1 = 1";
@@ -65,7 +65,7 @@ class Compra
                     ua.full_name AS anulado_por_nombre
              FROM compras c
              JOIN proveedores p ON p.id = c.proveedor_id
-             JOIN almacenes a ON a.id = c.almacen_id
+             LEFT JOIN almacenes a ON a.id = c.almacen_id
              LEFT JOIN ubicaciones u ON u.id = c.ubicacion_id
              LEFT JOIN users uc ON uc.id = c.usuario_id
              LEFT JOIN users up ON up.id = c.procesado_por
@@ -316,13 +316,19 @@ class Compra
                 $detalle = self::obtenerDetalle($id);
                 /* ubicación por línea */
 
-                // Validar stock suficiente antes de aplicar
+                // Validar stock suficiente antes de aplicar (por línea, misma ubicación donde ingresó)
                 $faltantes = [];
                 foreach ($detalle as $linea) {
                     $productoId = (int) $linea['producto_id'];
                     $cantidad = (int) $linea['cantidad'];
+                    $almacenLinea = (int) ($linea['almacen_id'] ?? $compra['almacen_id'] ?? 0);
+                    $ubicacionLinea = !empty($linea['ubicacion_id']) ? (int) $linea['ubicacion_id'] : (!empty($compra['ubicacion_id']) ? (int) $compra['ubicacion_id'] : Inventario::ubicacionDefault($almacenLinea));
+                    if ($almacenLinea <= 0 || $ubicacionLinea === null) {
+                        $faltantes[] = ($linea['producto_nombre'] ?? "Producto #{$productoId}") . " (sin almacén/ubicación)";
+                        continue;
+                    }
                     $stmt = $db->prepare("SELECT cantidad FROM inventario WHERE producto_id = :p AND ubicacion_id = :u FOR UPDATE");
-                    $stmt->execute([':p' => $productoId, ':u' => $ubicacionId]);
+                    $stmt->execute([':p' => $productoId, ':u' => $ubicacionLinea]);
                     $actual = $stmt->fetchColumn();
                     $disponible = $actual === false ? 0 : (int) $actual;
                     if ($disponible < $cantidad) {

@@ -7,7 +7,7 @@ import Modal from '../ui/Modal';
 import { Campo, Input, Select } from '../ui/Campo';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
-const fmtBs = (v) => `Bs ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0))}`;
+const fmtUSD = (v) => `USD ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0))}`;
 const uid = () => Math.random().toString(36).slice(2, 10);
 const grupoVacio = () => ({ _key: uid(), producto_id: '', productoInfo: null, variantes: [], cargandoVars: false });
 
@@ -18,6 +18,8 @@ export default function ModalCompra({ compraEditar, modo = 'crear', onClose, onG
   const esEdicion = modo === 'editar' && compraEditar?.id;
   const compraId = compraEditar?.id;
   const soloLecturaBase = esVer || (compraEditar?.estado && compraEditar.estado !== 'borrador');
+  const esAnulada = compraEditar?.estado === 'anulada';
+  const esProcesada = compraEditar?.estado === 'procesada';
 
   const [proveedores, setProveedores] = useState([]);
   const [productos, setProductos] = useState([]);
@@ -185,27 +187,35 @@ export default function ModalCompra({ compraEditar, modo = 'crear', onClose, onG
   };
 
   const guardarBorrador = async () => {
-    const err = validar(); if (err) return toast.error(err);
+    const err = validar();
+    if (err) return toast.dialogo({ titulo: 'Datos incompletos', mensaje: err, tono: 'advertencia' });
     setGuardando(true);
-    const res = esEdicion ? await api.put('compras', compraId, payload()) : await api.post('compras', payload());
-    setGuardando(false);
-    if (res.success) { toast.exito(res.datos?.mensaje || res.mensaje || 'Borrador guardado'); onGuardado?.(); onClose?.(); }
-    else toast.error(res.error || 'No se pudo guardar');
+    try {
+      const res = esEdicion ? await api.put('compras', compraId, payload()) : await api.post('compras', payload());
+      if (res.success) { toast.exito(res.datos?.mensaje || res.mensaje || 'Borrador guardado'); onGuardado?.(); onClose?.(); }
+      else toast.dialogo({ titulo: 'No se pudo guardar', mensaje: res.error || 'Error al guardar la compra', tono: 'error' });
+    } catch (e) {
+      toast.dialogo({ titulo: 'Error', mensaje: e?.message || 'Error inesperado al guardar', tono: 'error' });
+    } finally { setGuardando(false); }
   };
 
   const procesarCompra = async () => {
-    const err = validar(); if (err) return toast.error(err);
+    const err = validar();
+    if (err) return toast.dialogo({ titulo: 'Datos incompletos', mensaje: err, tono: 'advertencia' });
     const ok = await confirmar({ titulo: 'Procesar orden de compra', mensaje: 'Se procesará la compra y aumentará el inventario. ¿Continuar?', variante: 'exito', textoConfirmar: 'Sí, procesar', icono: 'check' });
     if (!ok) return;
     setProcesando(true);
-    let id = compraId;
-    const saveRes = esEdicion || !id ? (esEdicion ? await api.put('compras', compraId, payload()) : await api.post('compras', payload())) : { success: true };
-    if (!saveRes.success) { setProcesando(false); return toast.error(saveRes.error || 'No se pudo guardar antes de procesar'); }
-    id = saveRes.datos?.id || compraId || id;
-    const res = await api.post(`compras/${id}/procesar`, {});
-    setProcesando(false);
-    if (res.success) { toast.exito(res.datos?.mensaje || 'Compra procesada'); onGuardado?.(); onClose?.(); }
-    else toast.error(res.error || 'No se pudo procesar la compra');
+    try {
+      let id = compraId;
+      const saveRes = esEdicion || !id ? (esEdicion ? await api.put('compras', compraId, payload()) : await api.post('compras', payload())) : { success: true };
+      if (!saveRes.success) { toast.dialogo({ titulo: 'No se pudo guardar', mensaje: saveRes.error || 'No se pudo guardar antes de procesar', tono: 'error' }); return; }
+      id = saveRes.datos?.id || compraId || id;
+      const res = await api.post(`compras/${id}/procesar`, {});
+      if (res.success) { toast.exito(res.datos?.mensaje || 'Compra procesada'); onGuardado?.(); onClose?.(); }
+      else toast.dialogo({ titulo: 'No se pudo procesar', mensaje: res.error || 'Error al procesar la compra', tono: 'error' });
+    } catch (e) {
+      toast.dialogo({ titulo: 'Error', mensaje: e?.message || 'Error inesperado', tono: 'error' });
+    } finally { setProcesando(false); }
   };
 
   return (
@@ -222,7 +232,21 @@ export default function ModalCompra({ compraEditar, modo = 'crear', onClose, onG
       )}
     >
       {cargando ? <div className="py-8 text-center text-sm text-gray-500">Cargando...</div> : (
-        <div className="space-y-3">
+        <div className="space-y-3 relative overflow-hidden">
+          {esAnulada && (
+            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+              <div className="rotate-[-28deg] border-y-4 border-rose-500/60 text-rose-500/25 dark:text-rose-400/20 text-7xl md:text-8xl font-black tracking-[0.3em] px-16 py-4 select-none whitespace-nowrap">
+                ANULADA
+              </div>
+            </div>
+          )}
+          {esProcesada && (
+            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+              <div className="rotate-[-28deg] border-y-4 border-emerald-500/60 text-emerald-500/25 dark:text-emerald-400/20 text-7xl md:text-8xl font-black tracking-[0.3em] px-16 py-4 select-none whitespace-nowrap">
+                PROCESADA
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2">
             <Campo label="Nº Orden"><Input value={form.numero_compra} onChange={(e) => set('numero_compra', e.target.value)} disabled={soloLecturaBase} placeholder="Auto" /></Campo>
             <Campo label="Proveedor" required><Select value={form.proveedor_id} onChange={(e) => set('proveedor_id', e.target.value)} disabled={soloLecturaBase}><option value="">Seleccionar</option>{proveedores.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</Select></Campo>
@@ -281,7 +305,7 @@ export default function ModalCompra({ compraEditar, modo = 'crear', onClose, onG
                             <td className="px-2 py-1.5"><input type="number" min="0" step="1" className="w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-1.5 py-1 text-xs text-right" value={v.cantidad} onChange={(e) => setVariante(g._key, v._key, 'cantidad', e.target.value)} disabled={soloLecturaBase} /></td>
                             <td className="px-2 py-1.5"><input type="number" min="0" step="0.01" className="w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-1.5 py-1 text-xs text-right" value={v.costo_unitario} onChange={(e) => setVariante(g._key, v._key, 'costo_unitario', e.target.value)} disabled={soloLecturaBase} /></td>
                             <td className="px-2 py-1.5"><input type="number" min="0" step="0.01" className="w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-1.5 py-1 text-xs text-right" value={v.precio} onChange={(e) => setVariante(g._key, v._key, 'precio', e.target.value)} disabled={soloLecturaBase} /></td>
-                            <td className="px-2 py-1.5 text-right font-mono text-gray-700 dark:text-gray-200">{fmtBs(importe)}</td>
+                            <td className="px-2 py-1.5 text-right font-mono text-gray-700 dark:text-gray-200">{fmtUSD(importe)}</td>
                           </tr>
                         );
                       })}
@@ -294,10 +318,10 @@ export default function ModalCompra({ compraEditar, modo = 'crear', onClose, onG
 
           <div className="flex justify-end">
             <div className="w-full sm:w-72 space-y-1.5 text-sm">
-              <div className="flex justify-between text-gray-600 dark:text-gray-300"><span>Subtotal</span><span className="font-mono">{fmtBs(subtotal)}</span></div>
+              <div className="flex justify-between text-gray-600 dark:text-gray-300"><span>Subtotal</span><span className="font-mono">{fmtUSD(subtotal)}</span></div>
               <div className="flex justify-between items-center gap-3 text-gray-600 dark:text-gray-300"><span>Descuento</span><input type="number" min="0" step="0.01" className="w-28 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-2 py-1 text-xs text-right" value={form.descuento} onChange={(e) => set('descuento', e.target.value)} disabled={soloLecturaBase} /></div>
-              <div className="flex justify-between items-center gap-3 text-gray-600 dark:text-gray-300"><span>IVA %</span><div className="flex items-center gap-2"><input type="number" min="0" max="100" step="0.01" className="w-16 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-2 py-1 text-xs text-right" value={form.iva_tasa} onChange={(e) => set('iva_tasa', e.target.value)} disabled={soloLecturaBase} /><span className="w-20 text-right font-mono text-xs">{fmtBs(ivaMonto)}</span></div></div>
-              <div className="flex justify-between font-bold text-gray-900 dark:text-white border-t border-gray-200 dark:border-gray-700 pt-1.5"><span>Total</span><span className="font-mono">{fmtBs(total)}</span></div>
+              <div className="flex justify-between items-center gap-3 text-gray-600 dark:text-gray-300"><span>IVA %</span><div className="flex items-center gap-2"><input type="number" min="0" max="100" step="0.01" className="w-16 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-2 py-1 text-xs text-right" value={form.iva_tasa} onChange={(e) => set('iva_tasa', e.target.value)} disabled={soloLecturaBase} /><span className="w-20 text-right font-mono text-xs">{fmtUSD(ivaMonto)}</span></div></div>
+              <div className="flex justify-between font-bold text-gray-900 dark:text-white border-t border-gray-200 dark:border-gray-700 pt-1.5"><span>Total</span><span className="font-mono">{fmtUSD(total)}</span></div>
             </div>
           </div>
         </div>

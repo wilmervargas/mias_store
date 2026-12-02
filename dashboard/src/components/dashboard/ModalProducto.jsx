@@ -32,7 +32,7 @@ const normalizarFila = (f = {}, defaults = {}) => ({
   _key: `e-${f.id || f.producto_id || Math.random().toString(36).slice(2, 8)}`,
   id: f.id || f.producto_id || null,
   almacen_id: f.almacen_id || defaults.almacen_id || '',
-  ubicacion_id: f.ubicacion_id || '',
+  ubicacion_id: f.ubicacion_id ? String(f.ubicacion_id) : '',
   idcolor: f.idcolor || 1,
   idtalla: f.idtalla || 1,
   codigo_detalle: f.codigo_detalle || '',
@@ -655,7 +655,7 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
 
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <Campo label="Almacén" required>
-                      <Select required value={fila.almacen_id} onChange={(e) => { setFila(fila._key, 'almacen_id', e.target.value); setFila(fila._key, 'ubicacion_id', ''); }}>
+                      <Select required value={fila.almacen_id} onChange={(e) => { setFila(fila._key, 'almacen_id', e.target.value); setFila(fila._key, 'ubicacion_id', ''); cargarUbicaciones(e.target.value); }}>
                         <option value="">Selecciona...</option>
                         {almacenes.map((a) => <option key={a.id} value={a.id}>{a.codigo} · {a.nombre}</option>)}
                       </Select>

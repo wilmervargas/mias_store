@@ -12,11 +12,7 @@ import ModalCompra from './ModalCompra';
 import Modal from '../ui/Modal';
 import { Campo, TextArea } from '../ui/Campo';
 
-const fmtBs = (v) => {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return '—';
-  return `Bs ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
-};
+const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '—'; };
 
 const estadoBadge = (estado) => {
   if (estado === 'procesada') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300';
@@ -149,10 +145,10 @@ export default function CrudCompras() {
           <Th>Fecha</Th>
           <Th>Proveedor</Th>
           <Th>Factura</Th>
-          <Th>Almacén</Th>
           <Th align="right">Ítems</Th>
           <Th align="right">Total</Th>
           <Th>Estado</Th>
+          <Th>Observaciones</Th>
           <Th align="right">Acciones</Th>
         </>}
       >
@@ -162,13 +158,20 @@ export default function CrudCompras() {
             <Td>{c.fecha_compra || '—'}</Td>
             <Td><span className="font-semibold text-gray-900 dark:text-white">{c.proveedor_nombre}</span></Td>
             <Td>{c.factura_numero || '—'}</Td>
-            <Td><span className="text-[11px]">{c.almacen_codigo || c.almacen_nombre || '—'}</span></Td>
             <Td className="text-right">{Number(c.total_items || 0)}</Td>
-            <Td className="text-right font-mono">{fmtBs(c.total)}</Td>
+            <Td className="text-right font-mono">{fmtUSD(c.total)}</Td>
             <Td>
               <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${estadoBadge(c.estado)}`}>
                 {estadoLabel(c.estado)}
               </span>
+            </Td>
+            <Td>
+              <div className="text-[11px] text-gray-600 dark:text-gray-300 max-w-[260px]">
+                <span className="line-clamp-2">{c.observaciones || '—'}</span>
+                {c.estado === 'anulada' && c.motivo_anulacion ? (
+                  <div className="mt-0.5 text-rose-600 dark:text-rose-400"><span className="font-semibold">Motivo:</span> {c.motivo_anulacion}</div>
+                ) : null}
+              </div>
             </Td>
             <Td>
               <Acciones>

@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 02-12-2026 a las 19:01:43
+-- Tiempo de generación: 02-12-2026 a las 20:38:01
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -43,7 +43,8 @@ CREATE TABLE `almacenes` (
 --
 
 INSERT INTO `almacenes` (`id`, `codigo`, `nombre`, `direccion`, `telefono`, `idestatus`, `created_at`, `updated_at`) VALUES
-(1, 'ALM01', 'Almacen Principal', 'Sede principal', '', 1, '2026-10-29 22:22:09', '2026-11-12 00:01:19');
+(1, 'ALM01', 'Almacen Principal', 'Sede principal', '', 1, '2026-10-29 22:22:09', '2026-11-12 00:01:19'),
+(33, 'UNICO', 'UNICO', '', '', 1, '2026-12-02 18:52:14', '2026-12-02 18:52:14');
 
 -- --------------------------------------------------------
 
@@ -202,7 +203,7 @@ CREATE TABLE `compras` (
   `factura_numero` varchar(60) DEFAULT NULL,
   `fecha_compra` date NOT NULL,
   `fecha_recepcion` datetime DEFAULT NULL,
-  `almacen_id` int(11) NOT NULL,
+  `almacen_id` int(11) DEFAULT NULL,
   `ubicacion_id` int(11) DEFAULT NULL,
   `subtotal` decimal(18,2) NOT NULL DEFAULT 0.00,
   `descuento` decimal(18,2) NOT NULL DEFAULT 0.00,
@@ -223,6 +224,15 @@ CREATE TABLE `compras` (
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Volcado de datos para la tabla `compras`
+--
+
+INSERT INTO `compras` (`id`, `numero_compra`, `proveedor_id`, `factura_numero`, `fecha_compra`, `fecha_recepcion`, `almacen_id`, `ubicacion_id`, `subtotal`, `descuento`, `iva_tasa`, `iva_monto`, `igtf_tasa`, `igtf_monto`, `total`, `estado`, `observaciones`, `motivo_anulacion`, `usuario_id`, `procesado_por`, `procesado_at`, `anulado_por`, `anulado_at`, `created_at`, `updated_at`) VALUES
+(29, 'COM-000001', 10003, '123', '2026-12-02', '2026-12-02 15:15:24', NULL, NULL, 2950.00, 0.00, 16.00, 472.00, 0.00, 0.00, 3422.00, 'anulada', '2233', 'prueba', 1, 1, '2026-12-02 15:15:24', 1, '2026-12-02 15:20:28', '2026-12-02 19:05:16', '2026-12-02 19:20:28'),
+(31, 'COM-000030', 10003, '456', '2026-12-02', NULL, NULL, NULL, 300.00, 0.00, 16.00, 48.00, 0.00, 0.00, 348.00, 'anulada', 'fgsdfsdfsdfsd', 'ok', 1, NULL, NULL, 1, '2026-12-02 15:33:20', '2026-12-02 19:32:59', '2026-12-02 19:33:20'),
+(32, 'COM-000032', 10003, '47389493', '2026-12-02', '2026-12-02 15:35:02', NULL, NULL, 6040.00, 0.00, 16.00, 966.40, 0.00, 0.00, 7006.40, 'procesada', 'esta si es una prueba', NULL, 1, 1, '2026-12-02 15:35:02', NULL, NULL, '2026-12-02 19:34:26', '2026-12-02 19:35:02');
+
 -- --------------------------------------------------------
 
 --
@@ -233,8 +243,11 @@ CREATE TABLE `compra_detalle` (
   `id` int(11) NOT NULL,
   `compra_id` int(11) NOT NULL,
   `producto_id` int(11) NOT NULL,
+  `almacen_id` int(11) DEFAULT NULL,
+  `ubicacion_id` int(11) DEFAULT NULL,
   `cantidad` int(11) NOT NULL,
   `costo_unitario` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `precio` decimal(18,2) DEFAULT NULL,
   `descuento` decimal(18,2) NOT NULL DEFAULT 0.00,
   `importe` decimal(18,2) NOT NULL DEFAULT 0.00,
   `lote` varchar(60) DEFAULT NULL,
@@ -242,6 +255,20 @@ CREATE TABLE `compra_detalle` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `compra_detalle`
+--
+
+INSERT INTO `compra_detalle` (`id`, `compra_id`, `producto_id`, `almacen_id`, `ubicacion_id`, `cantidad`, `costo_unitario`, `precio`, `descuento`, `importe`, `lote`, `fecha_vencimiento`, `created_at`, `updated_at`) VALUES
+(34, 29, 500, 33, 111, 25, 100.00, 200.00, 0.00, 2500.00, NULL, NULL, '2026-12-02 19:15:19', '2026-12-02 19:15:19'),
+(35, 29, 498, 1, 1, 10, 10.00, 20.00, 0.00, 100.00, NULL, NULL, '2026-12-02 19:15:19', '2026-12-02 19:15:19'),
+(36, 29, 499, 1, 1, 35, 10.00, 20.00, 0.00, 350.00, NULL, NULL, '2026-12-02 19:15:19', '2026-12-02 19:15:19'),
+(37, 31, 498, 1, 1, 10, 10.00, 20.00, 0.00, 100.00, NULL, NULL, '2026-12-02 19:32:59', '2026-12-02 19:32:59'),
+(38, 31, 499, 1, 1, 20, 10.00, 20.00, 0.00, 200.00, NULL, NULL, '2026-12-02 19:32:59', '2026-12-02 19:32:59'),
+(40, 32, 500, 33, 111, 55, 100.00, 200.00, 0.00, 5500.00, NULL, NULL, '2026-12-02 19:35:01', '2026-12-02 19:35:01'),
+(41, 32, 498, 1, 1, 5, 10.00, 20.00, 0.00, 50.00, NULL, NULL, '2026-12-02 19:35:01', '2026-12-02 19:35:01'),
+(42, 32, 499, 1, 1, 49, 10.00, 20.00, 0.00, 490.00, NULL, NULL, '2026-12-02 19:35:01', '2026-12-02 19:35:01');
 
 -- --------------------------------------------------------
 
@@ -389,9 +416,9 @@ CREATE TABLE `inventario` (
 --
 
 INSERT INTO `inventario` (`id`, `producto_id`, `ubicacion_id`, `cantidad`, `lote`, `fecha_vencimiento`, `updated_at`) VALUES
-(600, 494, 1, 50, NULL, NULL, '2026-12-02 17:35:42'),
-(601, 495, 109, 10, NULL, NULL, '2026-12-02 17:40:57'),
-(602, 495, 1, 3, NULL, NULL, '2026-12-02 17:40:57');
+(605, 498, 1, 30, NULL, NULL, '2026-12-02 19:35:02'),
+(606, 500, 111, 205, NULL, NULL, '2026-12-02 19:35:02'),
+(607, 499, 1, 49, NULL, NULL, '2026-12-02 19:35:02');
 
 --
 -- Disparadores `inventario`
@@ -519,7 +546,7 @@ CREATE TABLE `movimientos_inventario` (
   `referencia` varchar(100) DEFAULT NULL,
   `motivo` varchar(255) DEFAULT NULL,
   `concepto` varchar(50) DEFAULT NULL,
-  `usuario_id` int(11) DEFAULT NULL,
+  `usuario_id` int(10) UNSIGNED DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `origen_tipo` varchar(30) DEFAULT NULL,
   `origen_id` int(11) DEFAULT NULL
@@ -530,28 +557,17 @@ CREATE TABLE `movimientos_inventario` (
 --
 
 INSERT INTO `movimientos_inventario` (`id`, `tipo`, `producto_id`, `almacen_origen_id`, `almacen_destino_id`, `ubicacion_origen_id`, `ubicacion_destino_id`, `cantidad`, `costo_unitario`, `referencia`, `motivo`, `concepto`, `usuario_id`, `created_at`, `origen_tipo`, `origen_id`) VALUES
-(672, 'entrada', 494, NULL, 1, NULL, 1, 20, 10.00, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-12-02 17:19:08', NULL, NULL),
-(673, 'entrada', 494, NULL, 1, NULL, 1, 15, NULL, 'Ajuste manual', 'LE GAREGUE 15', 'compra', NULL, '2026-12-02 17:19:32', NULL, NULL),
-(674, 'entrada', 494, NULL, 1, NULL, 1, 11, NULL, 'Ajuste manual', 'DEVO', 'devolucion', NULL, '2026-12-02 17:20:28', NULL, NULL),
-(675, 'entrada', 494, NULL, 1, NULL, 1, 7, NULL, 'Ajuste manual', 'OTRO ASPECTO ENTRAN 7', 'otro', NULL, '2026-12-02 17:22:27', NULL, NULL),
-(676, 'entrada', 495, NULL, 1, NULL, 109, 22, 10.00, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-12-02 17:23:17', NULL, NULL),
-(677, 'salida', 494, 1, NULL, 1, NULL, 3, NULL, 'Ajuste manual', 'SALEN TRES 3 OTROS', 'otro', NULL, '2026-12-02 17:23:52', NULL, NULL),
-(678, 'salida', 495, 1, NULL, 109, NULL, 2, NULL, 'Ajuste manual', 'VENDI 2', 'venta', NULL, '2026-12-02 17:27:14', NULL, NULL),
-(679, 'salida', 495, 1, NULL, 109, NULL, 5, NULL, 'Ajuste manual', 'MERMAN 5', 'merma', NULL, '2026-12-02 17:27:40', NULL, NULL),
-(680, 'salida', 494, 1, NULL, 1, NULL, 3, NULL, 'Ajuste manual', 'DAÑADOS', 'danado', NULL, '2026-12-02 17:28:21', NULL, NULL),
-(681, 'salida', 494, 1, NULL, 1, NULL, 6, NULL, 'Ajuste manual', 'EXTRAVIO', 'extravio', NULL, '2026-12-02 17:28:40', NULL, NULL),
-(682, 'salida', 495, 1, NULL, 109, NULL, 9, NULL, 'Ajuste manual', 'ROBO', 'robo', NULL, '2026-12-02 17:28:56', NULL, NULL),
-(683, 'salida', 494, 1, NULL, 1, NULL, 1, NULL, 'Ajuste manual', 'SALIDO AOTRO 1', 'otro', NULL, '2026-12-02 17:29:39', NULL, NULL),
-(684, 'transferencia', 495, 1, 1, 109, 1, 1, NULL, 'Ajuste manual', 'TRANSFERENCIA 1', 'transferencia', NULL, '2026-12-02 17:31:31', NULL, NULL),
-(685, 'ajuste', 494, NULL, 1, NULL, 1, 1, 10.00, 'Ajuste manual', 'Cambio de stock desde el formulario (+1)', NULL, NULL, '2026-12-02 17:31:33', NULL, NULL),
-(686, 'ajuste', 495, NULL, 1, NULL, 109, 1, 10.00, 'Ajuste manual', 'Cambio de stock desde el formulario (-1)', NULL, NULL, '2026-12-02 17:31:33', NULL, NULL),
-(687, 'ajuste', 494, NULL, 1, NULL, 1, 39, NULL, 'Ajuste manual', 'ajuste inventario', 'ajuste', NULL, '2026-12-02 17:32:54', NULL, NULL),
-(688, 'entrada', 494, NULL, 1, NULL, 1, 39, NULL, 'Ajuste manual', 'compra', 'compra', NULL, '2026-12-02 17:34:18', NULL, NULL),
-(689, 'entrada', 494, NULL, 1, NULL, 1, 9, NULL, 'Ajuste manual', 'compra', 'compra', NULL, '2026-12-02 17:34:33', NULL, NULL),
-(690, 'ajuste', 494, NULL, 1, NULL, 1, 35, NULL, 'Ajuste manual', 'ajuste', 'ajuste', NULL, '2026-12-02 17:35:02', NULL, NULL),
-(691, 'ajuste', 494, NULL, 1, NULL, 1, 35, NULL, 'Ajuste manual', 'hfghfgh', 'ajuste', NULL, '2026-12-02 17:35:42', NULL, NULL),
-(692, 'ajuste', 495, NULL, 1, NULL, 109, 8, NULL, 'Ajuste manual', 'fisico', 'conteo', NULL, '2026-12-02 17:37:00', NULL, NULL),
-(693, 'transferencia', 495, 1, 1, 109, 1, 3, NULL, 'Ajuste manual', 'transferencia', 'transferencia', NULL, '2026-12-02 17:40:57', NULL, NULL);
+(697, 'entrada', 498, NULL, 1, NULL, 1, 25, 10.00, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-12-02 18:51:25', NULL, NULL),
+(698, 'entrada', 500, NULL, 33, NULL, 111, 150, 100.00, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-12-02 18:54:39', NULL, NULL),
+(701, 'compra', 500, NULL, 33, NULL, 111, 25, 100.00, 'COM-000001 / FAC 123', 'Procesamiento de compra', 'compra', 1, '2026-12-02 19:15:24', 'compra', 29),
+(702, 'compra', 498, NULL, 1, NULL, 1, 10, 10.00, 'COM-000001 / FAC 123', 'Procesamiento de compra', 'compra', 1, '2026-12-02 19:15:24', 'compra', 29),
+(703, 'compra', 499, NULL, 1, NULL, 1, 35, 10.00, 'COM-000001 / FAC 123', 'Procesamiento de compra', 'compra', 1, '2026-12-02 19:15:24', 'compra', 29),
+(704, 'salida', 500, 33, NULL, 111, NULL, 25, 100.00, 'COM-000001 REV', 'prueba', 'reversion_compra', 1, '2026-12-02 19:20:28', 'compra_reversion', 29),
+(705, 'salida', 498, 1, NULL, 1, NULL, 10, 10.00, 'COM-000001 REV', 'prueba', 'reversion_compra', 1, '2026-12-02 19:20:28', 'compra_reversion', 29),
+(706, 'salida', 499, 1, NULL, 1, NULL, 35, 10.00, 'COM-000001 REV', 'prueba', 'reversion_compra', 1, '2026-12-02 19:20:28', 'compra_reversion', 29),
+(707, 'compra', 500, NULL, 33, NULL, 111, 55, 100.00, 'COM-000032 / FAC 47389493', 'Procesamiento de compra', 'compra', 1, '2026-12-02 19:35:02', 'compra', 32),
+(708, 'compra', 498, NULL, 1, NULL, 1, 5, 10.00, 'COM-000032 / FAC 47389493', 'Procesamiento de compra', 'compra', 1, '2026-12-02 19:35:02', 'compra', 32),
+(709, 'compra', 499, NULL, 1, NULL, 1, 49, 10.00, 'COM-000032 / FAC 47389493', 'Procesamiento de compra', 'compra', 1, '2026-12-02 19:35:02', 'compra', 32);
 
 -- --------------------------------------------------------
 
@@ -697,7 +713,8 @@ CREATE TABLE `productos` (
 --
 
 INSERT INTO `productos` (`id`, `producto_base_id`, `es_base`, `idestatus`, `idcategoria`, `idsubcategoria`, `idmarca`, `idmodelo`, `idcolor`, `idtalla`, `idunidad`, `nombre`, `descripcion`, `sku_base`, `codigo_producto`, `codigo_detalle`, `codigo_barras`, `tipo`, `estrellas`, `costo`, `precio`, `preciofull`, `stock`, `stock_inicial`, `stock_minimo`, `stock_maximo`, `unidad_medida`, `imagen`, `created_at`, `updated_at`) VALUES
-(490, NULL, 1, 1, 10, 37, 69, 2, 1, 1, 1, 'WILMER EDUARDO', 'VARGAS ORTEGA', 'P-00490', 'P-00490', NULL, NULL, NULL, '5', 10.00, 20.00, 18.00, 0, 0, 10, 100, 'UND', 'prod_490_f50b854d.jpg', '2026-12-02 17:19:08', '2026-12-02 17:19:08');
+(492, NULL, 1, 1, 10, 37, 70, 2, 1, 1, 1, 'WILMER VARGAS', 'ORTEGA EDUARDO', 'P-00492', 'P-00492', NULL, NULL, NULL, '5', 10.00, 20.00, 18.00, 0, 0, 10, 100, 'UND', 'prod_492_bd98529a.jpg', '2026-12-02 18:51:25', '2026-12-02 18:51:25'),
+(493, NULL, 1, 1, 9, 36, 1, 2, 1, 1, 1, 'MICHELLE ANDREA', 'VARGS SILVA', 'P-00493', 'P-00493', NULL, NULL, NULL, '5', 100.00, 200.00, 180.00, 0, 0, 100, 1, 'UND', 'prod_493_df1e817d.jpg', '2026-12-02 18:54:39', '2026-12-02 18:54:39');
 
 -- --------------------------------------------------------
 
@@ -723,8 +740,9 @@ CREATE TABLE `producto_almacen` (
 --
 
 INSERT INTO `producto_almacen` (`id`, `producto_id`, `almacen_id`, `sku_almacen`, `ubicacion_preferida_id`, `stock_minimo`, `stock_maximo`, `idestatus`, `created_at`, `updated_at`) VALUES
-(608, 494, 1, 'ALM01-', 1, 0, NULL, 1, '2026-12-02 17:19:08', '2026-12-02 17:19:08'),
-(609, 495, 1, 'ALM01--495', 1, 0, NULL, 1, '2026-12-02 17:23:17', '2026-12-02 17:23:17');
+(616, 498, 1, 'ALM01-', 1, 0, NULL, 1, '2026-12-02 18:51:25', '2026-12-02 18:51:25'),
+(617, 499, 1, 'ALM01--499', 1, 0, NULL, 1, '2026-12-02 18:51:25', '2026-12-02 18:51:25'),
+(618, 500, 33, 'UNICO-', 111, 0, NULL, 1, '2026-12-02 18:54:39', '2026-12-02 18:54:39');
 
 -- --------------------------------------------------------
 
@@ -758,8 +776,9 @@ CREATE TABLE `producto_detalles` (
 --
 
 INSERT INTO `producto_detalles` (`id`, `producto_id`, `sku`, `codigo_detalle`, `codigo_barras`, `idcolor`, `idtalla`, `costo`, `precio`, `preciofull`, `stock`, `stock_inicial`, `stock_minimo`, `stock_maximo`, `idestatus`, `legacy_producto_id`, `created_at`, `updated_at`) VALUES
-(494, 490, 'TMP-93F8F24D-1', 'P-00490-D494', NULL, 2, 13, 10.00, 20.00, 18.00, 50, 20, 10, 100, 1, NULL, '2026-12-02 17:19:08', '2026-12-02 17:35:42'),
-(495, 490, 'TMP-496E437E-2', 'P-00490-D495', NULL, 2, 13, 10.00, 20.00, 18.00, 13, 22, 10, 100, 1, NULL, '2026-12-02 17:23:17', '2026-12-02 17:37:00');
+(498, 492, 'TMP-4661EB9E-1', 'P-00492-D498', NULL, 12, 13, 10.00, 20.00, 18.00, 30, 25, 10, 100, 1, NULL, '2026-12-02 18:51:25', '2026-12-02 19:35:02'),
+(499, 492, 'TMP-6DB75310-2', 'P-00492-D499', NULL, 13, 13, 10.00, 20.00, 18.00, 49, 0, 10, 100, 1, NULL, '2026-12-02 18:51:25', '2026-12-02 19:35:02'),
+(500, 493, 'TMP-7501E198-1', 'P-00493-D500', NULL, 10, 3, 100.00, 200.00, 180.00, 205, 150, 100, 1000, 1, NULL, '2026-12-02 18:54:39', '2026-12-02 19:35:02');
 
 -- --------------------------------------------------------
 
@@ -780,7 +799,8 @@ CREATE TABLE `producto_imagenes` (
 --
 
 INSERT INTO `producto_imagenes` (`id`, `producto_id`, `imagen`, `orden`, `created_at`) VALUES
-(24, 490, 'prod_490_f50b854d.jpg', 0, '2026-12-02 17:19:08');
+(26, 492, 'prod_492_bd98529a.jpg', 0, '2026-12-02 18:51:25'),
+(27, 493, 'prod_493_df1e817d.jpg', 0, '2026-12-02 18:54:39');
 
 -- --------------------------------------------------------
 
@@ -808,7 +828,7 @@ CREATE TABLE `proveedores` (
 --
 
 INSERT INTO `proveedores` (`id`, `codigo`, `nombre`, `rif`, `telefono`, `email`, `direccion`, `contacto`, `observaciones`, `idestatus`, `created_at`, `updated_at`) VALUES
-(10002, 'PROV-001', 'WILMER VARGAS', NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-02 17:06:44', '2026-12-02 17:06:44');
+(10003, 'PROV-001', 'JESUS', NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-02 18:55:18', '2026-12-02 18:55:18');
 
 -- --------------------------------------------------------
 
@@ -1159,7 +1179,8 @@ CREATE TABLE `ubicaciones` (
 
 INSERT INTO `ubicaciones` (`id`, `almacen_id`, `vitrina`, `caja`, `posicion`, `nivel`, `estante`, `pasillo`, `sector`, `zona`, `area`, `general`, `idtipo_ubicacion`, `codigo`, `nombre`, `ruta`, `ruta_nombre`, `profundidad`, `es_default`, `idestatus`, `created_at`, `updated_at`) VALUES
 (1, 1, '', '', '', '', '', '', '', '', '', 'General', 1, 'GEN', 'General', 'General', 'General', 0, 1, 1, '2026-10-29 22:22:09', '2026-12-01 00:09:50'),
-(109, 1, '', '', '', '', '', '', '', '', 'AREA 1', '', 10, 'ARE-01', 'AREA 1', 'AREA 1', 'AREA 1', 1, 0, 1, '2026-12-02 15:29:12', '2026-12-02 15:29:12');
+(109, 1, '', '', '', '', '', '', '', '', 'AREA 1', '', 10, 'ARE-01', 'AREA 1', 'AREA 1', 'AREA 1', 1, 0, 1, '2026-12-02 15:29:12', '2026-12-02 15:29:12'),
+(111, 33, '', '', '', '', '', '', '', 'ZONA1', 'AREA 1', '', 2, 'ZON-01', 'ZONA1', 'AREA 1/ZONA1', 'AREA 1 › ZONA1', 2, 0, 1, '2026-12-02 18:53:10', '2026-12-02 18:53:10');
 
 -- --------------------------------------------------------
 
@@ -1714,7 +1735,7 @@ ALTER TABLE `usuarios`
 -- AUTO_INCREMENT de la tabla `almacenes`
 --
 ALTER TABLE `almacenes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=32;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=34;
 
 --
 -- AUTO_INCREMENT de la tabla `carritos`
@@ -1756,13 +1777,13 @@ ALTER TABLE `combo_detalle`
 -- AUTO_INCREMENT de la tabla `compras`
 --
 ALTER TABLE `compras`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=33;
 
 --
 -- AUTO_INCREMENT de la tabla `compra_detalle`
 --
 ALTER TABLE `compra_detalle`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=43;
 
 --
 -- AUTO_INCREMENT de la tabla `dolar`
@@ -1792,7 +1813,7 @@ ALTER TABLE `estatus`
 -- AUTO_INCREMENT de la tabla `inventario`
 --
 ALTER TABLE `inventario`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=603;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=608;
 
 --
 -- AUTO_INCREMENT de la tabla `items_carrito`
@@ -1822,7 +1843,7 @@ ALTER TABLE `modelos`
 -- AUTO_INCREMENT de la tabla `movimientos_inventario`
 --
 ALTER TABLE `movimientos_inventario`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=694;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=710;
 
 --
 -- AUTO_INCREMENT de la tabla `pedidos`
@@ -1834,37 +1855,37 @@ ALTER TABLE `pedidos`
 -- AUTO_INCREMENT de la tabla `permissions`
 --
 ALTER TABLE `permissions`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=60578;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=78684;
 
 --
 -- AUTO_INCREMENT de la tabla `productos`
 --
 ALTER TABLE `productos`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=491;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=494;
 
 --
 -- AUTO_INCREMENT de la tabla `producto_almacen`
 --
 ALTER TABLE `producto_almacen`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=610;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=619;
 
 --
 -- AUTO_INCREMENT de la tabla `producto_detalles`
 --
 ALTER TABLE `producto_detalles`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=496;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=501;
 
 --
 -- AUTO_INCREMENT de la tabla `producto_imagenes`
 --
 ALTER TABLE `producto_imagenes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=25;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
 
 --
 -- AUTO_INCREMENT de la tabla `proveedores`
 --
 ALTER TABLE `proveedores`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10003;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10004;
 
 --
 -- AUTO_INCREMENT de la tabla `roles`
@@ -1900,7 +1921,7 @@ ALTER TABLE `tipos_ubicacion`
 -- AUTO_INCREMENT de la tabla `ubicaciones`
 --
 ALTER TABLE `ubicaciones`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=110;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=112;
 
 --
 -- AUTO_INCREMENT de la tabla `unidades`
@@ -2015,7 +2036,7 @@ ALTER TABLE `movimientos_inventario`
   ADD CONSTRAINT `fk_mov_detalle` FOREIGN KEY (`producto_id`) REFERENCES `producto_detalles` (`id`),
   ADD CONSTRAINT `fk_mov_ubicacion_destino` FOREIGN KEY (`ubicacion_destino_id`) REFERENCES `ubicaciones` (`id`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_mov_ubicacion_origen` FOREIGN KEY (`ubicacion_origen_id`) REFERENCES `ubicaciones` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_mov_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL;
+  ADD CONSTRAINT `fk_mov_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
 
 --
 -- Filtros para la tabla `productos`
