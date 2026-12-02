@@ -93,13 +93,17 @@ class Compra
                     p.imagen AS producto_imagen,
                     COALESCE(NULLIF(pd.stock,0), p.stock, 0) AS producto_stock,
                     c.nombre AS color, c.codigo_hex AS color_hex,
-                    t.nombre AS talla, m.nombre AS marca
+                    t.nombre AS talla, m.nombre AS marca,
+                    a.nombre AS almacen_nombre, a.codigo AS almacen_codigo,
+                    u.ruta_nombre AS ubicacion_nombre, u.codigo AS ubicacion_codigo
              FROM compra_detalle cd
              LEFT JOIN producto_detalles pd ON pd.id = cd.producto_id
              LEFT JOIN productos p ON p.id = COALESCE(pd.producto_id, cd.producto_id)
              LEFT JOIN colores c ON c.id = pd.idcolor
              LEFT JOIN tallas t ON t.id = pd.idtalla
              LEFT JOIN marcas m ON m.id = p.idmarca
+             LEFT JOIN almacenes a ON a.id = cd.almacen_id
+             LEFT JOIN ubicaciones u ON u.id = cd.ubicacion_id
              WHERE cd.compra_id = :id
              ORDER BY cd.id ASC"
         );
@@ -233,17 +237,7 @@ class Compra
             $detalle = self::obtenerDetalle($id);
             if (!$detalle) throw new InvalidArgumentException('La compra debe tener al menos un producto para procesarse');
 
-            $almacenId = (int) $compra['almacen_id'];
-            $ubicacionId = !empty($compra['ubicacion_id']) ? (int) $compra['ubicacion_id'] : null;
-            if ($ubicacionId === null) {
-                $ubicacionId = Inventario::ubicacionDefault($almacenId);
-            }
-            if ($ubicacionId === null) {
-                throw new RuntimeException('El almacén seleccionado no tiene ubicaciones. Crea una ubicación antes de procesar.');
-            }
-            if (Inventario::almacenDeUbicacion($ubicacionId) !== $almacenId) {
-                throw new RuntimeException('La ubicación seleccionada no pertenece al almacén de la compra');
-            }
+            // Almacén/ubicación por línea de detalle
 
             $movimientos = [];
             foreach ($detalle as $linea) {
@@ -251,12 +245,19 @@ class Compra
                 $cantidad = (int) $linea['cantidad'];
                 if ($cantidad <= 0) throw new InvalidArgumentException('Cantidad inválida en detalle de compra');
 
+                $almacenLinea = (int) ($linea['almacen_id'] ?? $compra['almacen_id'] ?? 0);
+                $ubicacionLinea = !empty($linea['ubicacion_id']) ? (int) $linea['ubicacion_id'] : (!empty($compra['ubicacion_id']) ? (int) $compra['ubicacion_id'] : null);
+                if ($almacenLinea <= 0) throw new RuntimeException('Falta almacén en una línea de la compra');
+                if ($ubicacionLinea === null) $ubicacionLinea = Inventario::ubicacionDefault($almacenLinea);
+                if ($ubicacionLinea === null) throw new RuntimeException('El almacén seleccionado no tiene ubicaciones');
+                if (Inventario::almacenDeUbicacion($ubicacionLinea) !== $almacenLinea) throw new RuntimeException('La ubicación no pertenece al almacén de la línea');
+
                 $movId = Inventario::registrar([
                     'tipo' => 'compra',
                     'producto_id' => $productoId,
                     'cantidad' => $cantidad,
-                    'almacen_destino_id' => $almacenId,
-                    'ubicacion_destino_id' => $ubicacionId,
+                    'almacen_destino_id' => $almacenLinea,
+                    'ubicacion_destino_id' => $ubicacionLinea,
                     'costo_unitario' => $linea['costo_unitario'],
                     'referencia' => $compra['numero_compra'] . ($compra['factura_numero'] ? ' / FAC ' . $compra['factura_numero'] : ''),
                     'motivo' => 'Procesamiento de compra',
@@ -266,16 +267,21 @@ class Compra
                     'origen_id' => $id,
                 ]);
                 $movimientos[] = $movId;
+
+                // Actualizar costo/precio del detalle comprado
+                $updPrecio = $db->prepare("UPDATE producto_detalles SET costo = :costo" . (array_key_exists('precio', $linea) && $linea['precio'] !== null ? ", precio = :precio" : "") . " WHERE id = :id");
+                $paramsPrecio = [':costo' => $linea['costo_unitario'], ':id' => $productoId];
+                if (array_key_exists('precio', $linea) && $linea['precio'] !== null) $paramsPrecio[':precio'] = $linea['precio'];
+                $updPrecio->execute($paramsPrecio);
             }
 
             $stmt = $db->prepare(
                 "UPDATE compras SET estado = 'procesada', procesado_por = :usuario, procesado_at = NOW(),
-                        fecha_recepcion = COALESCE(fecha_recepcion, NOW()), ubicacion_id = :ubicacion
+                        fecha_recepcion = COALESCE(fecha_recepcion, NOW())
                  WHERE id = :id AND estado = 'borrador'"
             );
             $stmt->execute([
                 ':usuario' => $usuarioId > 0 ? $usuarioId : null,
-                ':ubicacion' => $ubicacionId,
                 ':id' => $id,
             ]);
 
@@ -308,10 +314,7 @@ class Compra
             $movimientos = [];
             if ($estado === 'procesada') {
                 $detalle = self::obtenerDetalle($id);
-                $almacenId = (int) $compra['almacen_id'];
-                $ubicacionId = !empty($compra['ubicacion_id']) ? (int) $compra['ubicacion_id'] : null;
-                if ($ubicacionId === null) $ubicacionId = Inventario::ubicacionDefault($almacenId);
-                if ($ubicacionId === null) throw new RuntimeException('No se pudo determinar la ubicación de la compra para revertirla');
+                /* ubicación por línea */
 
                 // Validar stock suficiente antes de aplicar
                 $faltantes = [];
@@ -331,15 +334,18 @@ class Compra
                 }
 
                 foreach ($detalle as $linea) {
+                    $almacenLinea = (int) ($linea['almacen_id'] ?? $compra['almacen_id'] ?? 0);
+                    $ubicacionLinea = !empty($linea['ubicacion_id']) ? (int) $linea['ubicacion_id'] : (!empty($compra['ubicacion_id']) ? (int) $compra['ubicacion_id'] : Inventario::ubicacionDefault($almacenLinea));
+                    if ($almacenLinea <= 0 || $ubicacionLinea === null) throw new RuntimeException('No se pudo determinar almacén/ubicación para revertir una línea');
                     $movId = Inventario::registrar([
                         'tipo' => 'salida',
                         'producto_id' => (int) $linea['producto_id'],
                         'cantidad' => (int) $linea['cantidad'],
-                        'almacen_origen_id' => $almacenId,
-                        'ubicacion_origen_id' => $ubicacionId,
+                        'almacen_origen_id' => $almacenLinea,
+                        'ubicacion_origen_id' => $ubicacionLinea,
                         'costo_unitario' => $linea['costo_unitario'],
                         'referencia' => $compra['numero_compra'] . ' REV',
-                        'motivo' => $motivo !== '' ? $motivo : 'Reversión de compra en borrador',
+                        'motivo' => $motivo !== '' ? $motivo : 'Reversión de compra',
                         'concepto' => 'reversion_compra',
                         'usuario_id' => $usuarioId > 0 ? $usuarioId : null,
                         'origen_tipo' => 'compra_reversion',
@@ -390,15 +396,11 @@ class Compra
     private static function validarEncabezado(PDO $db, array $datos, ?array $actual = null): array
     {
         $proveedorId = (int) ($datos['proveedor_id'] ?? $actual['proveedor_id'] ?? 0);
-        $almacenId = (int) ($datos['almacen_id'] ?? $actual['almacen_id'] ?? 0);
         $fecha = trim((string) ($datos['fecha_compra'] ?? $actual['fecha_compra'] ?? date('Y-m-d')));
         $factura = self::nuloOVacio($datos['factura_numero'] ?? $actual['factura_numero'] ?? null);
         $obs = self::nuloOVacio($datos['observaciones'] ?? $actual['observaciones'] ?? null);
-        $ubicacionId = array_key_exists('ubicacion_id', $datos) ? $datos['ubicacion_id'] : ($actual['ubicacion_id'] ?? null);
-        $ubicacionId = ($ubicacionId === '' || $ubicacionId === null) ? null : (int) $ubicacionId;
 
         if ($proveedorId <= 0) throw new InvalidArgumentException('El proveedor es obligatorio');
-        if ($almacenId <= 0) throw new InvalidArgumentException('El almacén es obligatorio');
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) throw new InvalidArgumentException('La fecha de compra es inválida');
 
         $stmt = $db->prepare("SELECT id, idestatus FROM proveedores WHERE id = :id LIMIT 1");
@@ -407,20 +409,10 @@ class Compra
         if (!$prov) throw new InvalidArgumentException('El proveedor seleccionado no existe');
         if ((int) $prov['idestatus'] !== 1) throw new InvalidArgumentException('El proveedor seleccionado está inactivo');
 
-        $stmt = $db->prepare("SELECT id FROM almacenes WHERE id = :id AND idestatus = 1 LIMIT 1");
-        $stmt->execute([':id' => $almacenId]);
-        if (!$stmt->fetchColumn()) throw new InvalidArgumentException('El almacén seleccionado no existe o está inactivo');
-
-        if ($ubicacionId !== null) {
-            $stmt = $db->prepare("SELECT id FROM ubicaciones WHERE id = :id AND almacen_id = :a LIMIT 1");
-            $stmt->execute([':id' => $ubicacionId, ':a' => $almacenId]);
-            if (!$stmt->fetchColumn()) throw new InvalidArgumentException('La ubicación no pertenece al almacén seleccionado');
-        }
-
         return [
             'proveedor_id' => $proveedorId,
-            'almacen_id' => $almacenId,
-            'ubicacion_id' => $ubicacionId,
+            'almacen_id' => null,
+            'ubicacion_id' => null,
             'fecha_compra' => $fecha,
             'factura_numero' => $factura,
             'observaciones' => $obs,
@@ -438,10 +430,14 @@ class Compra
             $cantidad = (int) ($linea['cantidad'] ?? 0);
             $costo = (float) ($linea['costo_unitario'] ?? 0);
             $descuento = (float) ($linea['descuento'] ?? 0);
+            $almacenId = (int) ($linea['almacen_id'] ?? 0);
+            $ubicacionId = array_key_exists('ubicacion_id', $linea) ? $linea['ubicacion_id'] : null;
+            $ubicacionId = ($ubicacionId === '' || $ubicacionId === null) ? null : (int) $ubicacionId;
             if ($productoId <= 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": producto inválido");
             if ($cantidad <= 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": la cantidad debe ser mayor a 0");
             if ($costo < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el costo no puede ser negativo");
             if ($descuento < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el descuento no puede ser negativo");
+            if ($almacenId <= 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": selecciona un almacén");
             if (isset($vistos[$productoId])) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el producto ya fue agregado");
             $vistos[$productoId] = true;
 
@@ -450,13 +446,31 @@ class Compra
             $prod = $stmt->fetch();
             if (!$prod) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el producto no existe");
 
+            $stmtA = $db->prepare("SELECT id FROM almacenes WHERE id = :id AND idestatus = 1 LIMIT 1");
+            $stmtA->execute([':id' => $almacenId]);
+            if (!$stmtA->fetchColumn()) throw new InvalidArgumentException("Línea " . ($i + 1) . ": almacén inválido o inactivo");
+
+            if ($ubicacionId !== null) {
+                $stmtU = $db->prepare("SELECT id FROM ubicaciones WHERE id = :id AND almacen_id = :a LIMIT 1");
+                $stmtU->execute([':id' => $ubicacionId, ':a' => $almacenId]);
+                if (!$stmtU->fetchColumn()) throw new InvalidArgumentException("Línea " . ($i + 1) . ": la ubicación no pertenece al almacén");
+            } else {
+                $ubicacionId = Inventario::ubicacionDefault($almacenId);
+            }
+            if ($ubicacionId === null) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el almacén no tiene ubicaciones");
+
             $importe = ($cantidad * $costo) - $descuento;
             if ($importe < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el importe no puede ser negativo");
 
+            $precio = isset($linea['precio']) && $linea['precio'] !== '' ? (float) $linea['precio'] : null;
+            if ($precio !== null && $precio < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el precio no puede ser negativo");
             $out[] = [
                 'producto_id' => $productoId,
+                'almacen_id' => $almacenId,
+                'ubicacion_id' => $ubicacionId,
                 'cantidad' => $cantidad,
                 'costo_unitario' => round($costo, 2),
+                'precio' => $precio !== null ? round($precio, 2) : null,
                 'descuento' => round($descuento, 2),
                 'importe' => round($importe, 2),
                 'lote' => self::nuloOVacio($linea['lote'] ?? null),
@@ -493,15 +507,18 @@ class Compra
         $del = $db->prepare("DELETE FROM compra_detalle WHERE compra_id = :id");
         $del->execute([':id' => $compraId]);
         $ins = $db->prepare(
-            "INSERT INTO compra_detalle (compra_id, producto_id, cantidad, costo_unitario, descuento, importe, lote, fecha_vencimiento)
-             VALUES (:compra_id, :producto_id, :cantidad, :costo, :descuento, :importe, :lote, :fv)"
+            "INSERT INTO compra_detalle (compra_id, producto_id, almacen_id, ubicacion_id, cantidad, costo_unitario, precio, descuento, importe, lote, fecha_vencimiento)
+             VALUES (:compra_id, :producto_id, :almacen_id, :ubicacion_id, :cantidad, :costo, :precio, :descuento, :importe, :lote, :fv)"
         );
         foreach ($detalle as $l) {
             $ins->execute([
                 ':compra_id' => $compraId,
                 ':producto_id' => $l['producto_id'],
+                ':almacen_id' => $l['almacen_id'],
+                ':ubicacion_id' => $l['ubicacion_id'],
                 ':cantidad' => $l['cantidad'],
                 ':costo' => $l['costo_unitario'],
+                ':precio' => $l['precio'] ?? null,
                 ':descuento' => $l['descuento'],
                 ':importe' => $l['importe'],
                 ':lote' => $l['lote'],
