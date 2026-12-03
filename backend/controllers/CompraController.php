@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../helpers/response.php';
 require_once __DIR__ . '/../core/Auth.php';
 require_once __DIR__ . '/../core/Authz.php';
+require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../models/Compra.php';
 
 class CompraController
@@ -98,10 +99,25 @@ class CompraController
     public function revertir(int $id): void
     {
         try {
+            $usuario = Authz::requiereAutenticado();
             Authz::requiere('compras.revertir');
             $datos = json_decode(file_get_contents('php://input'), true);
             if (!is_array($datos)) $datos = [];
-            $usuarioId = (int) (Auth::id() ?? 0);
+            if ((int) ($usuario['is_superuser'] ?? 0) !== 1) {
+                responder(false, 'Solo un superusuario puede revertir compras.', 403);
+            }
+            $password = (string) ($datos['password'] ?? $datos['clave'] ?? '');
+            if ($password === '') {
+                responder(false, 'Debes ingresar la contraseña de superusuario para revertir.', 400);
+            }
+            $db = Database::conectar();
+            $stmt = $db->prepare('SELECT password_hash FROM users WHERE id = :id LIMIT 1');
+            $stmt->execute([':id' => (int) $usuario['id']]);
+            $hash = $stmt->fetchColumn();
+            if (!$hash || !password_verify($password, (string) $hash)) {
+                responder(false, 'Contraseña de superusuario incorrecta.', 403);
+            }
+            $usuarioId = (int) ($usuario['id'] ?? 0);
             $motivo = trim((string) ($datos['motivo'] ?? ''));
             $resultado = Compra::revertir($id, $usuarioId, $motivo);
             $compra = Compra::obtenerPorId($id);

@@ -10,7 +10,8 @@ import { Select } from '../ui/Campo';
 import { Acciones, Tabla, Td, Th } from '../ui/Tabla';
 import ModalCompra from './ModalCompra';
 import Modal from '../ui/Modal';
-import { Campo, TextArea } from '../ui/Campo';
+import { Campo, Input, TextArea } from '../ui/Campo';
+import { exportarExcel, exportarPDF } from '../../utils/reportes';
 
 const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '—'; };
 
@@ -35,6 +36,7 @@ export default function CrudCompras() {
   const qDebounced = useDebounce(q);
   const [revertirDe, setRevertirDe] = useState(null);
   const [motivoReversion, setMotivoReversion] = useState('');
+  const [claveReversion, setClaveReversion] = useState('');
   const [revirtiendo, setRevirtiendo] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -43,7 +45,10 @@ export default function CrudCompras() {
     if (qDebounced) params.append('q', qDebounced);
     if (estado) params.append('estado', estado);
     const res = await api.get('compras', params.toString());
-    if (res.success) setItems(res.datos || []);
+    if (res.success) {
+      const data = res.datos || [];
+      setItems(estado ? data : data.filter((x) => x.estado !== 'anulada'));
+    }
     else toast.error(res.error || 'No se pudieron cargar las compras');
     setCargando(false);
   }, [qDebounced, estado, toast]);
@@ -81,6 +86,7 @@ export default function CrudCompras() {
   const pedirReversion = (c) => {
     setRevertirDe(c);
     setMotivoReversion('');
+    setClaveReversion('');
   };
 
   const confirmarReversion = async () => {
@@ -89,13 +95,18 @@ export default function CrudCompras() {
       toast.error('El motivo es obligatorio para revertir una compra procesada');
       return;
     }
+    if (!claveReversion.trim()) {
+      toast.error('Debes ingresar la contraseña de superusuario para revertir');
+      return;
+    }
     setRevirtiendo(true);
-    const res = await api.post(`compras/${revertirDe.id}/revertir`, { motivo: motivoReversion.trim() });
+    const res = await api.post(`compras/${revertirDe.id}/revertir`, { motivo: motivoReversion.trim(), password: claveReversion });
     setRevirtiendo(false);
     if (res.success) {
       toast.exito(res.datos?.mensaje || res.mensaje || 'Compra revertida');
       setRevertirDe(null);
       setMotivoReversion('');
+      setClaveReversion('');
       cargar();
     } else {
       toast.error(res.error || 'No se pudo revertir');
@@ -116,13 +127,52 @@ export default function CrudCompras() {
 
   const hayFiltros = Boolean(q) || estado !== '';
 
+  const filtrosReporte = useMemo(() => {
+    const f = [];
+    if (qDebounced) f.push({ label: 'Búsqueda', value: qDebounced });
+    if (estado) f.push({ label: 'Estado', value: estadoLabel(estado) });
+    return f;
+  }, [qDebounced, estado]);
+
+  const exportar = (tipo) => {
+    const filas = items.map((c) => ({
+      numero: c.numero_compra || '',
+      fecha: c.fecha_compra || '',
+      proveedor: c.proveedor_nombre || '',
+      factura: c.factura_numero || '',
+      items: Number(c.total_items || 0),
+      total: Number(c.total || 0),
+      estado: estadoLabel(c.estado),
+      observaciones: c.observaciones || '',
+    }));
+    const columnas = [
+      { header: 'Nº Compra', valor: (r) => r.numero },
+      { header: 'Fecha', valor: (r) => r.fecha },
+      { header: 'Proveedor', valor: (r) => r.proveedor },
+      { header: 'Factura', valor: (r) => r.factura },
+      { header: 'Ítems', valor: (r) => r.items },
+      { header: 'Total', valor: (r) => r.total },
+      { header: 'Estado', valor: (r) => r.estado },
+      { header: 'Observaciones', valor: (r) => r.observaciones },
+    ];
+    const payload = { nombre: 'reporte_compras', titulo: 'Reporte de Compras', filtros: filtrosReporte, columnas, filas };
+    if (tipo === 'excel') exportarExcel({ ...payload, hoja: 'Compras' });
+    else exportarPDF(payload);
+  };
+
   return (
     <div className="space-y-4">
       <PageHeader
         icon="compra"
         title="Compras"
         description="Registra compras en borrador, procésalas para aumentar inventario y revierte cuando sea necesario."
-        actions={<Boton variante="primario" icono="mas" onClick={abrirCrear}>Nueva compra</Boton>}
+        actions={
+          <>
+            <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+            <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+            <Boton variante="primario" icono="mas" onClick={abrirCrear}>Nueva compra</Boton>
+          </>
+        }
       />
 
       <BarraFiltros total={items.length} etiqueta="compras" onLimpiar={() => { setQ(''); setEstado(''); }} puedeLimpiar={hayFiltros}>
@@ -210,7 +260,7 @@ export default function CrudCompras() {
             : 'La compra en borrador quedará anulada sin afectar inventario.'}
           icono="deshacer"
           tono="advertencia"
-          onClose={() => { if (!revirtiendo) { setRevertirDe(null); setMotivoReversion(''); } }}
+          onClose={() => { if (!revirtiendo) { setRevertirDe(null); setMotivoReversion(''); setClaveReversion(''); } }}
           maxW="max-w-lg"
           footer={
             <>

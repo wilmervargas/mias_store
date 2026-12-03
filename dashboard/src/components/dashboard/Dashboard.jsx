@@ -3,6 +3,7 @@ import AppLayout from '../layout/AppLayout';
 import ModuloDivisas from './ModuloDivisas';
 import ModuloProductos from './ModuloProductos';
 import ModuloCompras from './ModuloCompras';
+import ModuloPedidos from './ModuloPedidos';
 import CrudClasificacion from './CrudClasificacion';
 import CrudAlmacenes from './CrudAlmacenes';
 import CrudUbicaciones from './CrudUbicaciones';
@@ -35,6 +36,12 @@ const MODULOS = {
     componente: ModuloCompras,
     titulo: 'Compras',
     descripcion: 'Registra compras a proveedores, gestiona borradores y procesa recepciones a inventario.',
+    grupo: 'Operación',
+  },
+  pedidos: {
+    componente: ModuloPedidos,
+    titulo: 'Pedidos',
+    descripcion: 'Registra pedidos de clientes, gestiona borradores, procesa salidas de inventario y controla reversiones.',
     grupo: 'Operación',
   },
   almacenes: {
