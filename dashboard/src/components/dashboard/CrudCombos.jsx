@@ -114,7 +114,7 @@ export default function CrudCombos() {
       { header: 'Stock comp.', valor: (r) => r.stock_comp },
     ];
 
-    const payload = { nombre: 'reporte_combos', titulo: 'Reporte de Combos', filtros: filtrosReporte, columnas, filas };
+    const payload = { nombre: 'reporte_combos', titulo: 'Reporte de Combos', filtros: filtrosReporte, columnas, filas, orientacion: 'landscape' };
     if (tipo === 'excel') exportarExcel({ ...payload, hoja: 'Combos' });
     else exportarPDF(payload);
   };

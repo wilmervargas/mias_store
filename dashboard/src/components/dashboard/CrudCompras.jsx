@@ -173,28 +173,85 @@ export default function CrudCompras() {
     return f;
   }, [qDebounced, estado]);
 
-  const exportar = (tipo) => {
-    const filas = items.map((c) => ({
-      numero: c.numero_compra || '',
-      fecha: c.fecha_compra || '',
-      proveedor: c.proveedor_nombre || '',
-      factura: c.factura_numero || '',
-      items: Number(c.total_items || 0),
-      total: Number(c.total || 0),
-      estado: estadoLabel(c.estado),
-      observaciones: c.observaciones || '',
+  const exportar = async (tipo) => {
+    if (!items.length) { toast.error('No hay compras para exportar'); return; }
+
+    const detalles = await Promise.all(items.map(async (c) => {
+      try {
+        const res = await api.get(`compras/${c.id}`);
+        if (res.success && res.datos) return { ...c, _detalle: Array.isArray(res.datos.detalle) ? res.datos.detalle : [] };
+      } catch {}
+      return { ...c, _detalle: [] };
     }));
+
+    const fmtFecha = (v) => {
+      if (!v) return '-';
+      const s = String(v).slice(0, 10);
+      const [y, m, d] = s.split('-');
+      return (y && m && d) ? `${d}/${m}/${y}` : s;
+    };
+
+    const filas = [];
+    detalles.forEach((c) => {
+      const det = Array.isArray(c._detalle) ? c._detalle : [];
+      const base = {
+        numero: c.numero_compra || '',
+        fecha: c.fecha_compra || '',
+        proveedor: c.proveedor_nombre || '',
+        factura: c.factura_numero || '',
+        almacen: c.almacen_nombre || '',
+        estado: estadoLabel(c.estado),
+        total_compra: Number(c.total || 0),
+      };
+
+      if (det.length === 0) {
+        filas.push({ ...base, codigo: '', producto: 'Sin Ítems', cantidad: '', costo: '', subtotal: '' });
+        return;
+      }
+
+      det.forEach((d, idx) => {
+        const encabezado = idx === 0;
+        const codigo = d.codigo_producto || d.sku_base || d.codigo_detalle || '';
+        const nombre = d.producto_nombre || 'Producto';
+        const color = d.color || '';
+        const talla = d.talla || '';
+        const variante = [color, talla].filter(Boolean).join(' / ');
+        const cantidad = Number(d.cantidad || 0);
+        const costo = Number(d.costo_unitario ?? d.costo ?? 0);
+        const subtotal = cantidad * costo;
+        filas.push({
+          numero: encabezado ? base.numero : '',
+          fecha: encabezado ? base.fecha : '',
+          proveedor: encabezado ? base.proveedor : '',
+          factura: encabezado ? base.factura : '',
+          almacen: encabezado ? base.almacen : '',
+          estado: encabezado ? base.estado : '',
+          total_compra: encabezado ? base.total_compra : '',
+          codigo,
+          producto: variante ? `${nombre} (${variante})` : nombre,
+          cantidad,
+          costo,
+          subtotal,
+        });
+      });
+    });
+
     const columnas = [
-      { header: 'Nº Compra', valor: (r) => r.numero },
-      { header: 'Fecha', valor: (r) => r.fecha },
+      { header: 'Nro. Compra', valor: (r) => r.numero, alinear: 'center' },
+      { header: 'Fecha', valor: (r) => r.fecha, formato: 'fecha', alinear: 'center' },
       { header: 'Proveedor', valor: (r) => r.proveedor },
-      { header: 'Factura', valor: (r) => r.factura },
-      { header: 'Ítems', valor: (r) => r.items },
-      { header: 'Total', valor: (r) => r.total },
-      { header: 'Estado', valor: (r) => r.estado },
-      { header: 'Observaciones', valor: (r) => r.observaciones },
+      { header: 'Factura', valor: (r) => r.factura, alinear: 'center' },
+      { header: 'Almacén', valor: (r) => r.almacen, alinear: 'center' },
+      { header: 'Estado', valor: (r) => r.estado, alinear: 'center' },
+      { header: 'Total compra', valor: (r) => r.total_compra, formato: 'moneda' },
+      { header: 'Código', valor: (r) => r.codigo, alinear: 'center' },
+      { header: 'Producto', valor: (r) => r.producto },
+      { header: 'Cantidad', valor: (r) => r.cantidad, alinear: 'center' },
+      { header: 'Costo USD', valor: (r) => r.costo, formato: 'moneda' },
+      { header: 'Subtotal USD', valor: (r) => r.subtotal, formato: 'moneda' },
     ];
-    const payload = { nombre: 'reporte_compras', titulo: 'Reporte de Compras', filtros: filtrosReporte, columnas, filas };
+
+    const payload = { nombre: 'reporte_compras', titulo: 'Reporte de Compras', filtros: filtrosReporte, columnas, filas, orientacion: 'landscape' };
     if (tipo === 'excel') exportarExcel({ ...payload, hoja: 'Compras' });
     else exportarPDF(payload);
   };
@@ -268,7 +325,7 @@ export default function CrudCompras() {
           <Th>Fecha</Th>
           <Th>Proveedor</Th>
           <Th>Factura</Th>
-          <Th align="right">Ítems</Th>
+          <Th align="right">Items</Th>
           <Th align="right">Total</Th>
           <Th>Estado</Th>
           <Th>Observaciones</Th>

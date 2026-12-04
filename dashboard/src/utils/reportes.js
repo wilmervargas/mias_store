@@ -116,6 +116,36 @@ function aNumero(v) {
   return Number(s);
 }
 
+function colHeader(c) {
+  return c?.header || c?.label || c?.key || '';
+}
+
+function colRaw(c, fila) {
+  if (!c) return '';
+  if (typeof c.valor === 'function') return c.valor(fila);
+  if (c.key) return fila?.[c.key];
+  return '';
+}
+
+function colDisplay(c, fila) {
+  const raw = colRaw(c, fila);
+  const fmt = c?.formato;
+  if (typeof fmt === 'function') return { raw, display: fmt(raw, fila), numerico: esNumero(raw) };
+  if (fmt === 'moneda') {
+    if (raw === null || raw === undefined || raw === '') return { raw, display: '', numerico: false };
+    const n = Number(raw);
+    return { raw: n, display: Number.isFinite(n) ? new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) : String(raw), numerico: Number.isFinite(n) };
+  }
+  if (fmt === 'fecha') {
+    if (!raw) return { raw, display: '', numerico: false };
+    const s = String(raw).slice(0, 10);
+    const [y, m, d] = s.split('-');
+    return { raw, display: (y && m && d) ? `${d}/${m}/${y}` : String(raw), numerico: false };
+  }
+  const numerico = esNumero(raw);
+  return { raw, display: numerico ? formatearNumero(raw) : (raw === null || raw === undefined ? '' : raw), numerico };
+}
+
 function formatearNumero(n) {
   const num = Number(n);
   const rawStr = typeof n === 'string' ? n.trim() : String(num);
@@ -259,7 +289,7 @@ export async function exportarExcel({ nombre = 'reporte', hoja = 'Datos', titulo
     for (let i = 0; i < totalCols; i++) {
       const c = cols[i];
       const cell = headerRow.getCell(i + 1);
-      cell.value = c?.header || '';
+      cell.value = colHeader(c);
       cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: c ? 'FF1E293B' : 'FF334155' } };
       cell.alignment = { vertical: 'middle', horizontal: 'center' };
@@ -278,10 +308,9 @@ export async function exportarExcel({ nombre = 'reporte', hoja = 'Datos', titulo
       const zebra = idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
       for (let i = 0; i < totalCols; i++) {
         const c = cols[i];
-        const raw = c ? (typeof c.valor === 'function' ? c.valor(fila) : fila[c.key]) : '';
-        const numerico = esNumero(raw);
+        const { raw, display, numerico } = c ? colDisplay(c, fila) : { raw: '', display: '', numerico: false };
         const cell = row.getCell(i + 1);
-        cell.value = numerico ? formatearNumero(raw) : (raw === null || raw === undefined ? '' : raw);
+        cell.value = display;
         cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF0F172A' } };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: zebra } };
         if (c?.fondo) {
@@ -292,7 +321,7 @@ export async function exportarExcel({ nombre = 'reporte', hoja = 'Datos', titulo
             cell.value = '';
           }
         }
-        cell.alignment = { vertical: 'middle', horizontal: numerico ? 'right' : 'left' };
+        cell.alignment = { vertical: 'middle', horizontal: c?.alinear || (numerico ? 'right' : 'left') };
         cell.border = {
           top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
           bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
@@ -420,11 +449,8 @@ export async function exportarPDF({ nombre = 'reporte', titulo = 'Reporte', filt
       startY += 12;
     }
 
-    const head = [cols.map((c) => c.header)];
-    const body = rows.map((fila) => cols.map((c) => {
-      const raw = typeof c.valor === 'function' ? c.valor(fila) : fila[c.key];
-      return formatearValorReporte(raw);
-    }));
+    const head = [cols.map((c) => colHeader(c))];
+    const body = rows.map((fila) => cols.map((c) => String(colDisplay(c, fila).display ?? '')));
 
     let resolvedColumnStyles = sec.columnStyles ? { ...sec.columnStyles } : undefined;
     if (anchosGlobales) {
@@ -464,8 +490,9 @@ export async function exportarPDF({ nombre = 'reporte', titulo = 'Reporte', filt
         if (data.section !== 'body') return;
         const col = cols[data.column.index];
         const fila = rows[data.row.index];
-        const raw = col ? (typeof col.valor === 'function' ? col.valor(fila) : fila?.[col.key]) : undefined;
-        if (esNumero(raw)) data.cell.styles.halign = 'right';
+        const info = col ? colDisplay(col, fila) : null;
+        if (col?.alinear) data.cell.styles.halign = col.alinear;
+        else if (info?.numerico) data.cell.styles.halign = 'right';
         if (col?.fondo) {
           const hex = typeof col.fondo === 'function' ? col.fondo(fila) : col.fondo;
           const rgb = hexARgbPdf(hex);

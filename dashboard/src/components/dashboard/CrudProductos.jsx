@@ -668,18 +668,16 @@ const CrudProductos = () => {
                                 : 'border-t border-slate-100 dark:border-slate-800';
                               return (
                                 <tr key={`${producto.id}-${fila.id}-${grupo.key}-${iIdx}`}>
-                                  {iIdx === 0 && (
-                                    <td rowSpan={grupo.items.length} className={`w-[40%] px-2 py-0.5 align-top ${borde}`}>
-                                      <div className="flex flex-col gap-0.5">
-                                        {grupo.almacen ? (
-                                          <span className="inline-flex w-fit rounded-md bg-sky-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
-                                            {grupo.almacen.codigo}
-                                          </span>
-                                        ) : <span className="text-slate-500">Sin almacén</span>}
-                                        <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">{ubicCod || '-'}</span>
-                                      </div>
-                                    </td>
-                                  )}
+                                  <td className={`w-[40%] px-2 py-0.5 align-top ${borde}`}>
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      {grupo.almacen ? (
+                                        <span className="inline-flex w-fit rounded-md bg-sky-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
+                                          {grupo.almacen.codigo}
+                                        </span>
+                                      ) : <span className="text-slate-500">Sin almacén</span>}
+                                      <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">{ubicCod || '-'}</span>
+                                    </div>
+                                  </td>
                                   <td className={`w-[20%] px-2 py-0.5 align-top ${borde}`}>
                                     <span className="inline-flex items-center gap-1">
                                       <span className="inline-block h-3.5 w-3.5 min-w-[14px] min-h-[14px] shrink-0 rounded-full border border-slate-300 shadow-sm dark:border-slate-600" style={{ backgroundColor: fila.color_hex || '#d1d5db' }} title={fila.color || ''} />

@@ -239,19 +239,38 @@ export default function CrudPedidos() {
 
 
   const exportar = (tipo) => {
+    const filas = items.map((c) => ({
+      ...c,
+      estado_reporte: c.estado_mostrado || estadoLabel(c.estado),
+      pago: c.tipo_pago === 'credito' ? 'Crédito' : 'Contado',
+      entrega: c.entregado_at ? 'Entregado' : 'Pendiente por entregar',
+      tipo_entrega: c.tipo_entrega || 'Local',
+      total_items: Number(c.total_items ?? c.items ?? 0),
+      subtotal: Number(c.subtotal || 0),
+      descuento: Number(c.descuento || 0),
+      total: Number(c.total || 0),
+    }));
     const columnas = [
       { key: 'numero_pedido', label: 'Pedido' },
-      { key: 'fecha_pedido', label: 'Fecha', formato: 'fecha' },
+      { key: 'fecha_pedido', label: 'Fecha pedido', formato: 'fecha' },
+      { key: 'factura_numero', label: 'Factura' },
       { key: 'cliente_nombre', label: 'Cliente' },
       { key: 'usuario_nombre', label: 'Registrado por' },
-      { key: 'estado', label: 'Estado', formato: (v) => estadoLabel(v) },
-      { key: 'tipo_pago', label: 'Pago' },
+      { key: 'pago', label: 'Tipo pago' },
+      { key: 'tipo_entrega', label: 'Tipo entrega' },
+      { key: 'total_items', label: 'Items' },
+      { key: 'subtotal', label: 'Subtotal', formato: 'moneda' },
+      { key: 'descuento', label: 'Descuento', formato: 'moneda' },
       { key: 'total', label: 'Total', formato: 'moneda' },
+      { key: 'estado_reporte', label: 'Estado' },
+      { key: 'entrega', label: 'Entrega' },
     ];
     const filtrosRep = [];
-    if (q) filtrosRep.push({ label: 'Busqueda', value: q });
+    if (q) filtrosRep.push({ label: 'Búsqueda', value: q });
     if (estado) filtrosRep.push({ label: 'Estado', value: estadoLabel(estado) });
-    const payload = { nombre: 'reporte_pedidos', titulo: 'Reporte de Pedidos', filtros: filtrosRep, columnas, filas: items };
+    if (desde) filtrosRep.push({ label: 'Desde', value: desde });
+    if (hasta) filtrosRep.push({ label: 'Hasta', value: hasta });
+    const payload = { nombre: 'reporte_pedidos', titulo: 'Reporte de Pedidos', filtros: filtrosRep, columnas, filas, orientacion: 'landscape' };
     if (tipo === 'excel') exportarExcel({ ...payload, hoja: 'Pedidos' });
     else exportarPDF(payload);
   };

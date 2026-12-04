@@ -8,6 +8,7 @@ import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
 import { Campo, Input, Select, TextArea } from '../ui/Campo';
 import { Acciones, Tabla, Td, Th } from '../ui/Tabla';
 import Modal from '../ui/Modal';
+import { exportarExcel, exportarPDF } from '../../utils/reportes';
 
 const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '-'; };
 const fmtBs = (v) => { const n = Number(v); return Number.isFinite(n) ? `Bs ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '-'; };
@@ -216,6 +217,58 @@ export default function CrudDeudasCobros() {
   };
 
   const hayFiltros = Boolean(q) || Boolean(tipoPago) || Boolean(estado) || Boolean(desde) || Boolean(hasta);
+
+  const exportar = (tipo) => {
+    const filas = items.map((r) => {
+      const totalC = Number(r.total_cuotas || 0);
+      const pagadas = Number(r.cuotas_pagadas || 0);
+      const pendientes = Number(r.cuotas_pendientes || 0);
+      const vencidas = Number(r.cuotas_vencidas || 0);
+      const est = pendientes === 0 ? 'Pagado' : vencidas > 0 ? 'Vencido' : 'Pendiente';
+      return {
+        numero_pedido: r.numero_pedido || '',
+        fecha_pedido: r.fecha_pedido || '',
+        cliente: r.cliente_nombre || '',
+        cliente_codigo: r.cliente_codigo || '',
+        tipo_pago: r.tipo_pago === 'credito' ? 'Crédito' : 'Contado',
+        total_cuotas: totalC,
+        cuotas_pagadas: pagadas,
+        cuotas_pendientes: pendientes,
+        cuotas_vencidas: vencidas,
+        monto_total: Number(r.monto_total ?? r.total ?? r.monto ?? 0),
+        monto_pagado: Number(r.monto_pagado ?? 0),
+        saldo_pendiente: Number(r.saldo_pendiente ?? 0),
+        estado: est,
+        moneda: r.moneda || 'USD',
+      };
+    });
+    const columnas = [
+      { key: 'numero_pedido', label: 'Pedido' },
+      { key: 'fecha_pedido', label: 'Fecha pedido', formato: 'fecha' },
+      { key: 'cliente', label: 'Cliente' },
+      { key: 'cliente_codigo', label: 'Código cliente' },
+      { key: 'tipo_pago', label: 'Tipo pago' },
+      { key: 'moneda', label: 'Moneda' },
+      { key: 'total_cuotas', label: 'Total cuotas' },
+      { key: 'cuotas_pagadas', label: 'Cuotas pagadas' },
+      { key: 'cuotas_pendientes', label: 'Cuotas pendientes' },
+      { key: 'cuotas_vencidas', label: 'Cuotas vencidas' },
+      { key: 'monto_total', label: 'Monto total', formato: 'moneda' },
+      { key: 'monto_pagado', label: 'Pagado', formato: 'moneda' },
+      { key: 'saldo_pendiente', label: 'Saldo pendiente', formato: 'moneda' },
+      { key: 'estado', label: 'Estado' },
+    ];
+    const filtrosRep = [];
+    if (qDebounced) filtrosRep.push({ label: 'Búsqueda', value: qDebounced });
+    if (tipoPago) filtrosRep.push({ label: 'Tipo', value: tipoPago === 'credito' ? 'Crédito' : 'Contado' });
+    if (estado) filtrosRep.push({ label: 'Estado', value: estado });
+    if (desde) filtrosRep.push({ label: 'Desde', value: desde });
+    if (hasta) filtrosRep.push({ label: 'Hasta', value: hasta });
+    const payload = { nombre: 'reporte_deudas_cobros', titulo: 'Reporte de Deudas y Cobros', filtros: filtrosRep, columnas, filas, orientacion: 'landscape' };
+    if (tipo === 'excel') exportarExcel({ ...payload, hoja: 'DeudasCobros' });
+    else exportarPDF(payload);
+  };
+
   const cards = [
     { label: 'Total', value: fmtUSD(resumen.total), usd: resumen.total, cls: 'text-slate-900 dark:text-white' },
     { label: 'Pendiente', value: fmtUSD(resumen.pendiente), usd: resumen.pendiente, cls: 'text-amber-600 dark:text-amber-400' },
@@ -229,6 +282,12 @@ export default function CrudDeudasCobros() {
         icon="dinero"
         title="Deudas y Cobros"
         description="Pedidos pendientes por cancelar, con cuotas pagadas y pendientes."
+        actions={
+          <>
+            <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+            <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+          </>
+        }
       />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
