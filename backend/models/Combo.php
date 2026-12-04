@@ -209,12 +209,24 @@ class Combo
     private static function normalizarSku(string $sku, string $nombre): string
     {
         $sku = strtoupper(trim($sku));
-        if ($sku === '') {
-            $base = preg_replace('/[^A-Z0-9]+/', '-', strtoupper($nombre));
-            $base = trim((string) $base, '-');
-            $sku = 'COMBO-' . ($base !== '' ? substr($base, 0, 20) : 'ITEM') . '-' . date('His');
+        if ($sku !== '') return $sku;
+
+        $db = Database::conectar();
+        $stmt = $db->query("SELECT sku FROM combos WHERE sku REGEXP '^COMBO-[0-9]+$' ORDER BY CAST(SUBSTRING(sku, 7) AS UNSIGNED) DESC LIMIT 1");
+        $ultimo = $stmt ? $stmt->fetchColumn() : null;
+        $n = 0;
+        if (is_string($ultimo) && preg_match('/^COMBO-(\d+)$/', $ultimo, $m)) {
+            $n = (int) $m[1];
         }
-        return $sku;
+        do {
+            $n++;
+            $candidato = 'COMBO-' . str_pad((string) $n, 5, '0', STR_PAD_LEFT);
+            $check = $db->prepare("SELECT id FROM combos WHERE sku = :sku LIMIT 1");
+            $check->execute([':sku' => $candidato]);
+            $existe = $check->fetchColumn();
+        } while ($existe);
+
+        return $candidato;
     }
 
     private static function asegurarSkuUnico(string $sku, ?int $ignorarId): void

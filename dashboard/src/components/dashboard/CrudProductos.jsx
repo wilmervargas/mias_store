@@ -682,7 +682,7 @@ const CrudProductos = () => {
                                   )}
                                   <td className={`w-[20%] px-2 py-0.5 align-top ${borde}`}>
                                     <span className="inline-flex items-center gap-1">
-                                      <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300 shadow-sm dark:border-slate-600" style={{ background: fila.color_hex || '#d1d5db' }} title={fila.color || ''} />
+                                      <span className="inline-block h-3.5 w-3.5 min-w-[14px] min-h-[14px] shrink-0 rounded-full border border-slate-300 shadow-sm dark:border-slate-600" style={{ backgroundColor: fila.color_hex || '#d1d5db' }} title={fila.color || ''} />
                                       <span className="rounded bg-slate-200 px-1 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{fila.talla || '-'}</span>
                                     </span>
                                   </td>

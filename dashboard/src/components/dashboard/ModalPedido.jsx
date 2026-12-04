@@ -37,7 +37,7 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
 
   const [form, setForm] = useState({
     numero_pedido: '', cliente_id: '', factura_numero: '', fecha_factura: hoy(), fecha_pedido: hoy(),
-    observaciones: '', descuento: 0, iva_tasa: 0, igtf_tasa: 0,
+    observaciones: '', descuento: 0, descuento_giftcard: 0, iva_tasa: 0, igtf_tasa: 0,
     tipo_pago: 'contado', num_cuotas: 2, periodo_dias: 15,
     moneda: 'USD', modo_tasa: 'usd_bcv', tasa_cambio: 1,
     es_delivery: 0,
@@ -158,6 +158,7 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
         fecha_factura: String(pedidoEditar.fecha_factura || hoy()).slice(0, 10),
         fecha_pedido: String(pedidoEditar.fecha_pedido || hoy()).slice(0, 10),
         observaciones: pedidoEditar.observaciones || '', descuento: Number(pedidoEditar.descuento || 0),
+        descuento_giftcard: Number(pedidoEditar.descuento_giftcard || 0),
         iva_tasa: 0, igtf_tasa: Number(pedidoEditar.igtf_tasa ?? 0),
         tipo_pago: pedidoEditar.tipo_pago || 'contado',
         num_cuotas: Number(pedidoEditar.num_cuotas || 2),
@@ -247,7 +248,10 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
 
   const subtotal = lineasPedido.reduce((a, l) => a + l.importe, 0);
   const descuentoGeneral = Math.max(0, Number(form.descuento || 0));
-  const base = Math.max(0, subtotal - descuentoGeneral);
+  const baseSinGift = Math.max(0, subtotal - descuentoGeneral);
+  const descuentoGiftcardPct = Math.max(0, Math.min(100, Number(form.descuento_giftcard || 0)));
+  const descuentoGiftcardMonto = baseSinGift * (descuentoGiftcardPct / 100);
+  const base = Math.max(0, baseSinGift - descuentoGiftcardMonto);
   const ivaTasa = 0;
   const igtfTasa = Math.max(0, Math.min(100, Number(form.igtf_tasa || 0)));
   const ivaMonto = 0;
@@ -255,6 +259,8 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
   const total = Math.max(0, base + ivaMonto + igtfMonto);
   const tasaAplicada = Math.max(0, Number(form.tasa_cambio || 0));
   const totalBs = total * (tasaAplicada > 0 ? tasaAplicada : 0);
+  const clienteSeleccionado = clientes.find((c) => String(c.id) === String(form.cliente_id));
+  const tieneGiftcard = Number(clienteSeleccionado?.tiene_giftcard) === 1;
 
   const generarCuotasCredito = (base = form, totalBase = total) => {
     const n = Math.max(1, Number(base.num_cuotas || 2));
@@ -293,7 +299,7 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
   const payload = () => ({
     numero_pedido: form.numero_pedido, cliente_id: Number(form.cliente_id),
     factura_numero: form.factura_numero, fecha_factura: form.fecha_factura || null, fecha_pedido: form.fecha_pedido, observaciones: form.observaciones,
-    descuento: descuentoGeneral, iva_tasa: ivaTasa, igtf_tasa: igtfTasa,
+    descuento: descuentoGeneral, descuento_giftcard: descuentoGiftcardPct, iva_tasa: ivaTasa, igtf_tasa: igtfTasa,
     tipo_pago: form.tipo_pago,
     num_cuotas: form.tipo_pago === 'credito' ? Number(form.num_cuotas || 2) : null,
     periodo_dias: form.tipo_pago === 'credito' ? Number(form.periodo_dias || 15) : null,
@@ -432,7 +438,22 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
             <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-[1fr_1fr_1.45fr_1fr_1fr_1fr_1fr] gap-2 items-end">
               <Campo label="Nº Orden/Pedido"><Input value={form.numero_pedido} onChange={(e) => set('numero_pedido', e.target.value)} disabled={soloLecturaBase} placeholder="Auto" className="!py-2 !h-[34px] !w-full" /></Campo>
               <Campo label="Fecha Ord" required><Input type="date" value={form.fecha_pedido} onChange={(e) => set('fecha_pedido', e.target.value)} disabled={soloLecturaBase} className="!py-2 !h-[34px] !min-w-0 !max-w-none !w-full" /></Campo>
-              <Campo label="Cliente" required><Select className="!py-2 !h-[34px] !w-full" value={form.cliente_id} onChange={(e) => set('cliente_id', e.target.value)} disabled={soloLecturaBase}><option value="">Seleccionar</option>{clientes.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</Select></Campo>
+              <Campo label="Cliente" required>
+                <Select
+                  className="!py-2 !h-[34px] !w-full"
+                  value={form.cliente_id}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    const cli = clientes.find((c) => String(c.id) === String(id));
+                    const pct = cli && Number(cli.tiene_giftcard) === 1 ? Number(cli.descuento_giftcard || 0) : 0;
+                    setForm((f) => ({ ...f, cliente_id: id, descuento_giftcard: pct }));
+                  }}
+                  disabled={soloLecturaBase}
+                >
+                  <option value="">Seleccionar</option>
+                  {clientes.map((p) => <option key={p.id} value={p.id}>{p.nombre}{Number(p.tiene_giftcard) === 1 ? ` (GiftCard ${Number(p.descuento_giftcard || 0)}%)` : ''}</option>)}
+                </Select>
+              </Campo>
               <Campo label="Nº Factura"><Input value={form.factura_numero} onChange={(e) => set('factura_numero', e.target.value)} disabled={soloLecturaBase} className="!py-2 !h-[34px] !w-full" /></Campo>
               <Campo label="Fecha Factura"><Input type="date" value={form.fecha_factura || ''} onChange={(e) => set('fecha_factura', e.target.value)} disabled={soloLecturaBase} className="!py-2 !h-[34px] !min-w-0 !max-w-none !w-full" /></Campo>
               <Campo label="Tipo de pago">
@@ -664,6 +685,15 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
                 </div>
                 <div className="flex justify-between text-slate-600 dark:text-slate-300"><span>Subtotal</span><span className="font-mono">{fmtUSD(subtotal)}</span></div>
                 <div className="flex justify-between items-center gap-3 text-slate-600 dark:text-slate-300"><span>Descuento</span><input type="number" min="0" step="0.01" className="w-28 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 text-xs text-right" value={form.descuento} onChange={(e) => set('descuento', e.target.value)} disabled={soloLecturaBase} /></div>
+                {tieneGiftcard && (
+                  <div className="flex justify-between items-center gap-3 text-emerald-700 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-flex px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-500/15 text-[10px] font-bold">GiftCard</span>
+                      <span>Descuento {Number(descuentoGiftcardPct || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%</span>
+                    </span>
+                    <span className="font-mono">- {fmtUSD(descuentoGiftcardMonto)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between items-center gap-3 text-slate-600 dark:text-slate-300"><span>IVA %</span><div className="flex items-center gap-2"><input type="number" min="0" max="100" step="0.01" className="w-16 rounded border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 px-2 py-1 text-xs text-right" value={0} disabled /><span className="w-20 text-right font-mono text-xs">{fmtUSD(0)}</span></div></div>
                 <div className="flex justify-between font-bold text-slate-900 dark:text-white border-t border-slate-200 dark:border-slate-700 pt-1.5"><span>Total</span><span className="font-mono">{fmtUSD(total)}</span></div>
                 <div className="flex justify-between text-slate-600 dark:text-slate-300"><span>Equivalente en Bs</span><span className="font-mono">{fmtBs(totalBs)}</span></div>

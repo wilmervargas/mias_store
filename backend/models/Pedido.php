@@ -8,6 +8,22 @@ require_once __DIR__ . '/Combo.php';
 
 class Pedido
 {
+    private static function estadoMostrado(array $p): string
+    {
+        $estado = (string) ($p['estado'] ?? '');
+        $tipoPago = (string) ($p['tipo_pago'] ?? 'contado');
+        $pagoEstado = (string) ($p['pago_estado'] ?? 'pendiente');
+        if ($estado === 'procesada' && $tipoPago !== 'credito' && $pagoEstado !== 'pagado') {
+            return 'Procesada - Pendiente Pago';
+        }
+        if ($estado === 'procesada' && $tipoPago !== 'credito' && $pagoEstado === 'pagado') {
+            return 'Pagada';
+        }
+        if ($estado === 'procesada') return 'Procesada';
+        if ($estado === 'anulada' || $estado === 'cancelada' || $estado === 'cancelado') return 'Anulada';
+        return 'Borrador';
+    }
+
     public static function obtenerTodas(array $filtros = []): array
     {
         $db = Database::conectar();
@@ -17,28 +33,48 @@ class Pedido
                        a.nombre AS almacen_nombre, a.codigo AS almacen_codigo,
                        u.ruta_nombre AS ubicacion_nombre, u.codigo AS ubicacion_codigo,
                        uc.full_name AS usuario_nombre,
-                       (SELECT COUNT(*) FROM pedido_detalle cd WHERE cd.pedido_id = c.id) AS total_items,
-                       (SELECT COALESCE(SUM(cd.cantidad),0) FROM pedido_detalle cd WHERE cd.pedido_id = c.id) AS total_cantidad,
-                       (SELECT COUNT(*) FROM deudas_cobros dc WHERE dc.pedido_id = c.id) AS cuotas_total,
-                       (SELECT COUNT(*) FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.estado = 'pagado') AS cuotas_pagadas,
-                       (SELECT COUNT(*) FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.estado <> 'pagado' AND dc.fecha_vencimiento < CURDATE()) AS cuotas_vencidas,
+                       COALESCE(det.total_items, 0) AS total_items,
+                       COALESCE(det.total_cantidad, 0) AS total_cantidad,
+                       COALESCE(dc.cuotas_total, 0) AS cuotas_total,
+                       COALESCE(dc.cuotas_pagadas, 0) AS cuotas_pagadas,
+                       COALESCE(dc.cuotas_vencidas, 0) AS cuotas_vencidas,
                        CASE
-                           WHEN (SELECT COUNT(*) FROM deudas_cobros dc WHERE dc.pedido_id = c.id) = 0 THEN 'pendiente'
-                           WHEN (SELECT COUNT(*) FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.estado <> 'pagado') = 0 THEN 'pagado'
+                           WHEN COALESCE(dc.cuotas_total, 0) = 0 THEN 'pendiente'
+                           WHEN (dc.cuotas_total - COALESCE(dc.cuotas_pagadas, 0)) = 0 THEN 'pagado'
                            ELSE 'pendiente'
                        END AS pago_estado,
-                       (SELECT dc.forma_pago FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.forma_pago IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS forma_pago,
-                       (SELECT dc.banco FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.banco IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS pago_banco,
-                       (SELECT dc.cedula FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.cedula IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS pago_cedula,
-                       (SELECT dc.titular FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.titular IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS pago_titular,
-                       (SELECT dc.referencia FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.referencia IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS pago_referencia,
-                       (SELECT dc.fecha_pago FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.fecha_pago IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS pago_fecha,
-                       (SELECT dc.notas FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.notas IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS pago_nota
+                       dc.forma_pago,
+                       dc.pago_banco,
+                       dc.pago_cedula,
+                       dc.pago_titular,
+                       dc.pago_referencia,
+                       dc.pago_fecha,
+                       dc.pago_nota
                 FROM pedidos c
                 JOIN clientes p ON p.id = c.cliente_id
                 LEFT JOIN almacenes a ON a.id = c.almacen_id
                 LEFT JOIN ubicaciones u ON u.id = c.ubicacion_id
                 LEFT JOIN users uc ON uc.id = c.usuario_id
+                LEFT JOIN (
+                    SELECT pedido_id, COUNT(*) AS total_items, COALESCE(SUM(cantidad),0) AS total_cantidad
+                    FROM pedido_detalle
+                    GROUP BY pedido_id
+                ) det ON det.pedido_id = c.id
+                LEFT JOIN (
+                    SELECT pedido_id,
+                           COUNT(*) AS cuotas_total,
+                           SUM(CASE WHEN estado = 'pagado' THEN 1 ELSE 0 END) AS cuotas_pagadas,
+                           SUM(CASE WHEN estado <> 'pagado' AND fecha_vencimiento < CURDATE() THEN 1 ELSE 0 END) AS cuotas_vencidas,
+                           SUBSTRING_INDEX(GROUP_CONCAT(CASE WHEN forma_pago IS NOT NULL AND forma_pago <> '' THEN forma_pago END ORDER BY id DESC SEPARATOR '||'), '||', 1) AS forma_pago,
+                           SUBSTRING_INDEX(GROUP_CONCAT(CASE WHEN banco IS NOT NULL AND banco <> '' THEN banco END ORDER BY id DESC SEPARATOR '||'), '||', 1) AS pago_banco,
+                           SUBSTRING_INDEX(GROUP_CONCAT(CASE WHEN cedula IS NOT NULL AND cedula <> '' THEN cedula END ORDER BY id DESC SEPARATOR '||'), '||', 1) AS pago_cedula,
+                           SUBSTRING_INDEX(GROUP_CONCAT(CASE WHEN titular IS NOT NULL AND titular <> '' THEN titular END ORDER BY id DESC SEPARATOR '||'), '||', 1) AS pago_titular,
+                           SUBSTRING_INDEX(GROUP_CONCAT(CASE WHEN referencia IS NOT NULL AND referencia <> '' THEN referencia END ORDER BY id DESC SEPARATOR '||'), '||', 1) AS pago_referencia,
+                           SUBSTRING_INDEX(GROUP_CONCAT(CASE WHEN fecha_pago IS NOT NULL THEN fecha_pago END ORDER BY id DESC SEPARATOR '||'), '||', 1) AS pago_fecha,
+                           SUBSTRING_INDEX(GROUP_CONCAT(CASE WHEN notas IS NOT NULL AND notas <> '' THEN notas END ORDER BY id DESC SEPARATOR '||'), '||', 1) AS pago_nota
+                    FROM deudas_cobros
+                    GROUP BY pedido_id
+                ) dc ON dc.pedido_id = c.id
                 WHERE 1 = 1";
         $params = [];
 
@@ -64,10 +100,15 @@ class Pedido
             $params[':hasta'] = $filtros['hasta'];
         }
 
-        $sql .= " ORDER BY c.id DESC LIMIT 500";
+        $sql .= " ORDER BY c.id DESC LIMIT 100";
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
-        return $stmt->fetchAll();
+        $rows = $stmt->fetchAll();
+        foreach ($rows as &$r) {
+            $r['estado_mostrado'] = self::estadoMostrado($r);
+        }
+        unset($r);
+        return $rows;
     }
 
     public static function obtenerPorId(int $id): ?array
@@ -97,6 +138,8 @@ class Pedido
         $pedido['detalle'] = self::obtenerDetalle($id);
         $pedido['cuotas'] = self::obtenerCuotas($id);
         $pedido['pago'] = DeudaCobro::resumenPedido($id);
+        $pedido['pago_estado'] = $pedido['pago']['pago_estado'] ?? ($pedido['pago_estado'] ?? null);
+        $pedido['estado_mostrado'] = self::estadoMostrado($pedido);
         return $pedido;
     }
 
@@ -146,7 +189,7 @@ class Pedido
         try {
             $enc = self::validarEncabezado($db, $datos);
             $detalle = self::validarDetalle($db, $datos['detalle'] ?? []);
-            $totales = self::calcularTotales($detalle, $datos['descuento'] ?? 0, 0, $datos['igtf_tasa'] ?? 0);
+            $totales = self::calcularTotales($detalle, $datos['descuento'] ?? 0, 0, $datos['igtf_tasa'] ?? 0, $datos['descuento_giftcard'] ?? 0);
             $numero = self::normalizarNumeroCompra($datos['numero_pedido'] ?? null);
             if ($numero === null) $numero = self::generarNumero($db);
             self::asegurarNumeroUnico($db, $numero);
@@ -154,10 +197,10 @@ class Pedido
             $stmt = $db->prepare(
                 "INSERT INTO pedidos
                     (numero_pedido, cliente_id, factura_numero, fecha_factura, fecha_pedido, almacen_id, ubicacion_id,
-                     subtotal, descuento, iva_tasa, iva_monto, igtf_tasa, igtf_monto, total, estado, tipo_pago, num_cuotas, periodo_dias, observaciones, usuario_id, moneda, tasa_cambio, modo_tasa, es_delivery, tipo_entrega)
+                     subtotal, descuento, descuento_giftcard, iva_tasa, iva_monto, igtf_tasa, igtf_monto, total, estado, tipo_pago, num_cuotas, periodo_dias, observaciones, usuario_id, moneda, tasa_cambio, modo_tasa, es_delivery, tipo_entrega)
                  VALUES
                     (:numero, :cliente_id, :factura, :fecha_factura, :fecha, :almacen_id, :ubicacion_id,
-                     :subtotal, :descuento, :iva_tasa, :iva_monto, :igtf_tasa, :igtf_monto, :total, 'borrador', :tipo_pago, :num_cuotas, :periodo_dias, :obs, :usuario_id, :moneda, :tasa_cambio, :modo_tasa, :es_delivery, :tipo_entrega)"
+                     :subtotal, :descuento, :descuento_giftcard, :iva_tasa, :iva_monto, :igtf_tasa, :igtf_monto, :total, 'borrador', :tipo_pago, :num_cuotas, :periodo_dias, :obs, :usuario_id, :moneda, :tasa_cambio, :modo_tasa, :es_delivery, :tipo_entrega)"
             );
             $stmt->execute([
                 ':numero' => $numero,
@@ -169,6 +212,7 @@ class Pedido
                 ':ubicacion_id' => $enc['ubicacion_id'],
                 ':subtotal' => $totales['subtotal'],
                 ':descuento' => $totales['descuento'],
+                ':descuento_giftcard' => $totales['descuento_giftcard'],
                 ':iva_tasa' => $totales['iva_tasa'],
                 ':iva_monto' => $totales['iva_monto'],
                 ':igtf_tasa' => $totales['igtf_tasa'],
@@ -217,7 +261,8 @@ class Pedido
                 $detalle,
                 $datos['descuento'] ?? $actual['descuento'],
                 0,
-                $datos['igtf_tasa'] ?? $actual['igtf_tasa'] ?? 0
+                $datos['igtf_tasa'] ?? $actual['igtf_tasa'] ?? 0,
+                $datos['descuento_giftcard'] ?? $actual['descuento_giftcard'] ?? 0
             );
 
             $numero = array_key_exists('numero_pedido', $datos)
@@ -231,7 +276,7 @@ class Pedido
                     numero_pedido = :numero_pedido,
                     cliente_id = :cliente_id, factura_numero = :factura, fecha_factura = :fecha_factura, fecha_pedido = :fecha,
                     almacen_id = :almacen_id, ubicacion_id = :ubicacion_id,
-                    subtotal = :subtotal, descuento = :descuento,
+                    subtotal = :subtotal, descuento = :descuento, descuento_giftcard = :descuento_giftcard,
                     iva_tasa = :iva_tasa, iva_monto = :iva_monto,
                     igtf_tasa = :igtf_tasa, igtf_monto = :igtf_monto,
                     total = :total, tipo_pago = :tipo_pago,
@@ -252,6 +297,7 @@ class Pedido
                 ':ubicacion_id' => $enc['ubicacion_id'],
                 ':subtotal' => $totales['subtotal'],
                 ':descuento' => $totales['descuento'],
+                ':descuento_giftcard' => $totales['descuento_giftcard'],
                 ':iva_tasa' => $totales['iva_tasa'],
                 ':iva_monto' => $totales['iva_monto'],
                 ':igtf_tasa' => $totales['igtf_tasa'],
@@ -297,14 +343,14 @@ class Pedido
             $movimientos = [];
             foreach ($detalle as $linea) {
                 $cantidad = (int) $linea['cantidad'];
-                if ($cantidad <= 0) throw new InvalidArgumentException('Cantidad inválida en detalle de pedido');
+                if ($cantidad <= 0) throw new InvalidArgumentException('Cantidad invÃ¡lida en detalle de pedido');
 
                 $referencia = $pedido['numero_pedido'] . ($pedido['factura_numero'] ? ' / FAC ' . $pedido['factura_numero'] : '');
 
                 if (($linea['tipo_linea'] ?? 'producto') === 'combo') {
                     $combo = Combo::obtenerPorId((int) $linea['combo_id']);
                     if (!$combo) throw new RuntimeException('El combo del pedido ya no existe');
-                    if ((int) ($combo['idestatus'] ?? 0) !== 1) throw new RuntimeException("El combo '{$combo['nombre']}' está inactivo");
+                    if ((int) ($combo['idestatus'] ?? 0) !== 1) throw new RuntimeException("El combo '{$combo['nombre']}' estÃ¡ inactivo");
 
                     foreach ($combo['detalle'] as $comp) {
                         $requerido = (int) round((float) $comp['cantidad'] * $cantidad);
@@ -338,10 +384,10 @@ class Pedido
                 $productoId = (int) $linea['producto_id'];
                 $almacenLinea = (int) ($linea['almacen_id'] ?? $pedido['almacen_id'] ?? 0);
                 $ubicacionLinea = !empty($linea['ubicacion_id']) ? (int) $linea['ubicacion_id'] : (!empty($pedido['ubicacion_id']) ? (int) $pedido['ubicacion_id'] : null);
-                if ($almacenLinea <= 0) throw new RuntimeException('Falta almacén en una línea del pedido');
+                if ($almacenLinea <= 0) throw new RuntimeException('Falta almacÃ©n en una lÃ­nea del pedido');
                 if ($ubicacionLinea === null) $ubicacionLinea = Inventario::ubicacionDefault($almacenLinea);
-                if ($ubicacionLinea === null) throw new RuntimeException('El almacén seleccionado no tiene ubicaciones');
-                if (Inventario::almacenDeUbicacion($ubicacionLinea) !== $almacenLinea) throw new RuntimeException('La ubicación no pertenece al almacén de la línea');
+                if ($ubicacionLinea === null) throw new RuntimeException('El almacÃ©n seleccionado no tiene ubicaciones');
+                if (Inventario::almacenDeUbicacion($ubicacionLinea) !== $almacenLinea) throw new RuntimeException('La ubicaciÃ³n no pertenece al almacÃ©n de la lÃ­nea');
 
                 $movId = Inventario::registrar([
                     'tipo' => 'venta',
@@ -409,7 +455,7 @@ class Pedido
                     }
                     $almacenLinea = (int) ($linea['almacen_id'] ?? $pedido['almacen_id'] ?? 0);
                     $ubicacionLinea = !empty($linea['ubicacion_id']) ? (int) $linea['ubicacion_id'] : (!empty($pedido['ubicacion_id']) ? (int) $pedido['ubicacion_id'] : Inventario::ubicacionDefault($almacenLinea));
-                    if ($almacenLinea <= 0 || $ubicacionLinea === null) throw new RuntimeException('No se pudo determinar almacén/ubicación para revertir una línea');
+                    if ($almacenLinea <= 0 || $ubicacionLinea === null) throw new RuntimeException('No se pudo determinar almacÃ©n/ubicaciÃ³n para revertir una lÃ­nea');
                     $movId = Inventario::registrar([
                         'tipo' => 'entrada',
                         'producto_id' => (int) $linea['producto_id'],
@@ -418,7 +464,7 @@ class Pedido
                         'ubicacion_destino_id' => $ubicacionLinea,
                         'costo_unitario' => $linea['costo_unitario'],
                         'referencia' => $pedido['numero_pedido'] . ' REV',
-                        'motivo' => $motivo !== '' ? $motivo : 'Reversión de pedido',
+                        'motivo' => $motivo !== '' ? $motivo : 'ReversiÃ³n de pedido',
                         'concepto' => 'reversion_pedido',
                         'usuario_id' => $usuarioId > 0 ? $usuarioId : null,
                         'origen_tipo' => 'pedido_reversion',
@@ -445,7 +491,7 @@ class Pedido
                             'ubicacion_destino_id' => (int) $mov['ubicacion_origen_id'],
                             'costo_unitario' => $mov['costo_unitario'],
                             'referencia' => $pedido['numero_pedido'] . ' REV',
-                            'motivo' => $motivo !== '' ? $motivo : 'Reversión de pedido (combo)',
+                            'motivo' => $motivo !== '' ? $motivo : 'ReversiÃ³n de pedido (combo)',
                             'concepto' => 'reversion_pedido',
                             'usuario_id' => $usuarioId > 0 ? $usuarioId : null,
                             'origen_tipo' => 'pedido_reversion',
@@ -461,7 +507,7 @@ class Pedido
                  WHERE id = :id AND estado IN ('borrador','procesada')"
             );
             $stmt->execute([
-                ':motivo' => $motivo !== '' ? $motivo : 'Reversión de borrador',
+                ':motivo' => $motivo !== '' ? $motivo : 'ReversiÃ³n de borrador',
                 ':usuario' => $usuarioId > 0 ? $usuarioId : null,
                 ':id' => $id,
             ]);
@@ -496,8 +542,8 @@ class Pedido
     }
 
     /**
-     * Garantiza las columnas para vender combos como línea del pedido.
-     * Debe llamarse SIEMPRE antes de abrir una transacción (DDL hace commit implícito).
+     * Garantiza las columnas para vender combos como lÃ­nea del pedido.
+     * Debe llamarse SIEMPRE antes de abrir una transacciÃ³n (DDL hace commit implÃ­cito).
      */
     private static function asegurarTablaDetalle(PDO $db): void
     {
@@ -517,7 +563,7 @@ class Pedido
         if (!in_array('combo_id', $columnas, true)) {
             $db->exec("ALTER TABLE pedido_detalle ADD COLUMN combo_id INT(11) NULL DEFAULT NULL AFTER tipo_linea");
         }
-        // Permitir NULL en producto_id para líneas de combo (el FK permite NULL).
+        // Permitir NULL en producto_id para lÃ­neas de combo (el FK permite NULL).
         if (isset($info['producto_id']) && strtoupper((string) $info['producto_id']['Null']) === 'NO') {
             $db->exec("ALTER TABLE pedido_detalle MODIFY COLUMN producto_id INT(11) NULL DEFAULT NULL");
         }
@@ -536,7 +582,7 @@ class Pedido
         return $fila ?: null;
     }
 
-    /** Busca una ubicación con stock suficiente para descontar un componente de combo. */
+    /** Busca una ubicaciÃ³n con stock suficiente para descontar un componente de combo. */
     private static function ubicacionConStock(PDO $db, int $productoDetalleId, int $cantidad): ?array
     {
         $stmt = $db->prepare(
@@ -564,14 +610,14 @@ class Pedido
         $periodoDias = isset($datos['periodo_dias']) ? max(1, (int) $datos['periodo_dias']) : (isset($actual['periodo_dias']) ? max(1, (int) $actual['periodo_dias']) : 15);
 
         if ($clienteId <= 0) throw new InvalidArgumentException('El cliente es obligatorio');
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) throw new InvalidArgumentException('La fecha de pedido es inválida');
-        if ($fechaFactura !== null && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaFactura)) throw new InvalidArgumentException('La fecha de factura es inválida');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) throw new InvalidArgumentException('La fecha de pedido es invÃ¡lida');
+        if ($fechaFactura !== null && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaFactura)) throw new InvalidArgumentException('La fecha de factura es invÃ¡lida');
 
         $stmt = $db->prepare("SELECT id, idestatus FROM clientes WHERE id = :id LIMIT 1");
         $stmt->execute([':id' => $clienteId]);
         $prov = $stmt->fetch();
         if (!$prov) throw new InvalidArgumentException('El cliente seleccionado no existe');
-        if ((int) $prov['idestatus'] !== 1) throw new InvalidArgumentException('El cliente seleccionado está inactivo');
+        if ((int) $prov['idestatus'] !== 1) throw new InvalidArgumentException('El cliente seleccionado estÃ¡ inactivo');
 
         $moneda = strtoupper(trim((string) ($datos['moneda'] ?? $actual['moneda'] ?? 'USD')));
         $monedasPermitidas = ['USD', 'EUR', 'USDT', 'AJU'];
@@ -608,7 +654,7 @@ class Pedido
 
     private static function validarDetalle(PDO $db, array $detalle): array
     {
-        if (!is_array($detalle)) throw new InvalidArgumentException('El detalle de pedido es inválido');
+        if (!is_array($detalle)) throw new InvalidArgumentException('El detalle de pedido es invÃ¡lido');
         $out = [];
         $vistos = [];
         foreach ($detalle as $i => $linea) {
@@ -621,28 +667,28 @@ class Pedido
             $precio = isset($linea['precio']) && $linea['precio'] !== '' ? (float) $linea['precio'] : null;
             $descuento = (float) ($linea['descuento'] ?? 0);
 
-            if ($cantidad <= 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": la cantidad debe ser mayor a 0");
-            if ($precio !== null && $precio < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el precio no puede ser negativo");
-            if ($descuento < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el descuento no puede ser negativo");
+            if ($cantidad <= 0) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": la cantidad debe ser mayor a 0");
+            if ($precio !== null && $precio < 0) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": el precio no puede ser negativo");
+            if ($descuento < 0) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": el descuento no puede ser negativo");
 
             if ($tipoLinea === 'combo') {
                 $comboId = (int) ($linea['combo_id'] ?? 0);
-                if ($comboId <= 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": combo inválido");
-                if (isset($vistos['combo:' . $comboId])) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el combo ya fue agregado");
+                if ($comboId <= 0) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": combo invÃ¡lido");
+                if (isset($vistos['combo:' . $comboId])) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": el combo ya fue agregado");
                 $vistos['combo:' . $comboId] = true;
 
                 $combo = Combo::obtenerPorId($comboId);
-                if (!$combo) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el combo no existe");
-                if ((int) ($combo['idestatus'] ?? 0) !== 1) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el combo está inactivo");
+                if (!$combo) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": el combo no existe");
+                if ((int) ($combo['idestatus'] ?? 0) !== 1) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": el combo estÃ¡ inactivo");
 
                 $disponibles = (int) ($combo['disponibilidad'] ?? 0);
                 if ($disponibles < $cantidad) {
-                    throw new InvalidArgumentException("Línea " . ($i + 1) . ": stock insuficiente para el combo '{$combo['nombre']}'. Disponible: {$disponibles}");
+                    throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": stock insuficiente para el combo '{$combo['nombre']}'. Disponible: {$disponibles}");
                 }
 
                 $precioCombo = $precio !== null ? $precio : (float) ($combo['precio'] ?? 0);
                 $importe = ($cantidad * $precioCombo) - $descuento;
-                if ($importe < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el importe no puede ser negativo");
+                if ($importe < 0) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": el importe no puede ser negativo");
 
                 $out[] = [
                     'tipo_linea' => 'combo',
@@ -666,34 +712,34 @@ class Pedido
             $almacenId = (int) ($linea['almacen_id'] ?? 0);
             $ubicacionId = array_key_exists('ubicacion_id', $linea) ? $linea['ubicacion_id'] : null;
             $ubicacionId = ($ubicacionId === '' || $ubicacionId === null) ? null : (int) $ubicacionId;
-            if ($productoId <= 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": producto inválido");
-            if ($costo < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el costo no puede ser negativo");
-            if ($almacenId <= 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": selecciona un almacén");
-            if (isset($vistos[$productoId])) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el producto ya fue agregado");
+            if ($productoId <= 0) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": producto invÃ¡lido");
+            if ($costo < 0) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": el costo no puede ser negativo");
+            if ($almacenId <= 0) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": selecciona un almacÃ©n");
+            if (isset($vistos[$productoId])) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": el producto ya fue agregado");
             $vistos[$productoId] = true;
 
             $stmt = $db->prepare("SELECT d.id, d.idestatus, p.nombre FROM producto_detalles d JOIN productos p ON p.id=d.producto_id WHERE d.id = :id LIMIT 1");
             $stmt->execute([':id' => $productoId]);
             $prod = $stmt->fetch();
-            if (!$prod) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el producto no existe");
+            if (!$prod) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": el producto no existe");
 
             $stmtA = $db->prepare("SELECT id FROM almacenes WHERE id = :id AND idestatus = 1 LIMIT 1");
             $stmtA->execute([':id' => $almacenId]);
-            if (!$stmtA->fetchColumn()) throw new InvalidArgumentException("Línea " . ($i + 1) . ": almacén inválido o inactivo");
+            if (!$stmtA->fetchColumn()) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": almacÃ©n invÃ¡lido o inactivo");
 
             if ($ubicacionId !== null) {
                 $stmtU = $db->prepare("SELECT id FROM ubicaciones WHERE id = :id AND almacen_id = :a LIMIT 1");
                 $stmtU->execute([':id' => $ubicacionId, ':a' => $almacenId]);
-                if (!$stmtU->fetchColumn()) throw new InvalidArgumentException("Línea " . ($i + 1) . ": la ubicación no pertenece al almacén");
+                if (!$stmtU->fetchColumn()) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": la ubicaciÃ³n no pertenece al almacÃ©n");
             } else {
                 $ubicacionId = Inventario::ubicacionDefault($almacenId);
             }
-            if ($ubicacionId === null) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el almacén no tiene ubicaciones");
+            if ($ubicacionId === null) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": el almacÃ©n no tiene ubicaciones");
 
             // Importe de venta = cantidad * precio (no costo).
             $baseImporte = $precio !== null ? $precio : $costo;
             $importe = ($cantidad * $baseImporte) - $descuento;
-            if ($importe < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el importe no puede ser negativo");
+            if ($importe < 0) throw new InvalidArgumentException("LÃ­nea " . ($i + 1) . ": el importe no puede ser negativo");
             $out[] = [
                 'tipo_linea' => 'producto',
                 'combo_id' => null,
@@ -712,12 +758,15 @@ class Pedido
         return $out;
     }
 
-    private static function calcularTotales(array $detalle, $descuentoGeneral = 0, $ivaTasa = 0, $igtfTasa = 0): array
+    private static function calcularTotales(array $detalle, $descuentoGeneral = 0, $ivaTasa = 0, $igtfTasa = 0, $descuentoGiftcardPct = 0): array
     {
         $subtotal = 0.0;
         foreach ($detalle as $l) $subtotal += (float) $l['importe'];
         $desc = max(0.0, (float) $descuentoGeneral);
         $base = max(0.0, $subtotal - $desc);
+        $giftcardPct = max(0.0, min(100.0, (float) $descuentoGiftcardPct));
+        $giftcardMonto = round($base * ($giftcardPct / 100), 2);
+        $base = max(0.0, $base - $giftcardMonto);
         $ivaTasa = max(0.0, min(100.0, (float) $ivaTasa));
         $igtfTasa = max(0.0, min(100.0, (float) $igtfTasa));
         $ivaMonto = round($base * ($ivaTasa / 100), 2);
@@ -726,6 +775,8 @@ class Pedido
         return [
             'subtotal' => round($subtotal, 2),
             'descuento' => round($desc, 2),
+            'descuento_giftcard' => round($giftcardPct, 2),
+            'descuento_giftcard_monto' => $giftcardMonto,
             'iva_tasa' => round($ivaTasa, 2),
             'iva_monto' => $ivaMonto,
             'igtf_tasa' => round($igtfTasa, 2),
@@ -766,7 +817,7 @@ class Pedido
         $numero = trim((string) ($valor ?? ''));
         if ($numero === '') return null;
         $numero = mb_strtoupper($numero);
-        if (mb_strlen($numero) > 30) throw new InvalidArgumentException('El número de orden de pedido es demasiado largo');
+        if (mb_strlen($numero) > 30) throw new InvalidArgumentException('El nÃºmero de orden de pedido es demasiado largo');
         return $numero;
     }
 
@@ -779,7 +830,7 @@ class Pedido
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
         if ($stmt->fetchColumn()) {
-            throw new InvalidArgumentException("El número de orden de pedido '{$numero}' ya está en uso. Usa uno diferente.");
+            throw new InvalidArgumentException("El nÃºmero de orden de pedido '{$numero}' ya estÃ¡ en uso. Usa uno diferente.");
         }
     }
 

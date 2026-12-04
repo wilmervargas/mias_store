@@ -379,7 +379,7 @@ const CrudCatalogos = ({ tabFijo = null }) => {
               {tab === 'colores' && (
                 <Td>
                   <span className="inline-flex items-center gap-2 text-slate-400 font-mono text-[10px]">
-                    <span className="w-4 h-4 rounded-full border border-slate-700" style={{ background: item.codigo_hex || 'transparent' }} />
+                    <span className="inline-block w-4 h-4 min-w-4 min-h-4 rounded-full border border-slate-300 dark:border-slate-600 shrink-0" style={{ backgroundColor: item.codigo_hex || '#d1d5db' }} />
                     {item.codigo_hex || '—'}
                   </span>
                 </Td>

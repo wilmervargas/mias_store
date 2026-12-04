@@ -46,6 +46,48 @@ const normalizarFila = (f = {}, defaults = {}) => ({
   stock_maximo: f.stock_maximo ?? defaults.stock_maximo ?? 100,
 });
 
+const SelectorColor = ({ colores, value, onChange }) => {
+  const [abierto, setAbierto] = useState(false);
+  const ref = useRef(null);
+  const seleccionado = colores.find((c) => Number(c.id) === Number(value));
+
+  useEffect(() => {
+    if (!abierto) return undefined;
+    const fuera = (e) => { if (ref.current && !ref.current.contains(e.target)) setAbierto(false); };
+    document.addEventListener('mousedown', fuera);
+    return () => document.removeEventListener('mousedown', fuera);
+  }, [abierto]);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setAbierto((v) => !v)}
+        className="w-full inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-900 shadow-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-indigo-400 dark:focus:ring-indigo-500/20"
+      >
+        <span className="inline-block w-4 h-4 min-w-4 min-h-4 rounded-full border border-slate-300 dark:border-slate-600 shrink-0" style={{ backgroundColor: seleccionado?.codigo_hex || '#d1d5db' }} />
+        <span className="flex-1 text-left truncate">{seleccionado?.nombre || 'Seleccionar color'}</span>
+        <Icono nombre="chevronAbajo" className={`w-3.5 h-3.5 text-slate-400 transition ${abierto ? 'rotate-180' : ''}`} />
+      </button>
+      {abierto && (
+        <div className="absolute z-50 mt-1 w-full max-h-56 overflow-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+          {colores.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => { onChange(String(c.id)); setAbierto(false); }}
+              className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-left hover:bg-slate-50 dark:hover:bg-slate-800 ${Number(value) === Number(c.id) ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-200'}`}
+            >
+              <span className="inline-block w-4 h-4 min-w-4 min-h-4 rounded-full border border-slate-300 dark:border-slate-600 shrink-0" style={{ backgroundColor: c.codigo_hex || '#d1d5db' }} />
+              <span className="truncate">{c.nombre}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = false }) => {
   const confirmar = useConfirm();
   const toast = useToast();
@@ -664,12 +706,11 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
                       <SelectorUbicacion ubicaciones={ubicaciones} value={fila.ubicacion_id} onChange={(e) => setFila(fila._key, 'ubicacion_id', e.target.value)} vacio="General del almacén" mostrarStock />
                     </Campo>
                     <Campo label="Color">
-                      <div className="flex items-center gap-2">
-                        <span className="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 shrink-0" style={{ background: (colores.find((c) => Number(c.id) === Number(fila.idcolor))?.codigo_hex) || '#d1d5db' }} />
-                        <Select value={fila.idcolor} onChange={(e) => setFila(fila._key, 'idcolor', e.target.value)}>
-                          {colores.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                        </Select>
-                      </div>
+                      <SelectorColor
+                        colores={colores}
+                        value={fila.idcolor}
+                        onChange={(v) => setFila(fila._key, 'idcolor', v)}
+                      />
                     </Campo>
                     <Campo label="Talla">
                       <Select value={fila.idtalla} onChange={(e) => setFila(fila._key, 'idtalla', e.target.value)}>
