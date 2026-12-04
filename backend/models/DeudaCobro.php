@@ -471,6 +471,14 @@ class DeudaCobro
             $sql .= " AND dc.cliente_id = :cliente_id";
             $params[':cliente_id'] = (int) $filtros['cliente_id'];
         }
+        if (!empty($filtros['fecha_desde'])) {
+            $sql .= " AND p.fecha_pedido >= :fecha_desde";
+            $params[':fecha_desde'] = $filtros['fecha_desde'];
+        }
+        if (!empty($filtros['fecha_hasta'])) {
+            $sql .= " AND p.fecha_pedido <= :fecha_hasta";
+            $params[':fecha_hasta'] = $filtros['fecha_hasta'];
+        }
 
         $sql .= " GROUP BY p.id, p.numero_pedido, p.fecha_pedido, p.estado, p.tipo_pago, p.total, p.moneda,
                          c.id, c.nombre, c.codigo";

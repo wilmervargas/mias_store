@@ -7,7 +7,7 @@ import Modal from '../ui/Modal';
 import { Campo, Input, Select } from '../ui/Campo';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
-const fmtUSD = (v) => `USD ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0))}`;
+const fmtUSD = (v) => `USD ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0))}`;
 const uid = () => Math.random().toString(36).slice(2, 10);
 const grupoVacio = () => ({ _key: uid(), producto_id: '', productoInfo: null, variantes: [], cargandoVars: false });
 

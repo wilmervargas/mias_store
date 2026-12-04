@@ -53,6 +53,8 @@ export default function CrudPedidos() {
   const [modoModal, setModoModal] = useState('crear'); // crear|editar|ver
   const [q, setQ] = useState('');
   const [estado, setEstado] = useState('');
+  const [desde, setDesde] = useState('');
+  const [hasta, setHasta] = useState('');
   const qDebounced = useDebounce(q);
   const [revertirDe, setRevertirDe] = useState(null);
   const [motivoReversion, setMotivoReversion] = useState('');
@@ -70,6 +72,8 @@ export default function CrudPedidos() {
     const params = new URLSearchParams();
     if (qDebounced) params.append('q', qDebounced);
     if (estado) params.append('estado', estado);
+    if (desde) params.append('desde', desde);
+    if (hasta) params.append('hasta', hasta);
     const res = await api.get('pedidos', params.toString());
     if (res.success) {
       const data = res.datos || [];
@@ -77,7 +81,7 @@ export default function CrudPedidos() {
     }
     else toast.error(res.error || 'No se pudieron cargar las pedidos');
     setCargando(false);
-  }, [qDebounced, estado, toast]);
+  }, [qDebounced, estado, desde, hasta, toast]);
 
   useEffect(() => { cargar(); }, [cargar]);
 
@@ -181,7 +185,7 @@ export default function CrudPedidos() {
     }
   };
 
-  const hayFiltros = Boolean(q) || estado !== '';
+  const hayFiltros = Boolean(q) || estado !== '' || Boolean(desde) || Boolean(hasta);
 
   const pedirReversion = (c) => {
     setRevertirDe(c);
@@ -291,8 +295,10 @@ export default function CrudPedidos() {
         ))}
       </div>
 
-      <BarraFiltros total={items.length} etiqueta="pedidos" onLimpiar={() => { setQ(''); setEstado(''); }} puedeLimpiar={hayFiltros}>
+      <BarraFiltros total={items.length} etiqueta="pedidos" onLimpiar={() => { setQ(''); setEstado(''); setDesde(''); setHasta(''); }} puedeLimpiar={hayFiltros}>
         <Buscador value={q} onChange={setQ} placeholder="Buscar por número, factura o cliente..." className="w-full md:flex-1" />
+        <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="w-full sm:w-36" title="Fecha desde" />
+        <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="w-full sm:w-36" title="Fecha hasta" />
         <Select value={estado} onChange={(e) => setEstado(e.target.value)} className="w-full sm:w-24">
           <option value="">Todos</option>
           <option value="borrador">Borrador</option>

@@ -10,6 +10,7 @@ import { Acciones, Tabla, Td, Th } from '../ui/Tabla';
 import Modal from '../ui/Modal';
 
 const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '-'; };
+const fmtBs = (v) => { const n = Number(v); return Number.isFinite(n) ? `Bs ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '-'; };
 const fmtFecha = (v) => { if (!v) return '—'; const s = String(v).slice(0, 10); const [y, m, d] = s.split('-'); return y && m && d ? `${d}/${m}/${y}` : s; };
 const hoyISO = () => new Date().toISOString().slice(0, 10);
 
@@ -68,10 +69,13 @@ export default function CrudDeudasCobros() {
   const toast = useToast();
   const [items, setItems] = useState([]);
   const [resumen, setResumen] = useState({ total: 0, pendiente: 0, pagado: 0, vencido: 0 });
+  const [tasasDia, setTasasDia] = useState({ USD: null, EUR: null, USDT: null });
   const [cargando, setCargando] = useState(true);
   const [q, setQ] = useState('');
   const [tipoPago, setTipoPago] = useState('');
   const [estado, setEstado] = useState('');
+  const [desde, setDesde] = useState('');
+  const [hasta, setHasta] = useState('');
   const qDebounced = useDebounce(q);
 
   const [pedidoCuotas, setPedidoCuotas] = useState(null); // { pedido, cuotas }
@@ -91,15 +95,31 @@ export default function CrudDeudasCobros() {
     if (qDebounced) params.append('q', qDebounced);
     if (tipoPago) params.append('tipo_pago', tipoPago);
     if (estado) params.append('estado', estado);
+    if (desde) params.append('fecha_desde', desde);
+    if (hasta) params.append('fecha_hasta', hasta);
     const res = await api.get('deudas-cobros', params.toString());
     if (res.success) {
       setItems(res.datos?.items || []);
       setResumen(res.datos?.resumen || { total: 0, pendiente: 0, pagado: 0, vencido: 0 });
     } else toast.error(res.error || 'No se pudieron cargar deudas y cobros');
     setCargando(false);
-  }, [qDebounced, tipoPago, estado, toast]);
+  }, [qDebounced, tipoPago, estado, desde, hasta, toast]);
 
   useEffect(() => { cargar(); }, [cargar]);
+
+  useEffect(() => {
+    (async () => {
+      const res = await api.get('tasas-cambio/resumen');
+      if (res.success) {
+        const list = res.datos?.monedas || res.datos?.resumen?.monedas || res.datos || [];
+        const map = { USD: null, EUR: null, USDT: null };
+        (Array.isArray(list) ? list : []).forEach((r) => {
+          if (r && map[r.moneda] !== undefined && r.tasa != null && r.tasa !== '') map[r.moneda] = Number(r.tasa);
+        });
+        setTasasDia(map);
+      }
+    })();
+  }, []);
 
   const abrirCuotas = async (pedido) => {
     setCargandoCuotas(true);
@@ -195,12 +215,12 @@ export default function CrudDeudasCobros() {
     setModoReprogramar(false);
   };
 
-  const hayFiltros = Boolean(q) || Boolean(tipoPago) || Boolean(estado);
+  const hayFiltros = Boolean(q) || Boolean(tipoPago) || Boolean(estado) || Boolean(desde) || Boolean(hasta);
   const cards = [
-    { label: 'Total', value: fmtUSD(resumen.total), cls: 'text-slate-900 dark:text-white' },
-    { label: 'Pendiente', value: fmtUSD(resumen.pendiente), cls: 'text-amber-600 dark:text-amber-400' },
-    { label: 'Vencido', value: fmtUSD(resumen.vencido), cls: 'text-red-600 dark:text-red-400' },
-    { label: 'Cobrado', value: fmtUSD(resumen.pagado), cls: 'text-emerald-600 dark:text-emerald-400' },
+    { label: 'Total', value: fmtUSD(resumen.total), usd: resumen.total, cls: 'text-slate-900 dark:text-white' },
+    { label: 'Pendiente', value: fmtUSD(resumen.pendiente), usd: resumen.pendiente, cls: 'text-amber-600 dark:text-amber-400' },
+    { label: 'Vencido', value: fmtUSD(resumen.vencido), usd: resumen.vencido, cls: 'text-red-600 dark:text-red-400' },
+    { label: 'Cobrado', value: fmtUSD(resumen.pagado), usd: resumen.pagado, cls: 'text-emerald-600 dark:text-emerald-400' },
   ];
 
   return (
@@ -212,16 +232,36 @@ export default function CrudDeudasCobros() {
       />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {cards.map((c) => (
+        {cards.map((c) => {
+          const usd = Number(c.usd || 0);
+          const lineasBs = [
+            { label: 'Dólar BCV', tasa: tasasDia.USD },
+            { label: 'Euro BCV', tasa: tasasDia.EUR },
+            { label: 'USDT', tasa: tasasDia.USDT },
+          ].filter((x) => Number(x.tasa) > 0);
+          return (
           <div key={c.label} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
             <div className="text-[11px] uppercase tracking-wide text-slate-500">{c.label}</div>
             <div className={`text-lg font-black mt-1 ${c.cls}`}>{c.value}</div>
+            {lineasBs.length > 0 && (
+              <div className="mt-1.5 space-y-0.5 border-t border-slate-100 dark:border-slate-800 pt-1.5">
+                {lineasBs.map((x) => (
+                  <div key={x.label} className="flex items-baseline justify-between gap-2 text-[10px] leading-tight">
+                    <span className="text-slate-400 dark:text-slate-500 truncate">{x.label}</span>
+                    <span className="font-medium text-slate-600 dark:text-slate-300 tabular-nums">{fmtBs(usd * Number(x.tasa))}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        ))}
+          );
+        })}
       </div>
 
-      <BarraFiltros total={items.length} etiqueta="pedidos" onLimpiar={() => { setQ(''); setTipoPago(''); setEstado(''); }} puedeLimpiar={hayFiltros}>
+      <BarraFiltros total={items.length} etiqueta="pedidos" onLimpiar={() => { setQ(''); setTipoPago(''); setEstado(''); setDesde(''); setHasta(''); }} puedeLimpiar={hayFiltros}>
         <Buscador value={q} onChange={setQ} placeholder="Buscar por pedido, cliente o código..." />
+        <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="w-full sm:w-36" title="Fecha desde" />
+        <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="w-full sm:w-36" title="Fecha hasta" />
         <Select value={tipoPago} onChange={(e) => setTipoPago(e.target.value)} className="w-full sm:w-40">
           <option value="">Tipo: Todos</option>
           <option value="credito">Crédito</option>

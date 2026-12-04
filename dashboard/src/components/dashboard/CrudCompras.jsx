@@ -13,7 +13,8 @@ import Modal from '../ui/Modal';
 import { Campo, Input, TextArea } from '../ui/Campo';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
 
-const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '—'; };
+const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '—'; };
+const fmtBs = (v) => { const n = Number(v); return Number.isFinite(n) ? `Bs ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '-'; };
 
 const estadoBadge = (estado) => {
   if (estado === 'procesada') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300';
@@ -28,6 +29,7 @@ export default function CrudCompras() {
   const toast = useToast();
   const [items, setItems] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const [tasasDia, setTasasDia] = useState({ USD: null, EUR: null, USDT: null });
   const [modal, setModal] = useState(false);
   const [editar, setEditar] = useState(null);
   const [modoModal, setModoModal] = useState('crear'); // crear|editar|ver
@@ -54,6 +56,20 @@ export default function CrudCompras() {
   }, [qDebounced, estado, toast]);
 
   useEffect(() => { cargar(); }, [cargar]);
+
+  useEffect(() => {
+    (async () => {
+      const res = await api.get('tasas-cambio/resumen');
+      if (res.success) {
+        const list = res.datos?.monedas || res.datos?.resumen?.monedas || res.datos || [];
+        const map = { USD: null, EUR: null, USDT: null };
+        (Array.isArray(list) ? list : []).forEach((r) => {
+          if (r && map[r.moneda] !== undefined && r.tasa != null && r.tasa !== '') map[r.moneda] = Number(r.tasa);
+        });
+        setTasasDia(map);
+      }
+    })();
+  }, []);
 
   const abrirCrear = () => { setEditar(null); setModoModal('crear'); setModal(true); };
   const abrirVer = async (c) => {
@@ -143,10 +159,10 @@ export default function CrudCompras() {
   }, [items]);
 
   const cards = [
-    { label: 'Compras', value: kpis.total, cls: 'text-slate-900 dark:text-white', sub: `Monto: ${fmtUSD(kpis.totalMonto)}` },
+    { label: 'Compras', value: kpis.total, cls: 'text-slate-900 dark:text-white', sub: fmtUSD(kpis.totalMonto), subInline: true, usd: kpis.totalMonto },
     { label: 'Borradores', value: kpis.borradores, cls: 'text-amber-600 dark:text-amber-400', sub: 'Por procesar' },
     { label: 'Procesadas', value: kpis.procesadas, cls: 'text-emerald-600 dark:text-emerald-400', sub: 'Inventario ingresado' },
-    { label: 'Monto procesado', value: fmtUSD(kpis.montoProcesado), cls: 'text-sky-600 dark:text-sky-400', sub: 'Compras confirmadas' },
+    { label: 'Monto procesado', value: fmtUSD(kpis.montoProcesado), usd: kpis.montoProcesado, cls: 'text-sky-600 dark:text-sky-400' },
     { label: 'Anuladas', value: kpis.anuladas, cls: 'text-rose-600 dark:text-rose-400', sub: 'En el listado actual' },
   ];
 
@@ -199,13 +215,37 @@ export default function CrudCompras() {
       />
 
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-        {cards.map((c) => (
-          <div key={c.label} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
-            <div className="text-[11px] uppercase tracking-wide text-slate-500">{c.label}</div>
-            <div className={`text-xl font-black mt-1 ${c.cls}`}>{c.value}</div>
-            {c.sub ? <div className="text-[10px] text-slate-500 mt-1 truncate" title={String(c.sub)}>{c.sub}</div> : null}
+        {cards.map((c) => {
+          const usd = Number(c.usd);
+          const lineasBs = c.usd !== undefined
+            ? [
+                { label: 'Dólar BCV', tasa: tasasDia.USD },
+                { label: 'Euro BCV', tasa: tasasDia.EUR },
+                { label: 'USDT', tasa: tasasDia.USDT },
+              ].filter((x) => Number(x.tasa) > 0)
+            : [];
+          const destacado = c.usd !== undefined;
+          return (
+          <div key={c.label} className={`rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 ${destacado ? 'p-3' : 'px-3 py-2'}`}>
+            <div className="text-[10px] uppercase tracking-wide text-slate-500">{c.label}</div>
+            <div className={`${destacado ? 'text-xl mt-1' : 'text-lg mt-0.5 leading-tight'} font-black ${c.cls}`}>
+              {c.value}
+              {c.subInline && c.sub ? <span> / {c.sub}</span> : null}
+            </div>
+            {c.sub && !c.subInline ? <div className={`text-[10px] text-slate-500 truncate ${destacado ? 'mt-1' : 'mt-0.5 leading-tight'}`} title={String(c.sub)}>{c.sub}</div> : null}
+            {lineasBs.length > 0 && (
+              <div className="mt-1.5 space-y-0.5 border-t border-slate-100 dark:border-slate-800 pt-1.5">
+                {lineasBs.map((x) => (
+                  <div key={x.label} className="flex items-baseline justify-between gap-2 text-[10px] leading-tight">
+                    <span className="text-slate-400 dark:text-slate-500 truncate">{x.label}</span>
+                    <span className="font-medium text-slate-600 dark:text-slate-300 tabular-nums">{fmtBs(usd * Number(x.tasa))}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        ))}
+          );
+        })}
       </div>
 
       <BarraFiltros total={items.length} etiqueta="compras" onLimpiar={() => { setQ(''); setEstado(''); }} puedeLimpiar={hayFiltros}>
