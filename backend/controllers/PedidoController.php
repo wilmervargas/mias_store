@@ -176,6 +176,7 @@ class PedidoController
             Authz::requiere('pedidos.editar');
             $datos = json_decode(file_get_contents('php://input'), true);
             if (!is_array($datos)) $datos = [];
+            $datos['usuario_id'] = (int) (Auth::id() ?? 0);
             $res = Pedido::registrarPagoCuota($id, $cuotaId, $datos);
             responder(true, ['cuotas' => $res, 'mensaje' => 'Cuota actualizada'], 200);
         } catch (Throwable $e) {
@@ -189,10 +190,26 @@ class PedidoController
             Authz::requiere('pedidos.editar');
             $datos = json_decode(file_get_contents('php://input'), true);
             if (!is_array($datos)) $datos = [];
+            $datos['usuario_id'] = (int) (Auth::id() ?? 0);
             $pedido = Pedido::registrarPagoContado($id, $datos);
-            responder(true, ['pedido' => $pedido, 'mensaje' => 'Pago registrado'], 200);
+            responder(true, ['pedido' => $pedido, 'mensaje' => 'Pago registrado en deudas y cobros'], 200);
         } catch (Throwable $e) {
             responder(false, 'Error al registrar pago: ' . $e->getMessage(), 400);
+        }
+    }
+
+    public function entregar(int $id): void
+    {
+        try {
+            $usuario = Authz::requiere('pedidos.editar');
+            $uid = (int) ($usuario['id'] ?? 0);
+            $datos = json_decode(file_get_contents('php://input'), true);
+            if (!is_array($datos)) $datos = [];
+            $tipoEntrega = isset($datos['tipo_entrega']) ? (string) $datos['tipo_entrega'] : null;
+            $pedido = Pedido::marcarEntregado($id, $uid, $tipoEntrega);
+            responder(true, ['pedido' => $pedido, 'mensaje' => 'Pedido marcado como entregado'], 200);
+        } catch (Throwable $e) {
+            responder(false, 'Error al marcar entregado: ' . $e->getMessage(), 400);
         }
     }
 }

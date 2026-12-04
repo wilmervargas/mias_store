@@ -205,12 +205,13 @@ const CrudSubcategorias = forwardRef(({ embebido = false }, ref) => {
       {!embebido ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-black text-gray-900 dark:text-white">Subcategorías</h2>
-            <p className="text-[11px] text-gray-500 mt-0.5">Clasificación secundaria de productos dentro de cada categoría</p>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Subcategorías</h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Clasificación secundaria de productos dentro de cada categoría</p>
           </div>
           <div className="flex items-center gap-2">
-            <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-            <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+            <Boton variante="info" icono="refrescar" onClick={cargar} cargando={cargando}>Actualizar</Boton>
+            <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+            <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
             <Boton variante="primario" icono="mas" onClick={abrirCrear}>Nueva Subcategoría</Boton>
           </div>
         </div>
@@ -261,11 +262,11 @@ const CrudSubcategorias = forwardRef(({ embebido = false }, ref) => {
         {subcategorias.map((sub) => {
           const activa = Number(sub.idestatus) === 1;
           return (
-            <tr key={sub.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
-              <Td className="font-mono text-gray-500">#{sub.id}</Td>
-              <Td className="font-bold text-gray-900 dark:text-white">{sub.nombre}</Td>
-              <Td className="text-gray-400">{sub.categoria_nombre || '—'}</Td>
-              <Td className="text-gray-500 dark:text-gray-400 max-w-[280px] truncate" title={sub.productos_nombres || ''}>{sub.productos_nombres || <span className="text-gray-400">Sin productos</span>}</Td>
+            <tr key={sub.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+              <Td className="font-mono text-slate-500">#{sub.id}</Td>
+              <Td className="font-bold text-slate-900 dark:text-white">{sub.nombre}</Td>
+              <Td className="text-slate-400">{sub.categoria_nombre || '—'}</Td>
+              <Td className="text-slate-500 dark:text-slate-400 max-w-[280px] truncate" title={sub.productos_nombres || ''}>{sub.productos_nombres || <span className="text-slate-400">Sin productos</span>}</Td>
               <Td><BadgeEstado activo={activa} activoLabel="Activa" inactivoLabel="Inactiva" /></Td>
               <Td align="center"><Acciones>
                   <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(sub)} title="Editar" aria-label="Editar"></Boton>

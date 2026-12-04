@@ -67,22 +67,22 @@ function fmtFecha(fecha) {
 
 function DocumentosLista({ docs, onEliminar, puedeEditar }) {
   if (!docs?.length) {
-    return <p className="text-[11px] text-gray-500 dark:text-gray-400">No hay documentos adjuntos.</p>;
+    return <p className="text-[11px] text-slate-500 dark:text-slate-400">No hay documentos adjuntos.</p>;
   }
   return (
     <div className="space-y-2">
       {docs.map((doc) => (
-        <div key={doc.id} className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-700 dark:bg-gray-800/60">
+        <div key={doc.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
             <Icono nombre={doc.mime === 'application/pdf' ? 'pdf' : 'imagen'} className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[11px] font-semibold text-gray-800 dark:text-gray-100">{doc.nombre_original || doc.archivo}</p>
-            <p className="text-[10px] text-gray-500 dark:text-gray-400">{fmtBytes(doc.tamano)}</p>
+            <p className="truncate text-[11px] font-semibold text-slate-800 dark:text-slate-100">{doc.nombre_original || doc.archivo}</p>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">{fmtBytes(doc.tamano)}</p>
           </div>
           <div className="flex items-center gap-1.5">
             {doc.url && (
-              <a href={doc.url} target="_blank" rel="noreferrer" className="rounded-lg border border-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-600 hover:bg-white dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">Ver</a>
+              <a href={doc.url} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-600 hover:bg-white dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700">Ver</a>
             )}
             {puedeEditar && (
               <button type="button" onClick={() => onEliminar(doc)} className="rounded-lg border border-rose-200 px-2 py-1 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10">Quitar</button>
@@ -369,7 +369,7 @@ export default function ModuloEmpresa() {
   };
 
   if (cargando) {
-    return <div className="text-sm text-gray-500 dark:text-gray-400">Cargando configuración...</div>;
+    return <div className="text-sm text-slate-500 dark:text-slate-400">Cargando configuración...</div>;
   }
 
   const tabs = [
@@ -386,9 +386,9 @@ export default function ModuloEmpresa() {
         description="Configura la identidad del negocio, registros mercantiles y documentos fiscales."
         actions={
           <div className="flex items-center gap-2">
-            <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-            <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
-            {tab === 'general' && <Boton variante="primario" icono="guardar" onClick={guardar} cargando={guardando}>Guardar cambios</Boton>}
+            <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+            <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+            {tab === 'general' && <Boton variante="exito" icono="guardar" onClick={guardar} cargando={guardando}>Guardar cambios</Boton>}
           </div>
         }
       />
@@ -399,7 +399,7 @@ export default function ModuloEmpresa() {
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           <Card className="xl:col-span-2">
             <CardBody className="space-y-4">
-              <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Datos generales</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Datos generales</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Campo label="Razón social *"><Input value={form.razon_social} onChange={(e) => set('razon_social', e.target.value)} placeholder="Nombre legal de la empresa" /></Campo>
                 <Campo label="Nombre comercial"><Input value={form.nombre_comercial} onChange={(e) => set('nombre_comercial', e.target.value)} placeholder="Nombre visible" /></Campo>
@@ -418,20 +418,20 @@ export default function ModuloEmpresa() {
           <div className="space-y-6">
             <Card>
               <CardBody className="space-y-4">
-                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Logo</h2>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Logo</h2>
                 <div className="flex flex-col items-center gap-3">
-                  <div className="grid h-28 w-28 place-items-center overflow-hidden rounded-2xl border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800">
-                    {form.logo_url ? <img src={form.logo_url} alt="Logo empresa" className="h-full w-full object-contain" /> : <Icono nombre="imagen" className="h-10 w-10 text-gray-400" />}
+                  <div className="grid h-28 w-28 place-items-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
+                    {form.logo_url ? <img src={form.logo_url} alt="Logo empresa" className="h-full w-full object-contain" /> : <Icono nombre="imagen" className="h-10 w-10 text-slate-400" />}
                   </div>
                   <div className="flex flex-wrap gap-2 justify-center">
-                    <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 ${subiendoLogo ? 'opacity-60 pointer-events-none' : ''}`}>
+                    <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 ${subiendoLogo ? 'opacity-60 pointer-events-none' : ''}`}>
                       <Icono nombre="subir" className="h-4 w-4" />
                       {subiendoLogo ? 'Subiendo...' : 'Subir logo'}
                       <input type="file" accept="image/*" className="hidden" onChange={(e) => { subirLogo(e.target.files?.[0]); e.target.value = ''; }} />
                     </label>
                     {form.logo_url ? <Boton variante="peligro" tamano="sm" icono="papelera" onClick={quitarLogo} disabled={subiendoLogo}>Quitar</Boton> : null}
                   </div>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400 text-center">Cualquier imagen. Máximo 5 MB.</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 text-center">Cualquier imagen. Máximo 5 MB.</p>
                 </div>
               </CardBody>
             </Card>
@@ -439,8 +439,8 @@ export default function ModuloEmpresa() {
             <Card>
               <CardBody className="space-y-4">
                 <div>
-                  <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Teléfonos</h2>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">Registra los teléfonos de contacto de la empresa. Se guardan como 58XXXXXXXXXX.</p>
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Teléfonos</h2>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Registra los teléfonos de contacto de la empresa. Se guardan como 58XXXXXXXXXX.</p>
                 </div>
                 <div className="space-y-3">
                   {[0, 1].map((idx) => (
@@ -460,17 +460,17 @@ export default function ModuloEmpresa() {
           <Card>
             <CardBody className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Registro Mercantil</h2>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400">Registra la creación y las modificaciones del registro mercantil. Puedes adjuntar actas, libros y otros documentos en PDF o imagen.</p>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Registro Mercantil</h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Registra la creación y las modificaciones del registro mercantil. Puedes adjuntar actas, libros y otros documentos en PDF o imagen.</p>
               </div>
               <Boton variante="primario" icono="mas" onClick={abrirNuevoReg}>Agregar registro</Boton>
             </CardBody>
           </Card>
 
           {cargandoReg ? (
-            <div className="text-sm text-gray-500 dark:text-gray-400">Cargando registros...</div>
+            <div className="text-sm text-slate-500 dark:text-slate-400">Cargando registros...</div>
           ) : registros.length === 0 ? (
-            <Card><CardBody><p className="text-sm text-gray-500 dark:text-gray-400">No hay registros mercantiles cargados. Esta sección es opcional.</p></CardBody></Card>
+            <Card><CardBody><p className="text-sm text-slate-500 dark:text-slate-400">No hay registros mercantiles cargados. Esta sección es opcional.</p></CardBody></Card>
           ) : (
             <div className="space-y-4">
               {registros.map((r) => (
@@ -478,8 +478,8 @@ export default function ModuloEmpresa() {
                   <CardBody className="space-y-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div>
-                        <h3 className="text-sm font-bold text-gray-900 dark:text-white">{r.concepto || 'Registro mercantil'}</h3>
-                        <p className="text-[11px] text-gray-500 dark:text-gray-400">{r.registro_mercantil || '—'}</p>
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">{r.concepto || 'Registro mercantil'}</h3>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">{r.registro_mercantil || '—'}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <Boton variante="neutral" tamano="sm" icono="editar" onClick={() => abrirEditarReg(r)}>Editar</Boton>
@@ -488,18 +488,18 @@ export default function ModuloEmpresa() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 text-[11px]">
-                      <div><span className="text-gray-500 dark:text-gray-400">Fecha del auto:</span> <span className="font-semibold text-gray-800 dark:text-gray-100">{fmtFecha(r.fecha_auto)}</span></div>
-                      <div><span className="text-gray-500 dark:text-gray-400">Número:</span> <span className="font-semibold text-gray-800 dark:text-gray-100">{r.numero || '—'}</span></div>
-                      <div><span className="text-gray-500 dark:text-gray-400">Tomo:</span> <span className="font-semibold text-gray-800 dark:text-gray-100">{r.tomo || '—'}</span></div>
-                      <div><span className="text-gray-500 dark:text-gray-400">Protocolo:</span> <span className="font-semibold text-gray-800 dark:text-gray-100">{r.protocolo || '—'}</span></div>
-                      <div className="sm:col-span-2"><span className="text-gray-500 dark:text-gray-400">Concepto:</span> <span className="font-semibold text-gray-800 dark:text-gray-100">{r.concepto || '—'}</span></div>
+                      <div><span className="text-slate-500 dark:text-slate-400">Fecha del auto:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{fmtFecha(r.fecha_auto)}</span></div>
+                      <div><span className="text-slate-500 dark:text-slate-400">Número:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{r.numero || '—'}</span></div>
+                      <div><span className="text-slate-500 dark:text-slate-400">Tomo:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{r.tomo || '—'}</span></div>
+                      <div><span className="text-slate-500 dark:text-slate-400">Protocolo:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{r.protocolo || '—'}</span></div>
+                      <div className="sm:col-span-2"><span className="text-slate-500 dark:text-slate-400">Concepto:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{r.concepto || '—'}</span></div>
                     </div>
-                    {r.observaciones ? <div className="text-[11px]"><span className="text-gray-500 dark:text-gray-400">Observaciones:</span> <span className="text-gray-700 dark:text-gray-200">{r.observaciones}</span></div> : null}
+                    {r.observaciones ? <div className="text-[11px]"><span className="text-slate-500 dark:text-slate-400">Observaciones:</span> <span className="text-slate-700 dark:text-slate-200">{r.observaciones}</span></div> : null}
 
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <h4 className="text-[11px] font-bold text-gray-700 dark:text-gray-200">Documentos / actas</h4>
-                        <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-[10px] font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 ${subiendoDocReg === r.id ? 'opacity-60 pointer-events-none' : ''}`}>
+                        <h4 className="text-[11px] font-bold text-slate-700 dark:text-slate-200">Documentos / actas</h4>
+                        <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 ${subiendoDocReg === r.id ? 'opacity-60 pointer-events-none' : ''}`}>
                           <Icono nombre="subir" className="h-3.5 w-3.5" />
                           {subiendoDocReg === r.id ? 'Subiendo...' : 'Adjuntar archivos'}
                           <input type="file" multiple accept="application/pdf,image/*" className="hidden" onChange={(e) => { subirArchivosReg(r.id, e.target.files); e.target.value = ''; }} />
@@ -520,15 +520,15 @@ export default function ModuloEmpresa() {
           <Card>
             <CardBody className="space-y-4">
               <div>
-                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">RIF y documentos fiscales</h2>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400">Guarda el RIF de la empresa y adjunta los documentos PDF o imágenes que lo acompañan.</p>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">RIF y documentos fiscales</h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Guarda el RIF de la empresa y adjunta los documentos PDF o imágenes que lo acompañan.</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Campo label="RIF / Documento fiscal">
                   <Input value={form.rif} onChange={(e) => set('rif', e.target.value)} placeholder="J-12345678-9" />
                 </Campo>
                 <div className="flex items-end">
-                  <Boton variante="primario" icono="guardar" onClick={guardar} cargando={guardando}>Guardar RIF</Boton>
+                  <Boton variante="exito" icono="guardar" onClick={guardar} cargando={guardando}>Guardar RIF</Boton>
                 </div>
               </div>
             </CardBody>
@@ -537,14 +537,14 @@ export default function ModuloEmpresa() {
           <Card>
             <CardBody className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Documentos del RIF</h3>
-                <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-[10px] font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 ${subiendoRif ? 'opacity-60 pointer-events-none' : ''}`}>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Documentos del RIF</h3>
+                <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 ${subiendoRif ? 'opacity-60 pointer-events-none' : ''}`}>
                   <Icono nombre="subir" className="h-3.5 w-3.5" />
                   {subiendoRif ? 'Subiendo...' : 'Adjuntar archivos'}
                   <input type="file" multiple accept="application/pdf,image/*" className="hidden" onChange={(e) => { subirDocsRif(e.target.files); e.target.value = ''; }} />
                 </label>
               </div>
-              {cargandoRif ? <p className="text-sm text-gray-500 dark:text-gray-400">Cargando documentos...</p> : <DocumentosLista docs={docsRif} puedeEditar onEliminar={(doc) => eliminarDoc(doc, cargarDocsRif)} />}
+              {cargandoRif ? <p className="text-sm text-slate-500 dark:text-slate-400">Cargando documentos...</p> : <DocumentosLista docs={docsRif} puedeEditar onEliminar={(doc) => eliminarDoc(doc, cargarDocsRif)} />}
             </CardBody>
           </Card>
         </div>
@@ -564,7 +564,7 @@ export default function ModuloEmpresa() {
             <Campo label="Observaciones"><TextArea rows={3} value={formReg.observaciones} onChange={(e) => setFormReg((p) => ({ ...p, observaciones: e.target.value }))} placeholder="Detalles adicionales..." /></Campo>
             <div className="flex justify-end gap-2">
               <Boton variante="neutral" onClick={() => setModalReg(false)}>Cancelar</Boton>
-              <Boton variante="primario" icono="guardar" onClick={guardarReg} cargando={guardandoReg}>{editandoReg ? 'Guardar cambios' : 'Crear registro'}</Boton>
+              <Boton variante="exito" icono="guardar" onClick={guardarReg} cargando={guardandoReg}>{editandoReg ? 'Guardar cambios' : 'Crear registro'}</Boton>
             </div>
           </div>
         </Modal>

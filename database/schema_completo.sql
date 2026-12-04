@@ -234,16 +234,78 @@ CREATE TABLE IF NOT EXISTS `movimientos_inventario` (
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `pedidos` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
+  `numero_pedido` varchar(30) DEFAULT NULL,
   `cliente_id` int(11) NOT NULL,
+  `factura_numero` varchar(60) DEFAULT NULL,
+  `fecha_factura` date DEFAULT NULL,
   `fecha_pedido` timestamp NULL DEFAULT current_timestamp(),
+  `almacen_id` int(11) DEFAULT NULL,
+  `ubicacion_id` int(11) DEFAULT NULL,
+  `subtotal` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `descuento` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `iva_tasa` decimal(8,2) NOT NULL DEFAULT 0.00,
+  `iva_monto` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `igtf_tasa` decimal(8,2) NOT NULL DEFAULT 0.00,
+  `igtf_monto` decimal(18,2) NOT NULL DEFAULT 0.00,
   `total` decimal(12,2) NOT NULL,
-  `estado` enum('pendiente','pagado','enviado','entregado','cancelado') DEFAULT 'pendiente',
-  `direccion_envio` text DEFAULT NULL,
-  `metodo_pago` varchar(50) DEFAULT NULL,
-  `numero_referencia` varchar(100) DEFAULT NULL,
+  `observaciones` text DEFAULT NULL,
+  `usuario_id` int(11) DEFAULT NULL,
+  `procesado_por` int(11) DEFAULT NULL,
+  `procesado_at` datetime DEFAULT NULL,
+  `entregado_at` datetime DEFAULT NULL,
+  `entregado_por` int(11) DEFAULT NULL,
+  `fecha_despacho` datetime DEFAULT NULL,
+  `motivo_anulacion` text DEFAULT NULL,
+  `anulado_por` int(11) DEFAULT NULL,
+  `anulado_at` datetime DEFAULT NULL,
+  `estado` enum('borrador','procesada','anulada') NOT NULL DEFAULT 'borrador',
+  `moneda` varchar(10) NOT NULL DEFAULT 'USD',
+  `tasa_cambio` decimal(18,6) NOT NULL DEFAULT 1.000000,
+  `modo_tasa` varchar(20) NOT NULL DEFAULT 'ajuste',
+  `tipo_pago` enum('contado','credito') NOT NULL DEFAULT 'contado',
+  `num_cuotas` int(11) DEFAULT NULL,
+  `periodo_dias` int(11) DEFAULT NULL,
+  `direccion_envio` mediumtext DEFAULT NULL,
   `tasa_dolar_usada` decimal(10,4) DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=118 DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
+  PRIMARY KEY (`id`),
+  KEY `idx_pedidos_cliente` (`cliente_id`),
+  KEY `idx_pedidos_estado` (`estado`),
+  KEY `idx_pedidos_numero` (`numero_pedido`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+-- Tabla: deudas_cobros (fuente unica de pagos, cuotas y cobros)
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `deudas_cobros` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `pedido_id` int(11) NOT NULL,
+  `cliente_id` int(11) NOT NULL,
+  `tipo_pago` varchar(20) NOT NULL DEFAULT 'credito',
+  `cuota_id` int(11) DEFAULT NULL,
+  `numero_cuota` int(11) DEFAULT NULL,
+  `monto` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `monto_pagado` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `fecha_vencimiento` date DEFAULT NULL,
+  `fecha_pago` date DEFAULT NULL,
+  `estado` varchar(20) NOT NULL DEFAULT 'pendiente',
+  `forma_pago` varchar(50) DEFAULT NULL,
+  `banco` varchar(100) DEFAULT NULL,
+  `cedula` varchar(30) DEFAULT NULL,
+  `titular` varchar(150) DEFAULT NULL,
+  `referencia` varchar(100) DEFAULT NULL,
+  `notas` text DEFAULT NULL,
+  `moneda` varchar(10) NOT NULL DEFAULT 'USD',
+  `tasa_cambio` decimal(18,6) NOT NULL DEFAULT 1.000000,
+  `registrado_por` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_dc_pedido` (`pedido_id`),
+  KEY `idx_dc_cliente` (`cliente_id`),
+  KEY `idx_dc_estado` (`estado`),
+  KEY `idx_dc_tipo` (`tipo_pago`),
+  KEY `idx_dc_vencimiento` (`fecha_vencimiento`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 -- Tabla: permissions

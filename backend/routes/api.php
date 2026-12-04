@@ -28,6 +28,7 @@ require_once __DIR__ . '/../controllers/ProveedorController.php';
 require_once __DIR__ . '/../controllers/ClienteController.php';
 require_once __DIR__ . '/../controllers/CompraController.php';
 require_once __DIR__ . '/../controllers/PedidoController.php';
+require_once __DIR__ . '/../controllers/DeudaCobroController.php';
 
 $ctrlProd  = new ProductoController();
 $ctrlCat   = new CategoriaController();
@@ -51,6 +52,7 @@ $ctrlProv  = new ProveedorController();
 $ctrlCli   = new ClienteController();
 $ctrlComp  = new CompraController();
 $ctrlPed   = new PedidoController();
+$ctrlDeuda = new DeudaCobroController();
 
 // ==============================================================
 // 0. AUTENTICACION Y CONTROL DE ACCESOS
@@ -643,6 +645,10 @@ if ($metodo === 'POST' && preg_match('#^(?:api/)?pedidos/([0-9]+)/pago$#', $url,
     $ctrlPed->registrarPago((int) $m[1]);
     exit;
 }
+if ($metodo === 'POST' && preg_match('#^(?:api/)?pedidos/([0-9]+)/entregar$#', $url, $m)) {
+    $ctrlPed->entregar((int) $m[1]);
+    exit;
+}
 if ($metodo === 'GET' && preg_match('#^(?:api/)?pedidos/([0-9]+)$#', $url, $m)) {
     $ctrlPed->mostrar((int) $m[1]);
     exit;
@@ -661,6 +667,30 @@ if ($metodo === 'PUT' && preg_match('#^(?:api/)?pedidos/([0-9]+)$#', $url, $m)) 
 }
 if ($metodo === 'DELETE' && preg_match('#^(?:api/)?pedidos/([0-9]+)$#', $url, $m)) {
     $ctrlPed->eliminar((int) $m[1]);
+    exit;
+}
+
+// ==============================================================
+// 9.x DEUDAS Y COBROS
+// ==============================================================
+if ($metodo === 'GET' && ($url === 'deudas-cobros' || $url === 'api/deudas-cobros')) {
+    $ctrlDeuda->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'deudas-cobros/sincronizar' || $url === 'api/deudas-cobros/sincronizar')) {
+    $ctrlDeuda->sincronizar();
+    exit;
+}
+if ($metodo === 'GET' && preg_match('#^(?:api/)?deudas-cobros/pedido/([0-9]+)/cuotas$#', $url, $m)) {
+    $ctrlDeuda->cuotas((int) $m[1]);
+    exit;
+}
+if (($metodo === 'PUT' || $metodo === 'POST') && preg_match('#^(?:api/)?deudas-cobros/pedido/([0-9]+)/cuotas$#', $url, $m)) {
+    $ctrlDeuda->guardarCuotas((int) $m[1]);
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?deudas-cobros/([0-9]+)/pago$#', $url, $m)) {
+    $ctrlDeuda->registrarPago((int) $m[1]);
     exit;
 }
 

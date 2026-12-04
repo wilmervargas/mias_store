@@ -500,7 +500,7 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
         ) : (
           <>
             <Boton variante="neutral" onClick={onClose}>Cancelar</Boton>
-            <Boton type="submit" form="form-producto" variante="primario" icono="guardar" cargando={guardando}>
+            <Boton type="submit" form="form-producto" variante="exito" icono="guardar" cargando={guardando}>
               {guardando ? 'Guardando...' : 'Guardar producto'}
             </Boton>
           </>
@@ -511,8 +511,8 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
         <fieldset disabled={soloLectura} className={soloLectura ? 'contents' : 'contents'}>
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <Icono nombre="producto" className="w-4 h-4 text-cyan-400" />
-            <h4 className="text-xs font-black text-gray-900 dark:text-white uppercase tracking-wider">Cabecera del producto</h4>
+            <Icono nombre="producto" className="w-4 h-4 text-sky-400" />
+            <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Cabecera del producto</h4>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -620,14 +620,14 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
           </Campo>
         </div>
 
-        <div className="p-4 bg-gray-50 dark:bg-gray-950/60 border border-gray-200 dark:border-gray-800 rounded-2xl space-y-4">
+        <div className="p-4 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
                 <Icono nombre="inventario" className="w-4 h-4 text-emerald-400" />
-                <h4 className="text-xs font-black text-gray-900 dark:text-white uppercase tracking-wider">Presentaciones por almacén</h4>
+                <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Presentaciones por almacén</h4>
               </div>
-              <p className="text-[11px] text-gray-500 mt-1">Cada fila es un SKU independiente: puede variar color, talla, costo, precio y stock por almacén.</p>
+              <p className="text-[11px] text-slate-500 mt-1">Cada fila es un SKU independiente: puede variar color, talla, costo, precio y stock por almacén.</p>
             </div>
             {!soloLectura && <Boton type="button" variante="neutral" icono="mas" onClick={agregarFila}>Agregar fila</Boton>}
           </div>
@@ -636,9 +636,9 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
             {filas.map((fila, idx) => {
               const ubicaciones = ubicacionesPorAlmacen[fila.almacen_id] || [];
               return (
-                <div key={fila._key} className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/40 p-4 space-y-3">
+                <div key={fila._key} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] font-black uppercase tracking-wider text-gray-500">Fila {idx + 1} {fila.id ? <span className="text-cyan-500">#SKU {fila.id}</span> : <span className="text-emerald-500">Nueva</span>}</p>
+                    <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">Fila {idx + 1} {fila.id ? <span className="text-sky-500">#SKU {fila.id}</span> : <span className="text-emerald-500">Nueva</span>}</p>
                     {!soloLectura && (
                       <div className="flex items-center gap-2">
                         {editando && fila.id && (
@@ -665,7 +665,7 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
                     </Campo>
                     <Campo label="Color">
                       <div className="flex items-center gap-2">
-                        <span className="w-4 h-4 rounded-full border border-gray-300 dark:border-gray-600 shrink-0" style={{ background: (colores.find((c) => Number(c.id) === Number(fila.idcolor))?.codigo_hex) || '#d1d5db' }} />
+                        <span className="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 shrink-0" style={{ background: (colores.find((c) => Number(c.id) === Number(fila.idcolor))?.codigo_hex) || '#d1d5db' }} />
                         <Select value={fila.idcolor} onChange={(e) => setFila(fila._key, 'idcolor', e.target.value)}>
                           {colores.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                         </Select>
@@ -712,8 +712,8 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
                     <Campo label="Código detalle" hint="Auto si vacío">
                       <Input value={fila.codigo_detalle} onChange={(e) => setFila(fila._key, 'codigo_detalle', e.target.value)} className="font-mono" placeholder="Auto" />
                     </Campo>
-                    <div className="md:col-span-3 flex items-end text-[11px] text-gray-500 pb-2">
-                      Unidad: <span className="ml-1 font-semibold text-gray-700 dark:text-gray-300">{abreviaturaUnidad}</span>
+                    <div className="md:col-span-3 flex items-end text-[11px] text-slate-500 pb-2">
+                      Unidad: <span className="ml-1 font-semibold text-slate-700 dark:text-slate-300">{abreviaturaUnidad}</span>
                     </div>
                   </div>
                 </div>
@@ -726,10 +726,10 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
 
       {ajuste && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-5 space-y-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-wider">Ajuste de inventario</h4>
-              <button type="button" onClick={() => setAjuste(null)} className="text-gray-500 hover:text-gray-900 dark:hover:text-white">✕</button>
+              <h4 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">Ajuste de inventario</h4>
+              <button type="button" onClick={() => setAjuste(null)} className="text-slate-500 hover:text-slate-900 dark:hover:text-white">✕</button>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Campo label="Tipo" required>
@@ -845,7 +845,7 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
                 </div>
                 <div className="flex justify-end gap-2">
                   <Boton type="button" variante="neutral" tamano="sm" onClick={() => setStockInicialEdit({ abierto: false, valor: '', password: '', guardando: false })}>Cancelar</Boton>
-                  <Boton type="button" variante="peligro" tamano="sm" onClick={guardarStockInicial} disabled={stockInicialEdit.guardando}>{stockInicialEdit.guardando ? 'Validando...' : 'Guardar stock inicial'}</Boton>
+                  <Boton type="button" variante="exito" tamano="sm" onClick={guardarStockInicial} disabled={stockInicialEdit.guardando}>{stockInicialEdit.guardando ? 'Validando...' : 'Guardar stock inicial'}</Boton>
                 </div>
               </div>
             )}

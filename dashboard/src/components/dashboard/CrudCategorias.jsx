@@ -208,12 +208,13 @@ const CrudCategorias = forwardRef(({ embebido = false }, ref) => {
       {!embebido ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-black text-gray-900 dark:text-white">Categorías</h2>
-            <p className="text-[11px] text-gray-500 mt-0.5">Gestiona las categorías para clasificar tus productos</p>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Categorías</h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Gestiona las categorías para clasificar tus productos</p>
           </div>
           <div className="flex items-center gap-2">
-            <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-            <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+            <Boton variante="info" icono="refrescar" onClick={cargar} cargando={cargando}>Actualizar</Boton>
+            <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+            <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
             <Boton variante="primario" icono="mas" onClick={abrirCrear}>Nueva Categoría</Boton>
           </div>
         </div>
@@ -262,11 +263,11 @@ const CrudCategorias = forwardRef(({ embebido = false }, ref) => {
         {categorias.map((categoria) => {
           const activa = Number(categoria.idestatus) === 1;
           return (
-            <tr key={categoria.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
-              <Td className="font-mono text-gray-500">#{categoria.id}</Td>
-              <Td className="font-bold text-gray-900 dark:text-white">{categoria.nombre}</Td>
-              <Td className="text-gray-400 max-w-[240px] truncate">{categoria.descripcion || '—'}</Td>
-              <Td className="text-gray-500 dark:text-gray-400 max-w-[260px] truncate" title={(subsPorCat[String(categoria.id)] || []).join(', ')}>{(subsPorCat[String(categoria.id)] || []).join(', ') || <span className="text-gray-400">Sin subcategorías</span>}</Td>
+            <tr key={categoria.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+              <Td className="font-mono text-slate-500">#{categoria.id}</Td>
+              <Td className="font-bold text-slate-900 dark:text-white">{categoria.nombre}</Td>
+              <Td className="text-slate-400 max-w-[240px] truncate">{categoria.descripcion || '—'}</Td>
+              <Td className="text-slate-500 dark:text-slate-400 max-w-[260px] truncate" title={(subsPorCat[String(categoria.id)] || []).join(', ')}>{(subsPorCat[String(categoria.id)] || []).join(', ') || <span className="text-slate-400">Sin subcategorías</span>}</Td>
               <Td align="right" className="text-emerald-400 font-bold">{categoria.total_productos}</Td>
               <Td><BadgeEstado activo={activa} activoLabel="Activa" inactivoLabel="Inactiva" /></Td>
               <Td align="center"><Acciones>
@@ -288,7 +289,7 @@ const CrudCategorias = forwardRef(({ embebido = false }, ref) => {
                     variante="peligro"
                     icono="papelera"
                     disabled={!categoria.puede_eliminar}
-                    title={!categoria.puede_eliminar ? 'Solo se puede eliminar si no tiene productos ni subcategorías.' : undefined}
+                    title={!categoria.puede_eliminar ? 'Solo se puede eliminar si no tiene productos ni subcategorías.' : 'Eliminar'}
                     onClick={() => eliminar(categoria)}
                    aria-label="Eliminar"></Boton>
                 </Acciones>

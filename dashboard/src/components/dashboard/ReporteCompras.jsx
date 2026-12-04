@@ -98,8 +98,8 @@ export default function ReporteCompras() {
   };
 
   const kpis = [
-    { label: 'Compras', valor: resumen.cantidad, color: 'text-gray-900 dark:text-white' },
-    { label: 'Monto total', valor: fmtUSD(resumen.total), color: 'text-cyan-600 dark:text-cyan-400' },
+    { label: 'Compras', valor: resumen.cantidad, color: 'text-slate-900 dark:text-white' },
+    { label: 'Monto total', valor: fmtUSD(resumen.total), color: 'text-sky-600 dark:text-sky-400' },
     { label: 'Procesadas', valor: `${resumen.procesadas} (${fmtUSD(resumen.totalProcesadas)})`, color: 'text-emerald-600 dark:text-emerald-400' },
     { label: 'Borradores', valor: resumen.borradores, color: 'text-amber-600 dark:text-amber-400' },
     { label: 'Anuladas', valor: resumen.anuladas, color: 'text-rose-600 dark:text-rose-400' },
@@ -113,8 +113,9 @@ export default function ReporteCompras() {
         description="Resumen y detalle de compras por periodo, estado y proveedor."
         actions={
           <>
-            <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-            <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+            <Boton variante="info" icono="refrescar" onClick={cargar} cargando={cargando}>Actualizar</Boton>
+            <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+            <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
           </>
         }
       />
@@ -139,7 +140,7 @@ export default function ReporteCompras() {
           </Campo>
           <div className="flex gap-2">
             <Boton variante="primario" icono="reporte" onClick={cargar} cargando={cargando}>Generar</Boton>
-            <Boton variante="neutral" onClick={() => setFiltros({ desde: '', hasta: '', estado: '', proveedor_id: '' })}>Limpiar</Boton>
+            <Boton variante="advertencia" onClick={() => setFiltros({ desde: '', hasta: '', estado: '', proveedor_id: '' })}>Limpiar</Boton>
           </div>
         </CardBody>
       </Card>
@@ -147,7 +148,7 @@ export default function ReporteCompras() {
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {kpis.map((k) => (
           <Card key={k.label} className="p-4">
-            <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase block mb-1">{k.label}</span>
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase block mb-1">{k.label}</span>
             <span className={`text-lg font-black ${k.color}`}>{k.valor}</span>
           </Card>
         ))}
@@ -171,10 +172,10 @@ export default function ReporteCompras() {
           </>}
         >
           {items.map((c) => (
-            <tr key={c.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
-              <Td><span className="font-mono text-[10px] text-cyan-500">{c.numero_compra}</span></Td>
+            <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+              <Td><span className="font-mono text-[10px] text-sky-500">{c.numero_compra}</span></Td>
               <Td>{c.fecha_compra || '—'}</Td>
-              <Td><span className="font-semibold text-gray-900 dark:text-white">{c.proveedor_nombre}</span></Td>
+              <Td><span className="font-semibold text-slate-900 dark:text-white">{c.proveedor_nombre}</span></Td>
               <Td>{c.factura_numero || '—'}</Td>
               <Td className="text-right">{Number(c.total_items || 0)}</Td>
               <Td className="text-right font-mono">{fmtUSD(c.total)}</Td>

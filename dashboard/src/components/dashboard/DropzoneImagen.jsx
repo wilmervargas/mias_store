@@ -44,7 +44,7 @@ const DropzoneImagen = ({ imagenesActuales = [], onNuevosChange, onEliminarExist
     >
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
         {imagenesActuales.map((img) => (
-          <div key={`ex-${img.id}`} className="relative group rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-100 dark:bg-gray-900 overflow-hidden aspect-square">
+          <div key={`ex-${img.id}`} className="relative group rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 overflow-hidden aspect-square">
             <img src={img.url || imagenUrl(img.imagen)} alt="producto" className="w-full h-full object-contain" />
             {!soloLectura && (
               <button type="button" onClick={() => onEliminarExistente?.(img.id)} className="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] leading-none opacity-90 hover:opacity-100">×</button>
@@ -52,14 +52,14 @@ const DropzoneImagen = ({ imagenesActuales = [], onNuevosChange, onEliminarExist
           </div>
         ))}
         {!soloLectura && nuevos.map((n, idx) => (
-          <div key={`new-${idx}`} className="relative group rounded-lg border border-emerald-300 dark:border-emerald-700 bg-gray-100 dark:bg-gray-900 overflow-hidden aspect-square">
+          <div key={`new-${idx}`} className="relative group rounded-lg border border-emerald-300 dark:border-emerald-700 bg-slate-100 dark:bg-slate-900 overflow-hidden aspect-square">
             <img src={n.preview} alt="nueva" className="w-full h-full object-contain" />
             <button type="button" onClick={() => quitarNuevo(idx)} className="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] leading-none opacity-90 hover:opacity-100">×</button>
             <span className="absolute bottom-0 inset-x-0 text-[9px] text-center bg-emerald-600/80 text-white">Nueva</span>
           </div>
         ))}
         {!soloLectura && cupo > 0 && (
-          <label className="relative flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 hover:border-purple-500 dark:border-gray-700 dark:hover:border-purple-400 bg-gray-50 dark:bg-gray-950 cursor-pointer aspect-square transition-colors text-gray-500 dark:text-gray-400">
+          <label className="relative flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 hover:border-indigo-500 dark:border-slate-700 dark:hover:border-indigo-400 bg-slate-50 dark:bg-slate-950 cursor-pointer aspect-square transition-colors text-slate-500 dark:text-slate-400">
             <input
               type="file"
               multiple
@@ -69,12 +69,12 @@ const DropzoneImagen = ({ imagenesActuales = [], onNuevosChange, onEliminarExist
             />
             <span className="text-xl leading-none">+</span>
             <span className="text-[10px] mt-1">Agregar</span>
-            <span className="text-[9px] text-gray-400 dark:text-gray-600">{totalActuales + nuevos.length}/{max}</span>
+            <span className="text-[9px] text-slate-400 dark:text-slate-600">{totalActuales + nuevos.length}/{max}</span>
           </label>
         )}
       </div>
       {!soloLectura && (
-        <div className="text-[10px] text-gray-400 dark:text-gray-600">JPG · PNG · WEBP · máx 2 MB · {totalActuales + nuevos.length}/{max}{cupo <= 0 ? ' · Máximo alcanzado' : ''}</div>
+        <div className="text-[10px] text-slate-400 dark:text-slate-600">JPG · PNG · WEBP · máx 2 MB · {totalActuales + nuevos.length}/{max}{cupo <= 0 ? ' · Máximo alcanzado' : ''}</div>
       )}
     </div>
   );

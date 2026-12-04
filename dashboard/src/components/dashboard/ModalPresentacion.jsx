@@ -103,10 +103,10 @@ const ModalPresentacion = ({ producto, fila, almacen, colores = [], tallas = [],
       }
     >
       <form id="form-presentacion" onSubmit={guardar} className="space-y-4">
-        <div className="rounded-2xl border border-cyan-200 bg-cyan-50/60 p-3.5 dark:border-cyan-500/20 dark:bg-cyan-500/5">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-600 dark:text-gray-300">
+        <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-3.5 dark:border-sky-500/20 dark:bg-sky-500/5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
             <span className="inline-flex items-center gap-1.5">
-              <Icono nombre="almacen" className="w-3.5 h-3.5 text-cyan-500" />
+              <Icono nombre="almacen" className="w-3.5 h-3.5 text-sky-500" />
               <strong>{almacen?.codigo || '—'}</strong>
               {almacen?.almacen}
             </span>
@@ -154,7 +154,7 @@ const ModalPresentacion = ({ producto, fila, almacen, colores = [], tallas = [],
           <Campo label="Color">
             <div className="flex items-center gap-2">
               <span
-                className="w-4 h-4 rounded-full border border-gray-300 dark:border-gray-600 shrink-0"
+                className="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 shrink-0"
                 style={{ background: colorSeleccionado?.codigo_hex || '#d1d5db' }}
               />
               <Select value={form.idcolor} onChange={(e) => set('idcolor', e.target.value)}>
@@ -203,7 +203,7 @@ const ModalPresentacion = ({ producto, fila, almacen, colores = [], tallas = [],
           </Campo>
         </div>
 
-        <p className="text-[10px] text-gray-500 flex items-start gap-2">
+        <p className="text-[10px] text-slate-500 flex items-start gap-2">
           <Icono nombre="alerta" className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-500/70" />
           Esta edición afecta únicamente a <strong>{tallaSeleccionada?.nombre || 'la talla'}</strong> /{' '}
           <strong>{colorSeleccionado?.nombre || 'el color'}</strong> en el almacén {almacen?.codigo || ''}.

@@ -200,11 +200,11 @@ const ModuloDivisas = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-black text-gray-900 dark:text-white">Divisas y tasas de cambio</h2>
-          <p className="text-[11px] text-gray-500 mt-0.5">Actualiza diariamente el dólar, euro, USDT y un monto personalizado.</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Divisas y tasas de cambio</h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Actualiza diariamente el dólar, euro, USDT y un monto personalizado.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Boton variante="neutral" icono="refrescar" cargando={sincronizando} onClick={async () => {
+          <Boton variante="info" icono="refrescar" cargando={sincronizando} onClick={async () => {
             setSincronizando(true);
             const res = await api.post('tasas-cambio/sincronizar', {});
             setSincronizando(false);
@@ -213,21 +213,21 @@ const ModuloDivisas = () => {
             if (monedas) setResumen(monedas);
             toast.exito(res.datos?.mensaje || 'Tasas sincronizadas');
             cargarTasas();
-          }}>Sincronizar hoy</Boton>
+          }}>Sincronizar</Boton>
           <Boton variante="primario" icono="mas" onClick={() => abrirCrear('USD')}>Registrar tasa</Boton>
         </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {resumenPorMoneda.map((r) => (
-          <div key={r.id} className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/40 p-4">
+          <div key={r.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] font-black uppercase tracking-wider text-gray-500">{r.label}</p>
-                <p className="mt-1 text-2xl font-black text-gray-900 dark:text-white">
+                <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">{r.label}</p>
+                <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">
                   <span className="text-base mr-1">Bs</span>{fmtMonto(r.tasa)}
                 </p>
-                <p className="text-[11px] text-gray-500 mt-0.5">por 1 {r.id === 'AJU' ? 'unidad' : r.id}</p>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">por 1 {r.id === 'AJU' ? 'unidad' : r.id}</p>
               </div>
               {r.tasa ? (
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${r.es_del_dia ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'}`}>
@@ -235,9 +235,9 @@ const ModuloDivisas = () => {
                 </span>
               ) : null}
             </div>
-            <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-gray-500">
+            <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-slate-500">
               <span>{r.tasa ? `${FUENTE_LABEL[r.fuente] || r.fuente} · ${fmtFecha(r.vigente_desde)}` : 'Sin tasa registrada'}</span>
-              <Boton tamano="sm" variante="neutral" onClick={() => abrirCrear(r.id)}>{r.tasa ? 'Actualizar' : 'Registrar'}</Boton>
+              <Boton tamano="sm" variante="info" icono="refrescar" onClick={() => abrirCrear(r.id)}>{r.tasa ? 'Actualizar' : 'Registrar'}</Boton>
             </div>
           </div>
         ))}
@@ -245,12 +245,12 @@ const ModuloDivisas = () => {
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-black text-gray-900 dark:text-white">Historial de tasas</h2>
-          <p className="text-[11px] text-gray-500 mt-0.5">Registro de tasas de cambio aplicadas</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Historial de tasas</h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Registro de tasas de cambio aplicadas</p>
         </div>
         <div className="flex items-center gap-2">
-          <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-          <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+          <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+          <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
         </div>
       </div>
 
@@ -278,12 +278,12 @@ const ModuloDivisas = () => {
         cabecera={<><Th>Vigencia</Th><Th>Moneda</Th><Th align="right">Tasa (Bs)</Th><Th>Fuente</Th><Th>Registrada</Th><Th align="center">Acciones</Th></>}
       >
         {tasas.map((t) => (
-          <tr key={t.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
-            <Td className="text-gray-500">{fmtFecha(t.vigente_desde)}</Td>
-            <Td className="font-bold text-gray-900 dark:text-white">{MONEDAS.find((m) => m.id === t.moneda_base)?.label || t.moneda_base}</Td>
-            <Td align="right" className="font-mono font-bold text-gray-900 dark:text-white">Bs {fmtMonto(t.tasa)}</Td>
-            <Td><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">{FUENTE_LABEL[t.fuente] || t.fuente}</span></Td>
-            <Td className="text-gray-500 text-[11px]">{fmtFecha(t.created_at)}</Td>
+          <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+            <Td className="text-slate-500">{fmtFecha(t.vigente_desde)}</Td>
+            <Td className="font-bold text-slate-900 dark:text-white">{MONEDAS.find((m) => m.id === t.moneda_base)?.label || t.moneda_base}</Td>
+            <Td align="right" className="font-mono font-bold text-slate-900 dark:text-white">Bs {fmtMonto(t.tasa)}</Td>
+            <Td><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{FUENTE_LABEL[t.fuente] || t.fuente}</span></Td>
+            <Td className="text-slate-500 text-[11px]">{fmtFecha(t.created_at)}</Td>
             <Td align="center"><Acciones>
                 <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(t)} title="Editar" aria-label="Editar"></Boton>
                 <Boton tamano="sm" variante="peligro" icono="papelera" onClick={() => eliminar(t)} title="Eliminar" aria-label="Eliminar"></Boton>
@@ -338,7 +338,7 @@ const ModuloDivisas = () => {
                 <Input required type="datetime-local" value={form.vigente_desde} onChange={(e) => setForm({ ...form, vigente_desde: e.target.value })} />
               </Campo>
             </div>
-            <div className="rounded-xl border border-cyan-200 bg-cyan-50 px-3 py-2 text-[11px] text-cyan-800 dark:border-cyan-500/20 dark:bg-cyan-500/10 dark:text-cyan-200">
+            <div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] text-sky-800 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-sky-200">
               Se guardará <strong>1 {form.moneda_base} = Bs {fmtMonto(parsearNumeroEs(form.tasa))}</strong> ({FUENTE_LABEL[form.fuente] || form.fuente}).
             </div>
           </form>

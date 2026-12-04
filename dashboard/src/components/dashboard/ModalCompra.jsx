@@ -226,12 +226,12 @@ export default function ModalCompra({ compraEditar, modo = 'crear', onClose, onG
       footer={soloLecturaBase ? <Boton variante="neutral" onClick={onClose}>Cerrar</Boton> : (
         <>
           <Boton variante="neutral" onClick={onClose} disabled={guardando || procesando}>Cancelar</Boton>
-          <Boton variante="neutral" icono="guardar" onClick={guardarBorrador} cargando={guardando} disabled={procesando}>Guardar borrador</Boton>
+          <Boton variante="exito" icono="guardar" onClick={guardarBorrador} cargando={guardando} disabled={procesando}>Guardar borrador</Boton>
           <Boton variante="primario" icono="check" onClick={procesarCompra} cargando={procesando} disabled={guardando}>Procesar</Boton>
         </>
       )}
     >
-      {cargando ? <div className="py-8 text-center text-sm text-gray-500">Cargando...</div> : (
+      {cargando ? <div className="py-8 text-center text-sm text-slate-500">Cargando...</div> : (
         <div className="space-y-3 relative overflow-hidden">
           {esAnulada && (
             <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
@@ -256,27 +256,27 @@ export default function ModalCompra({ compraEditar, modo = 'crear', onClose, onG
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between"><h3 className="text-xs font-black text-gray-700 dark:text-gray-200 uppercase tracking-wide">Productos</h3>{!soloLecturaBase && <Boton variante="neutral" tamano="sm" icono="mas" onClick={agregarGrupo}>Agregar producto</Boton>}</div>
+            <div className="flex items-center justify-between"><h3 className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">Productos</h3>{!soloLecturaBase && <Boton variante="neutral" tamano="sm" icono="mas" onClick={agregarGrupo}>Agregar producto</Boton>}</div>
             {grupos.map((g) => (
-              <div key={g._key} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3 space-y-2">
+              <div key={g._key} className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-2">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
                   <div className="md:col-span-4">
                     <Campo label="Producto (tabla productos)">
-                      <select className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-2 py-2 text-xs" value={g.producto_id} onChange={(e) => cargarProductoGrupo(g._key, e.target.value)} disabled={soloLecturaBase}>
+                      <select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-2 text-xs" value={g.producto_id} onChange={(e) => cargarProductoGrupo(g._key, e.target.value)} disabled={soloLecturaBase}>
                         <option value="">Seleccionar producto...</option>
                         {productos.map((p) => <option key={p.id} value={p.id}>{(p.codigo ? `${p.codigo} - ` : '')}{p.nombre}</option>)}
                       </select>
                     </Campo>
                   </div>
-                  <div className="md:col-span-6 text-[11px] text-gray-500">
-                    {g.productoInfo ? <span className="inline-flex flex-wrap gap-x-3 gap-y-1"><b className="text-gray-700 dark:text-gray-200">{g.productoInfo.nombre}</b><span>Cód: <span className="font-mono">{g.productoInfo.codigo_producto || g.productoInfo.sku_base || '—'}</span></span><span>Cat: {g.productoInfo.categoria || g.productoInfo.categoria_nombre || '—'}</span><span>Marca: {g.productoInfo.marca || g.productoInfo.marca_nombre || '—'}</span></span> : 'Selecciona un producto para ver sus detalles.'}
+                  <div className="md:col-span-6 text-[11px] text-slate-500">
+                    {g.productoInfo ? <span className="inline-flex flex-wrap gap-x-3 gap-y-1"><b className="text-slate-700 dark:text-slate-200">{g.productoInfo.nombre}</b><span>Cód: <span className="font-mono">{g.productoInfo.codigo_producto || g.productoInfo.sku_base || '—'}</span></span><span>Cat: {g.productoInfo.categoria || g.productoInfo.categoria_nombre || '—'}</span><span>Marca: {g.productoInfo.marca || g.productoInfo.marca_nombre || '—'}</span></span> : 'Selecciona un producto para ver sus detalles.'}
                   </div>
                   <div className="md:col-span-2 flex justify-end">{!soloLecturaBase && <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => quitarGrupo(g._key)} disabled={grupos.length === 1}>Quitar</Boton>}</div>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs min-w-[980px]">
-                    <thead className="text-gray-500 bg-gray-50 dark:bg-gray-900/40">
+                    <thead className="text-slate-500 bg-slate-50 dark:bg-slate-900/40">
                       <tr>
                         <th className="text-left px-2 py-2 font-bold">SKU</th>
                         <th className="text-right px-2 py-2 font-bold">Stock</th>
@@ -290,22 +290,22 @@ export default function ModalCompra({ compraEditar, modo = 'crear', onClose, onG
                       </tr>
                     </thead>
                     <tbody>
-                      {g.cargandoVars ? <tr><td colSpan={9} className="px-2 py-6 text-center text-gray-500">Cargando detalles...</td></tr>
-                      : !g.producto_id ? <tr><td colSpan={9} className="px-2 py-6 text-center text-gray-400">Selecciona un producto.</td></tr>
+                      {g.cargandoVars ? <tr><td colSpan={9} className="px-2 py-6 text-center text-slate-500">Cargando detalles...</td></tr>
+                      : !g.producto_id ? <tr><td colSpan={9} className="px-2 py-6 text-center text-slate-400">Selecciona un producto.</td></tr>
                       : g.variantes.length === 0 ? <tr><td colSpan={9} className="px-2 py-6 text-center text-amber-600">Sin detalles registrados.</td></tr>
                       : g.variantes.map((v) => {
                         const importe = Math.max(0, Number(v.cantidad || 0) * Number(v.costo_unitario || 0) - Number(v.descuento || 0));
                         return (
-                          <tr key={v._key} className="border-t border-gray-100 dark:border-gray-800">
-                            <td className="px-2 py-1.5 font-mono text-[10px] text-gray-500">{v.sku || '—'}</td>
-                            <td className="px-2 py-1.5 text-right text-gray-500">{Number(v.stock || 0).toLocaleString('es-VE')}</td>
-                            <td className="px-2 py-1.5 text-gray-600 dark:text-gray-300 whitespace-nowrap">{v.almacen_nombre || '—'}</td>
-                            <td className="px-2 py-1.5 text-gray-600 dark:text-gray-300 whitespace-nowrap">{v.ubicacion_nombre || '—'}</td>
-                            <td className="px-2 py-1.5 whitespace-nowrap"><span className="inline-flex items-center gap-2"><span className="inline-block w-2.5 h-2.5 rounded-full border border-gray-300 dark:border-gray-600" style={{ background: v.color_hex || '#d1d5db' }} />{v.color || 'Sin color'}<span className="text-gray-400">/</span>{v.talla || 'Sin talla'}</span></td>
-                            <td className="px-2 py-1.5"><input type="number" min="0" step="1" className="w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-1.5 py-1 text-xs text-right" value={v.cantidad} onChange={(e) => setVariante(g._key, v._key, 'cantidad', e.target.value)} disabled={soloLecturaBase} /></td>
-                            <td className="px-2 py-1.5"><input type="number" min="0" step="0.01" className="w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-1.5 py-1 text-xs text-right" value={v.costo_unitario} onChange={(e) => setVariante(g._key, v._key, 'costo_unitario', e.target.value)} disabled={soloLecturaBase} /></td>
-                            <td className="px-2 py-1.5"><input type="number" min="0" step="0.01" className="w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-1.5 py-1 text-xs text-right" value={v.precio} onChange={(e) => setVariante(g._key, v._key, 'precio', e.target.value)} disabled={soloLecturaBase} /></td>
-                            <td className="px-2 py-1.5 text-right font-mono text-gray-700 dark:text-gray-200">{fmtUSD(importe)}</td>
+                          <tr key={v._key} className="border-t border-slate-100 dark:border-slate-800">
+                            <td className="px-2 py-1.5 font-mono text-[10px] text-slate-500">{v.sku || '—'}</td>
+                            <td className="px-2 py-1.5 text-right text-slate-500">{Number(v.stock || 0).toLocaleString('es-VE')}</td>
+                            <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">{v.almacen_nombre || '—'}</td>
+                            <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">{v.ubicacion_nombre || '—'}</td>
+                            <td className="px-2 py-1.5 whitespace-nowrap"><span className="inline-flex items-center gap-2"><span className="inline-block w-2.5 h-2.5 rounded-full border border-slate-300 dark:border-slate-600" style={{ background: v.color_hex || '#d1d5db' }} />{v.color || 'Sin color'}<span className="text-slate-400">/</span>{v.talla || 'Sin talla'}</span></td>
+                            <td className="px-2 py-1.5"><input type="number" min="0" step="1" className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 py-1 text-xs text-right" value={v.cantidad} onChange={(e) => setVariante(g._key, v._key, 'cantidad', e.target.value)} disabled={soloLecturaBase} /></td>
+                            <td className="px-2 py-1.5"><input type="number" min="0" step="0.01" className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 py-1 text-xs text-right" value={v.costo_unitario} onChange={(e) => setVariante(g._key, v._key, 'costo_unitario', e.target.value)} disabled={soloLecturaBase} /></td>
+                            <td className="px-2 py-1.5"><input type="number" min="0" step="0.01" className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 py-1 text-xs text-right" value={v.precio} onChange={(e) => setVariante(g._key, v._key, 'precio', e.target.value)} disabled={soloLecturaBase} /></td>
+                            <td className="px-2 py-1.5 text-right font-mono text-slate-700 dark:text-slate-200">{fmtUSD(importe)}</td>
                           </tr>
                         );
                       })}
@@ -318,10 +318,10 @@ export default function ModalCompra({ compraEditar, modo = 'crear', onClose, onG
 
           <div className="flex justify-end">
             <div className="w-full sm:w-72 space-y-1.5 text-sm">
-              <div className="flex justify-between text-gray-600 dark:text-gray-300"><span>Subtotal</span><span className="font-mono">{fmtUSD(subtotal)}</span></div>
-              <div className="flex justify-between items-center gap-3 text-gray-600 dark:text-gray-300"><span>Descuento</span><input type="number" min="0" step="0.01" className="w-28 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-2 py-1 text-xs text-right" value={form.descuento} onChange={(e) => set('descuento', e.target.value)} disabled={soloLecturaBase} /></div>
-              <div className="flex justify-between items-center gap-3 text-gray-600 dark:text-gray-300"><span>IVA %</span><div className="flex items-center gap-2"><input type="number" min="0" max="100" step="0.01" className="w-16 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-2 py-1 text-xs text-right" value={form.iva_tasa} onChange={(e) => set('iva_tasa', e.target.value)} disabled={soloLecturaBase} /><span className="w-20 text-right font-mono text-xs">{fmtUSD(ivaMonto)}</span></div></div>
-              <div className="flex justify-between font-bold text-gray-900 dark:text-white border-t border-gray-200 dark:border-gray-700 pt-1.5"><span>Total</span><span className="font-mono">{fmtUSD(total)}</span></div>
+              <div className="flex justify-between text-slate-600 dark:text-slate-300"><span>Subtotal</span><span className="font-mono">{fmtUSD(subtotal)}</span></div>
+              <div className="flex justify-between items-center gap-3 text-slate-600 dark:text-slate-300"><span>Descuento</span><input type="number" min="0" step="0.01" className="w-28 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 text-xs text-right" value={form.descuento} onChange={(e) => set('descuento', e.target.value)} disabled={soloLecturaBase} /></div>
+              <div className="flex justify-between items-center gap-3 text-slate-600 dark:text-slate-300"><span>IVA %</span><div className="flex items-center gap-2"><input type="number" min="0" max="100" step="0.01" className="w-16 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 text-xs text-right" value={form.iva_tasa} onChange={(e) => set('iva_tasa', e.target.value)} disabled={soloLecturaBase} /><span className="w-20 text-right font-mono text-xs">{fmtUSD(ivaMonto)}</span></div></div>
+              <div className="flex justify-between font-bold text-slate-900 dark:text-white border-t border-slate-200 dark:border-slate-700 pt-1.5"><span>Total</span><span className="font-mono">{fmtUSD(total)}</span></div>
             </div>
           </div>
         </div>

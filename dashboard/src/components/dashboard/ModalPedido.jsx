@@ -5,13 +5,14 @@ import { useConfirm } from '../ui/ConfirmProvider';
 import Boton from '../ui/Boton';
 import Modal from '../ui/Modal';
 import { Campo, Input, Select } from '../ui/Campo';
+import Icono from '../ui/Icono';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 const fmtUSD = (v) => `USD ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0))}`;
 const fmtBs = (v) => `Bs ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0))}`;
 const fmtTasa = (v) => new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(Number(v || 0));
 const uid = () => Math.random().toString(36).slice(2, 10);
-const grupoVacio = () => ({ _key: uid(), producto_id: '', productoInfo: null, variantes: [], cargandoVars: false });
+const grupoVacio = () => ({ _key: uid(), tipo: 'producto', producto_id: '', productoInfo: null, combo_id: '', comboInfo: null, variantes: [], cargandoVars: false });
 const MODO_TASA = { usd_bcv: { label: 'Dólar BCV', base: 'USD' }, eur_bcv: { label: 'Euro BCV', base: 'EUR' }, usdt: { label: 'USDT', base: 'USDT' }, ajuste: { label: 'Ajustada', base: 'AJU' } };
 
 export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onGuardado }) {
@@ -24,8 +25,9 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
   const esAnulada = pedidoEditar?.estado === 'anulada';
   const esProcesada = pedidoEditar?.estado === 'procesada';
 
-  const [clientes, setClientees] = useState([]);
+  const [clientes, setClientes] = useState([]);
   const [productos, setProductos] = useState([]);
+  const [combos, setCombos] = useState([]);
   const [grupos, setGrupos] = useState([grupoVacio()]);
   const [cuotasCredito, setCuotasCredito] = useState([]);
   const [tasas, setTasas] = useState({ USD: 1, EUR: 1, USDT: 1, AJU: 1 });
@@ -36,22 +38,26 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
   const [form, setForm] = useState({
     numero_pedido: '', cliente_id: '', factura_numero: '', fecha_factura: hoy(), fecha_pedido: hoy(),
     observaciones: '', descuento: 0, iva_tasa: 0, igtf_tasa: 0,
-    tipo_pago: 'contado', forma_pago: 'Efectivo', pago_detalle: {}, num_cuotas: 2, periodo_dias: 15,
+    tipo_pago: 'contado', num_cuotas: 2, periodo_dias: 15,
     moneda: 'USD', modo_tasa: 'usd_bcv', tasa_cambio: 1,
+    es_delivery: 0,
+    tipo_entrega: 'Local',
   });
 
   useEffect(() => {
     let activo = true;
     (async () => {
       setCargando(true);
-      const [rp, rprod, remp, rtasa] = await Promise.all([
+      const [rp, rprod, rcombos, remp, rtasa] = await Promise.all([
         api.get('clientes', 'idestatus=1'),
         api.get('productos', 'todos=1'),
+        api.get('combos', 'idestatus=1'),
         api.get('empresa'),
         api.get('tasas-cambio/resumen'),
       ]);
       if (!activo) return;
-      if (rp.success) setClientees(rp.datos || []);
+      if (rp.success) setClientes(rp.datos || []);
+      if (rcombos.success) setCombos(Array.isArray(rcombos.datos) ? rcombos.datos : (rcombos.datos?.items || []));
       if (rprod.success) {
         const seen = new Set(); const bases = [];
         for (const p of (rprod.datos || [])) {
@@ -121,12 +127,31 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
     setGrupos((prev) => prev.map((g) => g._key === groupKey ? { ...g, productoInfo: p, variantes: filas, cargandoVars: false } : g));
   };
 
+  const cargarComboGrupo = async (groupKey, comboId) => {
+    if (!comboId) {
+      setGrupos((prev) => prev.map((g) => g._key === groupKey ? { ...g, combo_id: '', comboInfo: null, variantes: [], cargandoVars: false } : g));
+      return;
+    }
+    setGrupos((prev) => prev.map((g) => g._key === groupKey ? { ...g, combo_id: String(comboId), comboInfo: null, variantes: [], cargandoVars: true } : g));
+    const res = await api.get(`combos/${comboId}`);
+    const combo = res.success ? (res.datos || null) : null;
+    setGrupos((prev) => prev.map((g) => g._key === groupKey ? {
+      ...g,
+      comboInfo: combo,
+      cargandoVars: false,
+      variantes: combo ? [{ _key: uid(), cantidad: 1, precio: Number(combo.precio || 0), descuento: 0 }] : [],
+    } : g));
+  };
+
+  const cambiarTipoGrupo = (groupKey, tipo) => setGrupos((prev) => prev.map((g) => {
+    if (g._key !== groupKey || g.tipo === tipo) return g;
+    return { ...g, tipo, producto_id: '', productoInfo: null, combo_id: '', comboInfo: null, variantes: [], cargandoVars: false };
+  }));
+
   useEffect(() => {
     if (!pedidoEditar) return;
     let activo = true;
     (async () => {
-      let pagoDetalle = {};
-      try { pagoDetalle = pedidoEditar.pago_detalle ? (typeof pedidoEditar.pago_detalle === 'string' ? JSON.parse(pedidoEditar.pago_detalle) : pedidoEditar.pago_detalle) : {}; } catch { pagoDetalle = {}; }
       setForm({
         numero_pedido: pedidoEditar.numero_pedido || '', cliente_id: pedidoEditar.cliente_id || '',
         factura_numero: pedidoEditar.factura_numero || '',
@@ -135,34 +160,56 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
         observaciones: pedidoEditar.observaciones || '', descuento: Number(pedidoEditar.descuento || 0),
         iva_tasa: 0, igtf_tasa: Number(pedidoEditar.igtf_tasa ?? 0),
         tipo_pago: pedidoEditar.tipo_pago || 'contado',
-        forma_pago: pedidoEditar.forma_pago || 'Efectivo',
-        pago_detalle: pagoDetalle || {},
         num_cuotas: Number(pedidoEditar.num_cuotas || 2),
         periodo_dias: Number(pedidoEditar.periodo_dias || 15),
         moneda: pedidoEditar.moneda || 'USD',
         modo_tasa: pedidoEditar.modo_tasa || 'usd_bcv',
         tasa_cambio: Number(pedidoEditar.tasa_cambio || 1),
+        es_delivery: Number(pedidoEditar.es_delivery || 0) ? 1 : 0,
+        tipo_entrega: pedidoEditar.tipo_entrega || (Number(pedidoEditar.es_delivery || 0) ? 'Delivery Pago' : 'Local'),
       });
       if (Array.isArray(pedidoEditar.cuotas)) {
         setCuotasCredito(pedidoEditar.cuotas.map((c, i) => ({ ...c, numero_cuota: c.numero_cuota || i + 1, fecha_vencimiento: String(c.fecha_vencimiento || '').slice(0,10) })));
       }
       const detalle = pedidoEditar.detalle || [];
-      const porCabecera = new Map();
+      const porClave = new Map();
       for (const d of detalle) {
-        const cab = String(d.producto_cabecera_id || d.producto_id || '');
-        if (!porCabecera.has(cab)) porCabecera.set(cab, []);
-        porCabecera.get(cab).push(d);
+        const esCombo = (d.tipo_linea || 'producto') === 'combo';
+        const clave = esCombo
+          ? `combo:${d.combo_id || 0}`
+          : `prod:${d.producto_cabecera_id || d.producto_id || ''}`;
+        if (!porClave.has(clave)) porClave.set(clave, { esCombo, items: [] });
+        porClave.get(clave).items.push(d);
       }
       const nuevos = [];
-      for (const [cab, dets] of porCabecera.entries()) {
+      for (const [clave, entrada] of porClave.entries()) {
         const g = grupoVacio();
+
+        if (entrada.esCombo) {
+          const comboId = String(clave.split(':')[1] || '');
+          g.tipo = 'combo';
+          g.combo_id = comboId;
+          const res = await api.get(`combos/${comboId}`);
+          g.comboInfo = res.success ? (res.datos || null) : null;
+          const d = entrada.items[0];
+          g.variantes = [{
+            _key: uid(),
+            cantidad: Number(d.cantidad || 0),
+            precio: d.precio != null ? Number(d.precio) : Number(g.comboInfo?.precio || 0),
+            descuento: Number(d.descuento || 0),
+          }];
+          nuevos.push(g);
+          continue;
+        }
+
+        const cab = clave.slice(5);
         g.producto_id = String(cab);
         const res = await api.get(`productos/${cab}`);
         if (res.success) {
           g.productoInfo = res.datos || null;
-          g.variantes = (res.datos?.filas || []).map((f) => mapFila(f, dets.find((d) => Number(d.producto_id) === Number(f.id))));
+          g.variantes = (res.datos?.filas || []).map((f) => mapFila(f, entrada.items.find((d) => Number(d.producto_id) === Number(f.id))));
         } else {
-          g.variantes = dets.map((d) => ({
+          g.variantes = entrada.items.map((d) => ({
             _key: uid(), detalle_id: d.producto_id, color: d.color || '', color_hex: d.color_hex || '', talla: d.talla || '',
             sku: d.sku_base || d.codigo_detalle || '', stock: Number(d.producto_stock || 0),
             almacen_id: String(d.almacen_id || ''), ubicacion_id: String(d.ubicacion_id || ''),
@@ -186,7 +233,14 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
   const lineasPedido = useMemo(() => {
     const out = [];
     for (const g of grupos) for (const v of g.variantes) {
-      if (Number(v.cantidad || 0) > 0) out.push({ ...v, importe: Math.max(0, Number(v.cantidad || 0) * Number(v.costo_unitario || 0) - Number(v.descuento || 0)) });
+      if (Number(v.cantidad || 0) > 0) {
+        out.push({
+          ...v,
+          tipo_linea: g.tipo === 'combo' ? 'combo' : 'producto',
+          combo_id: g.tipo === 'combo' ? Number(g.combo_id || 0) : null,
+          importe: Math.max(0, Number(v.cantidad || 0) * Number(v.precio || 0) - Number(v.descuento || 0)),
+        });
+      }
     }
     return out;
   }, [grupos]);
@@ -241,18 +295,32 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
     factura_numero: form.factura_numero, fecha_factura: form.fecha_factura || null, fecha_pedido: form.fecha_pedido, observaciones: form.observaciones,
     descuento: descuentoGeneral, iva_tasa: ivaTasa, igtf_tasa: igtfTasa,
     tipo_pago: form.tipo_pago,
-    forma_pago: form.tipo_pago === 'contado' ? form.forma_pago : null,
-    pago_detalle: form.tipo_pago === 'contado' ? form.pago_detalle : null,
     num_cuotas: form.tipo_pago === 'credito' ? Number(form.num_cuotas || 2) : null,
     periodo_dias: form.tipo_pago === 'credito' ? Number(form.periodo_dias || 15) : null,
     cuotas: form.tipo_pago === 'credito' ? cuotasCredito : [],
     moneda: form.moneda || 'USD',
     modo_tasa: form.modo_tasa || 'usd_bcv',
     tasa_cambio: Number(form.tasa_cambio || 1),
-    detalle: lineasPedido.map((l) => ({
-      producto_id: Number(l.detalle_id), almacen_id: Number(l.almacen_id), ubicacion_id: l.ubicacion_id ? Number(l.ubicacion_id) : null,
-      cantidad: Number(l.cantidad), costo_unitario: Number(l.costo_unitario), descuento: Number(l.descuento || 0), precio: Number(l.precio || 0),
-    })),
+    es_delivery: form.tipo_entrega && form.tipo_entrega !== 'Local' ? 1 : 0,
+    tipo_entrega: form.tipo_entrega || 'Local',
+    detalle: lineasPedido.map((l) => l.tipo_linea === 'combo'
+      ? {
+          tipo_linea: 'combo',
+          combo_id: Number(l.combo_id),
+          cantidad: Number(l.cantidad),
+          descuento: Number(l.descuento || 0),
+          precio: Number(l.precio || 0),
+        }
+      : {
+          tipo_linea: 'producto',
+          producto_id: Number(l.detalle_id),
+          almacen_id: Number(l.almacen_id),
+          ubicacion_id: l.ubicacion_id ? Number(l.ubicacion_id) : null,
+          cantidad: Number(l.cantidad),
+          costo_unitario: Number(l.costo_unitario),
+          descuento: Number(l.descuento || 0),
+          precio: Number(l.precio || 0),
+        }),
   });
 
   const validar = () => {
@@ -260,7 +328,20 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
     if (!form.fecha_pedido) return 'La fecha de pedido es obligatoria';
     const det = payload().detalle;
     if (det.length === 0) return 'Coloca cantidad a pedidor en al menos un detalle';
-    for (const l of det) if (!l.almacen_id) return 'Un detalle con cantidad no tiene almacén/ubicación asignada';
+    for (const l of det) {
+      if (l.tipo_linea === 'combo') {
+        if (!l.combo_id) return 'Selecciona un combo en una de las líneas';
+      } else if (!l.almacen_id) {
+        return 'Un detalle con cantidad no tiene almacén/ubicación asignada';
+      }
+    }
+    for (const g of grupos) {
+      if (g.tipo !== 'combo' || !g.combo_id) continue;
+      const cant = g.variantes.reduce((a, v) => a + Number(v.cantidad || 0), 0);
+      if (cant > 0 && g.comboInfo && cant > Number(g.comboInfo.disponibilidad || 0)) {
+        return `Stock insuficiente para el combo "${g.comboInfo.nombre}". Disponible: ${Number(g.comboInfo.disponibilidad || 0)}`;
+      }
+    }
     return null;
   };
 
@@ -289,7 +370,15 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
       if (!saveRes.success) { toast.dialogo({ titulo: 'No se pudo guardar', mensaje: saveRes.error || 'No se pudo guardar antes de procesar', tono: 'error' }); return; }
       id = saveRes.datos?.id || pedidoId || id;
       const res = await api.post(`pedidos/${id}/procesar`, {});
-      if (res.success) { toast.exito(res.datos?.mensaje || 'Pedido procesado'); onGuardado?.(); onClose?.(); }
+      if (res.success) {
+        toast.exito(res.datos?.mensaje || 'Pedido procesado');
+        const pedidoInfo = { id, numero_pedido: pedidoEditar?.numero_pedido || saveRes?.datos?.numero_pedido || '', cliente_nombre: clientes.find(c => String(c.id) === String(form.cliente_id))?.nombre || '', total, tipo_pago: form.tipo_pago };
+        onGuardado?.({ procesado: true, pedido: pedidoInfo });
+        onClose?.();
+        if ((form.tipo_pago || 'contado') !== 'credito') {
+          // El listado abrira el registro de pago automaticamente
+        }
+      }
       else toast.dialogo({ titulo: 'No se pudo procesar', mensaje: res.error || 'Error al procesar el pedido', tono: 'error' });
     } catch (e) {
       toast.dialogo({ titulo: 'Error', mensaje: e?.message || 'Error inesperado', tono: 'error' });
@@ -304,12 +393,12 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
       footer={soloLecturaBase ? <Boton variante="neutral" onClick={onClose}>Cerrar</Boton> : (
         <>
           <Boton variante="neutral" onClick={onClose} disabled={guardando || procesando}>Cancelar</Boton>
-          <Boton variante="neutral" icono="guardar" onClick={guardarBorrador} cargando={guardando} disabled={procesando}>Guardar borrador</Boton>
+          <Boton variante="exito" icono="guardar" onClick={guardarBorrador} cargando={guardando} disabled={procesando}>Guardar borrador</Boton>
           <Boton variante="primario" icono="check" onClick={procesarPedido} cargando={procesando} disabled={guardando}>Procesar</Boton>
         </>
       )}
     >
-      {cargando ? <div className="py-8 text-center text-sm text-gray-500">Cargando...</div> : (
+      {cargando ? <div className="py-8 text-center text-sm text-slate-500">Cargando...</div> : (
         <div className="space-y-3 relative overflow-hidden">
           {esAnulada && (
             <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
@@ -326,29 +415,40 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
             </div>
           )}
           {esVer && (
-            <div className="grid gap-3 rounded-xl bg-gray-50 dark:bg-gray-900/40 p-4 text-sm sm:grid-cols-2 xl:grid-cols-4 border border-gray-200 dark:border-gray-800">
-              <div><p className="text-[10px] uppercase tracking-wide text-gray-500">Nº Orden/Pedido</p><p className="mt-1 font-semibold text-gray-900 dark:text-white">{form.numero_pedido || '—'}</p></div>
-              <div><p className="text-[10px] uppercase tracking-wide text-gray-500">Fecha Ord</p><p className="mt-1 font-semibold text-gray-900 dark:text-white">{String(form.fecha_pedido||'').slice(0,10).split('-').reverse().join('/') || '—'}</p></div>
-              <div><p className="text-[10px] uppercase tracking-wide text-gray-500">Factura / Fecha</p><p className="mt-1 font-semibold text-gray-900 dark:text-white">{form.factura_numero || '—'}{form.fecha_factura ? ` · ${String(form.fecha_factura).slice(0,10).split('-').reverse().join('/')}` : ''}</p></div>
-              <div><p className="text-[10px] uppercase tracking-wide text-gray-500">Tipo de pago</p><p className="mt-1 font-semibold text-gray-900 dark:text-white">{form.tipo_pago === 'credito' ? `Crédito (${form.num_cuotas} cuotas / ${form.periodo_dias} días)` : 'Contado'}</p></div>
+            <div className="grid gap-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 p-4 text-sm sm:grid-cols-2 xl:grid-cols-4 border border-slate-200 dark:border-slate-800">
+              <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Nº Orden/Pedido</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{form.numero_pedido || '—'}</p></div>
+              <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Fecha Ord</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{String(form.fecha_pedido||'').slice(0,10).split('-').reverse().join('/') || '—'}</p></div>
+              <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Factura / Fecha</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{form.factura_numero || '—'}{form.fecha_factura ? ` · ${String(form.fecha_factura).slice(0,10).split('-').reverse().join('/')}` : ''}</p></div>
+              <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Tipo de pago</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{form.tipo_pago === 'credito' ? `Crédito (${form.num_cuotas} cuotas / ${form.periodo_dias} días)` : 'Contado'}</p></div>
+                          <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Tipo de entrega</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{form.tipo_entrega || 'Local'}</p></div>
             </div>
           )}
 
-          <div className="rounded-xl border border-gray-200 dark:border-gray-800 p-4 space-y-4">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-4">
             <div>
-              <h3 className="text-xs font-black text-gray-700 dark:text-gray-200 uppercase tracking-wide">Datos del pedido</h3>
-              <p className="text-[11px] text-gray-500">Encabezado, cliente, factura y condiciones de pago.</p>
+              <h3 className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">Datos del pedido</h3>
+              <p className="text-[11px] text-slate-500">Encabezado, cliente, factura y condiciones de pago.</p>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2">
-              <Campo label="Nº Orden/Pedido" className="max-w-[170px]"><Input value={form.numero_pedido} onChange={(e) => set('numero_pedido', e.target.value)} disabled={soloLecturaBase} placeholder="Auto" /></Campo>
-              <Campo label="Fecha Ord" required><Input type="date" value={form.fecha_pedido} onChange={(e) => set('fecha_pedido', e.target.value)} disabled={soloLecturaBase} /></Campo>
-              <Campo label="Cliente" required><Select value={form.cliente_id} onChange={(e) => set('cliente_id', e.target.value)} disabled={soloLecturaBase}><option value="">Seleccionar</option>{clientes.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</Select></Campo>
-              <Campo label="Nº Factura" className="max-w-[170px]"><Input value={form.factura_numero} onChange={(e) => set('factura_numero', e.target.value)} disabled={soloLecturaBase} /></Campo>
-              <Campo label="Fecha Factura"><Input type="date" value={form.fecha_factura || ''} onChange={(e) => set('fecha_factura', e.target.value)} disabled={soloLecturaBase} /></Campo>
+            <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-[1fr_1fr_1.45fr_1fr_1fr_1fr_1fr] gap-2 items-end">
+              <Campo label="Nº Orden/Pedido"><Input value={form.numero_pedido} onChange={(e) => set('numero_pedido', e.target.value)} disabled={soloLecturaBase} placeholder="Auto" className="!py-2 !h-[34px] !w-full" /></Campo>
+              <Campo label="Fecha Ord" required><Input type="date" value={form.fecha_pedido} onChange={(e) => set('fecha_pedido', e.target.value)} disabled={soloLecturaBase} className="!py-2 !h-[34px] !min-w-0 !max-w-none !w-full" /></Campo>
+              <Campo label="Cliente" required><Select className="!py-2 !h-[34px] !w-full" value={form.cliente_id} onChange={(e) => set('cliente_id', e.target.value)} disabled={soloLecturaBase}><option value="">Seleccionar</option>{clientes.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</Select></Campo>
+              <Campo label="Nº Factura"><Input value={form.factura_numero} onChange={(e) => set('factura_numero', e.target.value)} disabled={soloLecturaBase} className="!py-2 !h-[34px] !w-full" /></Campo>
+              <Campo label="Fecha Factura"><Input type="date" value={form.fecha_factura || ''} onChange={(e) => set('fecha_factura', e.target.value)} disabled={soloLecturaBase} className="!py-2 !h-[34px] !min-w-0 !max-w-none !w-full" /></Campo>
               <Campo label="Tipo de pago">
-                <Select value={form.tipo_pago} onChange={(e) => set('tipo_pago', e.target.value)} disabled={soloLecturaBase}>
+                <Select className="!py-2 !h-[34px] !w-full" value={form.tipo_pago} onChange={(e) => set('tipo_pago', e.target.value)} disabled={soloLecturaBase}>
                   <option value="contado">Contado</option>
                   <option value="credito">Crédito</option>
+                </Select>
+              </Campo>
+              <Campo label="Tipo de entrega">
+                <Select className="!py-2 !h-[34px]" value={form.tipo_entrega || 'Local'} onChange={(e) => set('tipo_entrega', e.target.value)} disabled={soloLecturaBase}>
+                  <option value="Local">Local</option>
+                  <option value="Delivery Gratis">Delivery Gratis</option>
+                  <option value="Delivery Pago">Delivery Pago</option>
+                  <option value="Encomienda">Encomienda</option>
+                  <option value="Punto de Encuentro">Punto de Encuentro</option>
+                  <option value="Otro">Otro</option>
                 </Select>
               </Campo>
               {form.tipo_pago === 'credito' && (
@@ -356,13 +456,13 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
                   <Campo label="Cuotas"><Input type="number" min="1" step="1" className="max-w-[90px]" value={form.num_cuotas} onChange={(e) => set('num_cuotas', e.target.value)} disabled={soloLecturaBase} /></Campo>
                   <Campo label="Periodo (días)"><Input type="number" min="1" step="1" className="max-w-[90px]" value={form.periodo_dias} onChange={(e) => set('periodo_dias', e.target.value)} disabled={soloLecturaBase} /></Campo>
                   <div className="col-span-2 md:col-span-4 xl:col-span-4">
-                    <div className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">Programación de cuotas</div>
+                    <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Programación de cuotas</div>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-x-3 gap-y-1 max-h-40 overflow-y-auto pr-1">
                       {cuotasCredito.map((c, idx) => (
                         <div key={idx} className="flex items-center gap-1 text-xs min-w-0">
-                          <span className="w-4 shrink-0 text-gray-500">{c.numero_cuota || idx + 1}</span>
-                          <input type="date" className="!w-[132px] !min-w-0 !max-w-[132px] rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-1 py-0 text-xs leading-tight" value={String(c.fecha_vencimiento || '').slice(0,10)} disabled={soloLecturaBase} onChange={(e) => { const v = e.target.value; setCuotasCredito((prev) => prev.map((x, i) => i === idx ? { ...x, fecha_vencimiento: v } : x)); }} />
-                          <input type="number" min="0" step="0.01" className="w-16 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-1 py-0 text-xs text-right leading-tight" value={c.monto} disabled={soloLecturaBase} onChange={(e) => { const v = e.target.value; setCuotasCredito((prev) => prev.map((x, i) => i === idx ? { ...x, monto: v } : x)); }} />
+                          <span className="w-4 shrink-0 text-slate-500">{c.numero_cuota || idx + 1}</span>
+                          <input type="date" className="!w-[132px] !min-w-0 !max-w-[132px] rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1 py-0 text-xs leading-tight" value={String(c.fecha_vencimiento || '').slice(0,10)} disabled={soloLecturaBase} onChange={(e) => { const v = e.target.value; setCuotasCredito((prev) => prev.map((x, i) => i === idx ? { ...x, fecha_vencimiento: v } : x)); }} />
+                          <input type="number" min="0" step="0.01" className="w-16 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1 py-0 text-xs text-right leading-tight" value={c.monto} disabled={soloLecturaBase} onChange={(e) => { const v = e.target.value; setCuotasCredito((prev) => prev.map((x, i) => i === idx ? { ...x, monto: v } : x)); }} />
                         </div>
                       ))}
                     </div>
@@ -371,10 +471,10 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
               )}
             </div>
 
-            <div className="rounded-lg border border-gray-200 dark:border-gray-800 p-3 space-y-3 bg-gray-50/40 dark:bg-gray-900/20">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-3 bg-slate-50/40 dark:bg-slate-900/20">
               <div>
-                <h4 className="text-[11px] font-black text-gray-700 dark:text-gray-200 uppercase tracking-wide">Tasa / Moneda de cálculo</h4>
-                <p className="text-[11px] text-gray-500">Tasas traídas del módulo Divisas y Tasas. No son editables desde el pedido.</p>
+                <h4 className="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">Tasa / Moneda de cálculo</h4>
+                <p className="text-[11px] text-slate-500">Tasas traídas del módulo Divisas y Tasas. No son editables desde el pedido.</p>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 <Campo label="Modo de tasa">
@@ -393,92 +493,180 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
                 <Campo label={`Tasa (${MODO_TASA[form.modo_tasa]?.label || 'Tasa'})`}>
                   <Input type="text" value={fmtTasa(form.tasa_cambio)} disabled readOnly />
                 </Campo>
-                <div className="text-xs text-gray-600 dark:text-gray-300 flex flex-col justify-end pb-1">
-                  <span className="text-[10px] uppercase tracking-wide text-gray-500">Tasa aplicada</span>
+                <div className="text-xs text-slate-600 dark:text-slate-300 flex flex-col justify-end pb-1">
+                  <span className="text-[10px] uppercase tracking-wide text-slate-500">Tasa aplicada</span>
                   <span className="font-semibold">{fmtTasa(form.tasa_cambio)} Bs</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-gray-200 dark:border-gray-800 p-4 space-y-3">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-xs font-black text-gray-700 dark:text-gray-200 uppercase tracking-wide">Líneas del pedido</h3>
-                <p className="text-[11px] text-gray-500">Selecciona producto, indica cantidades y revisa importes.</p>
+                <h3 className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">Líneas del pedido</h3>
+                <p className="text-[11px] text-slate-500">Elige producto o combo, indica cantidades y revisa importes.</p>
               </div>
-              {!soloLecturaBase && <Boton variante="neutral" tamano="sm" icono="mas" onClick={agregarGrupo}>Agregar producto</Boton>}
+              {!soloLecturaBase && <Boton variante="neutral" tamano="sm" icono="mas" onClick={agregarGrupo}>Agregar línea</Boton>}
             </div>
-            {grupos.map((g) => (
-              <div key={g._key} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3 space-y-2 bg-gray-50/40 dark:bg-gray-900/20">
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
-                  <div className="md:col-span-4">
-                    <Campo label="Producto (tabla productos)">
-                      <select className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-2 py-2 text-xs" value={g.producto_id} onChange={(e) => cargarProductoGrupo(g._key, e.target.value)} disabled={soloLecturaBase}>
-                        <option value="">Seleccionar producto...</option>
-                        {productos.map((p) => <option key={p.id} value={p.id}>{(p.codigo ? `${p.codigo} - ` : '')}{p.nombre}</option>)}
-                      </select>
-                    </Campo>
-                  </div>
-                  <div className="md:col-span-6 text-[11px] text-gray-500">
-                    {g.productoInfo ? <span className="inline-flex flex-wrap gap-x-3 gap-y-1"><b className="text-gray-700 dark:text-gray-200">{g.productoInfo.nombre}</b><span>Cód: <span className="font-mono">{g.productoInfo.codigo_producto || g.productoInfo.sku_base || '—'}</span></span><span>Cat: {g.productoInfo.categoria || g.productoInfo.categoria_nombre || '—'}</span><span>Marca: {g.productoInfo.marca || g.productoInfo.marca_nombre || '—'}</span></span> : 'Selecciona un producto para ver sus detalles.'}
-                  </div>
-                  <div className="md:col-span-2 flex justify-end">{!soloLecturaBase && <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => quitarGrupo(g._key)} disabled={grupos.length === 1}>Quitar</Boton>}</div>
+            {grupos.map((g, idx) => (
+              <div key={g._key} className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-3 bg-slate-50/40 dark:bg-slate-900/20">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Línea {idx + 1}</span>
+                  {!soloLecturaBase && <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => quitarGrupo(g._key)} disabled={grupos.length === 1}>Quitar</Boton>}
                 </div>
 
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs min-w-[980px]">
-                    <thead className="text-gray-500 bg-gray-50 dark:bg-gray-900/40">
-                      <tr>
-                        <th className="text-left px-2 py-2 font-bold">SKU</th>
-                        <th className="text-right px-2 py-2 font-bold">Stock</th>
-                        <th className="text-left px-2 py-2 font-bold">Almacén</th>
-                        <th className="text-left px-2 py-2 font-bold">Ubicación</th>
-                        <th className="text-left px-2 py-2 font-bold">Color / Talla</th>
-                        <th className="text-right px-2 py-2 font-bold w-20">Cant.</th>
-                        <th className="text-right px-2 py-2 font-bold w-24">Costo</th>
-                        <th className="text-right px-2 py-2 font-bold w-24">Precio</th>
-                        <th className="text-right px-2 py-2 font-bold w-24">Importe</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {g.cargandoVars ? <tr><td colSpan={9} className="px-2 py-6 text-center text-gray-500">Cargando detalles...</td></tr>
-                      : !g.producto_id ? <tr><td colSpan={9} className="px-2 py-6 text-center text-gray-400">Selecciona un producto.</td></tr>
-                      : g.variantes.length === 0 ? <tr><td colSpan={9} className="px-2 py-6 text-center text-amber-600">Sin detalles registrados.</td></tr>
-                      : g.variantes.map((v) => {
-                        const importe = Math.max(0, Number(v.cantidad || 0) * Number(v.costo_unitario || 0) - Number(v.descuento || 0));
-                        return (
-                          <tr key={v._key} className="border-t border-gray-100 dark:border-gray-800">
-                            <td className="px-2 py-1.5 font-mono text-[10px] text-gray-500">{v.sku || '—'}</td>
-                            <td className="px-2 py-1.5 text-right text-gray-500">{Number(v.stock || 0).toLocaleString('es-VE')}</td>
-                            <td className="px-2 py-1.5 text-gray-600 dark:text-gray-300 whitespace-nowrap">{v.almacen_nombre || '—'}</td>
-                            <td className="px-2 py-1.5 text-gray-600 dark:text-gray-300 whitespace-nowrap">{v.ubicacion_nombre || '—'}</td>
-                            <td className="px-2 py-1.5 whitespace-nowrap"><span className="inline-flex items-center gap-2"><span className="inline-block w-2.5 h-2.5 rounded-full border border-gray-300 dark:border-gray-600" style={{ background: v.color_hex || '#d1d5db' }} />{v.color || 'Sin color'}<span className="text-gray-400">/</span>{v.talla || 'Sin talla'}</span></td>
-                            <td className="px-2 py-1.5"><input type="number" min="0" step="1" className="w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-1.5 py-1 text-xs text-right" value={v.cantidad} onChange={(e) => setVariante(g._key, v._key, 'cantidad', e.target.value)} disabled={soloLecturaBase} /></td>
-                            <td className="px-2 py-1.5"><input type="number" min="0" step="0.01" className="w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-1.5 py-1 text-xs text-right" value={v.costo_unitario} onChange={(e) => setVariante(g._key, v._key, 'costo_unitario', e.target.value)} disabled={soloLecturaBase} /></td>
-                            <td className="px-2 py-1.5"><input type="number" min="0" step="0.01" className="w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-1.5 py-1 text-xs text-right" value={v.precio} onChange={(e) => setVariante(g._key, v._key, 'precio', e.target.value)} disabled={soloLecturaBase} /></td>
-                            <td className="px-2 py-1.5 text-right font-mono text-gray-700 dark:text-gray-200">{fmtUSD(importe)}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
+                  <div className="md:col-span-2">
+                    <Campo label="Tipo">
+                      <Select className="!py-2 !h-[34px]" value={g.tipo || 'producto'} onChange={(e) => cambiarTipoGrupo(g._key, e.target.value)} disabled={soloLecturaBase}>
+                        <option value="producto">Producto</option>
+                        <option value="combo">Combo</option>
+                      </Select>
+                    </Campo>
+                  </div>
+
+                  {g.tipo === 'combo' ? (
+                    <>
+                      <div className="md:col-span-4">
+                        <Campo label="Combo">
+                          <Select className="!py-2 !h-[34px]" value={g.combo_id} onChange={(e) => cargarComboGrupo(g._key, e.target.value)} disabled={soloLecturaBase}>
+                            <option value="">Seleccionar combo...</option>
+                            {combos.map((c) => <option key={c.id} value={c.id}>{(c.sku ? `${c.sku} - ` : '')}{c.nombre}</option>)}
+                          </Select>
+                        </Campo>
+                      </div>
+                      <div className="md:col-span-6 text-[11px] text-slate-500 pb-1">
+                        {g.comboInfo ? (
+                          <span className="inline-flex flex-wrap gap-x-3 gap-y-1">
+                            <b className="text-slate-700 dark:text-slate-200">{g.comboInfo.nombre}</b>
+                            <span>SKU: <span className="font-mono">{g.comboInfo.sku || '—'}</span></span>
+                            <span>Disponibles: <b className="text-slate-700 dark:text-slate-200">{Number(g.comboInfo.disponibilidad || 0)}</b></span>
+                            <span>Componentes: {g.comboInfo.detalle?.length || 0}</span>
+                          </span>
+                        ) : 'Selecciona un combo para ver su disponibilidad.'}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="md:col-span-4">
+                        <Campo label="Producto">
+                          <select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 !h-[34px] text-xs" value={g.producto_id} onChange={(e) => cargarProductoGrupo(g._key, e.target.value)} disabled={soloLecturaBase}>
+                            <option value="">Seleccionar producto...</option>
+                            {productos.map((p) => <option key={p.id} value={p.id}>{(p.codigo ? `${p.codigo} - ` : '')}{p.nombre}</option>)}
+                          </select>
+                        </Campo>
+                      </div>
+                      <div className="md:col-span-6 text-[11px] text-slate-500 pb-1">
+                        {g.productoInfo ? <span className="inline-flex flex-wrap gap-x-3 gap-y-1"><b className="text-slate-700 dark:text-slate-200">{g.productoInfo.nombre}</b><span>Cód: <span className="font-mono">{g.productoInfo.codigo_producto || g.productoInfo.sku_base || '—'}</span></span><span>Cat: {g.productoInfo.categoria || g.productoInfo.categoria_nombre || '—'}</span><span>Marca: {g.productoInfo.marca || g.productoInfo.marca_nombre || '—'}</span></span> : 'Selecciona un producto para ver sus detalles.'}
+                      </div>
+                    </>
+                  )}
                 </div>
+
+                {g.tipo === 'combo' ? (
+                  <>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs min-w-[720px]">
+                        <thead className="text-slate-500 bg-slate-50 dark:bg-slate-900/40">
+                          <tr>
+                            <th className="text-left px-2 py-2 font-bold">SKU</th>
+                            <th className="text-right px-2 py-2 font-bold w-24">Disponibles</th>
+                            <th className="text-left px-2 py-2 font-bold">Componentes</th>
+                            <th className="text-right px-2 py-2 font-bold w-20">Cant.</th>
+                            <th className="text-right px-2 py-2 font-bold w-24">Precio</th>
+                            <th className="text-right px-2 py-2 font-bold w-24">Importe</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {g.cargandoVars ? <tr><td colSpan={6} className="px-2 py-6 text-center text-slate-500">Cargando combo...</td></tr>
+                          : !g.combo_id ? <tr><td colSpan={6} className="px-2 py-6 text-center text-slate-400">Selecciona un combo.</td></tr>
+                          : g.variantes.map((v) => {
+                            const importe = Math.max(0, Number(v.cantidad || 0) * Number(v.precio || 0) - Number(v.descuento || 0));
+                            return (
+                              <tr key={v._key} className="border-t border-slate-100 dark:border-slate-800">
+                                <td className="px-2 py-1.5 font-mono text-[10px] text-slate-500">{g.comboInfo?.sku || '—'}</td>
+                                <td className="px-2 py-1.5 text-right text-slate-500">{Number(g.comboInfo?.disponibilidad || 0).toLocaleString('es-VE')}</td>
+                                <td className="px-2 py-1.5">
+                                  <div className="flex flex-wrap gap-1">
+                                    {(g.comboInfo?.detalle || []).map((c) => (
+                                      <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                                        {Number(c.cantidad || 0)}× {c.producto_nombre}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </td>
+                                <td className="px-2 py-1.5"><input type="number" min="0" max={Number(g.comboInfo?.disponibilidad || 0) || undefined} step="1" className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 py-1 text-xs text-right" value={v.cantidad} onChange={(e) => setVariante(g._key, v._key, 'cantidad', e.target.value)} disabled={soloLecturaBase} /></td>
+                                <td className="px-2 py-1.5"><input type="number" min="0" step="0.01" className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 py-1 text-xs text-right" value={v.precio} onChange={(e) => setVariante(g._key, v._key, 'precio', e.target.value)} disabled={soloLecturaBase} /></td>
+                                <td className="px-2 py-1.5 text-right font-mono text-slate-700 dark:text-slate-200">{fmtUSD(importe)}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs min-w-[980px]">
+                        <thead className="text-slate-500 bg-slate-50 dark:bg-slate-900/40">
+                          <tr>
+                            <th className="text-left px-2 py-2 font-bold">SKU</th>
+                            <th className="text-right px-2 py-2 font-bold">Stock</th>
+                            <th className="text-left px-2 py-2 font-bold">Almacén</th>
+                            <th className="text-left px-2 py-2 font-bold">Ubicación</th>
+                            <th className="text-left px-2 py-2 font-bold">Color / Talla</th>
+                            <th className="text-right px-2 py-2 font-bold w-20">Cant.</th>
+                            <th className="text-right px-2 py-2 font-bold w-24">Costo</th>
+                            <th className="text-right px-2 py-2 font-bold w-24">Precio</th>
+                            <th className="text-right px-2 py-2 font-bold w-24">Importe</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {g.cargandoVars ? <tr><td colSpan={9} className="px-2 py-6 text-center text-slate-500">Cargando detalles...</td></tr>
+                          : !g.producto_id ? <tr><td colSpan={9} className="px-2 py-6 text-center text-slate-400">Selecciona un producto.</td></tr>
+                          : g.variantes.length === 0 ? <tr><td colSpan={9} className="px-2 py-6 text-center text-amber-600">Sin detalles registrados.</td></tr>
+                          : g.variantes.map((v) => {
+                            const importe = Math.max(0, Number(v.cantidad || 0) * Number(v.precio || 0) - Number(v.descuento || 0));
+                            return (
+                              <tr key={v._key} className="border-t border-slate-100 dark:border-slate-800">
+                                <td className="px-2 py-1.5 font-mono text-[10px] text-slate-500">{v.sku || '—'}</td>
+                                <td className="px-2 py-1.5 text-right text-slate-500">{Number(v.stock || 0).toLocaleString('es-VE')}</td>
+                                <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">{v.almacen_nombre || '—'}</td>
+                                <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">{v.ubicacion_nombre || '—'}</td>
+                                <td className="px-2 py-1.5 whitespace-nowrap"><span className="inline-flex items-center gap-2"><span className="inline-block w-2.5 h-2.5 rounded-full border border-slate-300 dark:border-slate-600" style={{ background: v.color_hex || '#d1d5db' }} />{v.color || 'Sin color'}<span className="text-slate-400">/</span>{v.talla || 'Sin talla'}</span></td>
+                                <td className="px-2 py-1.5"><input type="number" min="0" step="1" className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 py-1 text-xs text-right" value={v.cantidad} onChange={(e) => setVariante(g._key, v._key, 'cantidad', e.target.value)} disabled={soloLecturaBase} /></td>
+                                <td className="px-2 py-1.5"><input type="number" min="0" step="0.01" className="w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 px-1.5 py-1 text-xs text-right text-slate-500 dark:text-slate-400" value={v.costo_unitario} disabled readOnly tabIndex={-1} /></td>
+                                <td className="px-2 py-1.5"><input type="number" min="0" step="0.01" className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 py-1 text-xs text-right" value={v.precio} onChange={(e) => setVariante(g._key, v._key, 'precio', e.target.value)} disabled={soloLecturaBase} /></td>
+                                <td className="px-2 py-1.5 text-right font-mono text-slate-700 dark:text-slate-200">{fmtUSD(importe)}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
               </div>
             ))}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Campo label="Notas / Observaciones">
-              <textarea className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-3 py-2 text-sm min-h-[96px]" value={form.observaciones} onChange={(e) => set('observaciones', e.target.value)} disabled={soloLecturaBase} placeholder="Observaciones, instrucciones de entrega, etc." />
+              <textarea className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm min-h-[96px]" value={form.observaciones} onChange={(e) => set('observaciones', e.target.value)} disabled={soloLecturaBase} placeholder="Observaciones, instrucciones de entrega, etc." />
             </Campo>
             <div className="flex justify-end">
-              <div className="w-full sm:w-80 space-y-1.5 text-sm rounded-xl border border-gray-200 dark:border-gray-800 p-4 bg-gray-50/50 dark:bg-gray-900/30">
-                <div className="flex justify-between text-gray-600 dark:text-gray-300"><span>Subtotal</span><span className="font-mono">{fmtUSD(subtotal)}</span></div>
-                <div className="flex justify-between items-center gap-3 text-gray-600 dark:text-gray-300"><span>Descuento</span><input type="number" min="0" step="0.01" className="w-28 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-2 py-1 text-xs text-right" value={form.descuento} onChange={(e) => set('descuento', e.target.value)} disabled={soloLecturaBase} /></div>
-                <div className="flex justify-between items-center gap-3 text-gray-600 dark:text-gray-300"><span>IVA %</span><div className="flex items-center gap-2"><input type="number" min="0" max="100" step="0.01" className="w-16 rounded border border-gray-300 dark:border-gray-700 bg-gray-100 dark:bg-gray-900 px-2 py-1 text-xs text-right" value={0} disabled /><span className="w-20 text-right font-mono text-xs">{fmtUSD(0)}</span></div></div>
-                <div className="flex justify-between font-bold text-gray-900 dark:text-white border-t border-gray-200 dark:border-gray-700 pt-1.5"><span>Total</span><span className="font-mono">{fmtUSD(total)}</span></div>
-                <div className="flex justify-between text-gray-600 dark:text-gray-300"><span>Equivalente en Bs</span><span className="font-mono">{fmtBs(totalBs)}</span></div>
+              <div className="w-full sm:w-80 space-y-1.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/50 dark:bg-slate-900/30">
+                <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                  <span>Tasa aplicada <span className="text-[10px] text-slate-400">({({usd_bcv:'BCV USD', eur_bcv:'BCV EUR', usdt:'USDT', ajuste:'Ajuste'})[form.modo_tasa] || form.modo_tasa || 'Ajuste'})</span></span>
+                  <span className="font-mono">{Number(form.tasa_cambio || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs</span>
+                </div>
+                <div className="flex justify-between text-slate-600 dark:text-slate-300"><span>Subtotal</span><span className="font-mono">{fmtUSD(subtotal)}</span></div>
+                <div className="flex justify-between items-center gap-3 text-slate-600 dark:text-slate-300"><span>Descuento</span><input type="number" min="0" step="0.01" className="w-28 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 text-xs text-right" value={form.descuento} onChange={(e) => set('descuento', e.target.value)} disabled={soloLecturaBase} /></div>
+                <div className="flex justify-between items-center gap-3 text-slate-600 dark:text-slate-300"><span>IVA %</span><div className="flex items-center gap-2"><input type="number" min="0" max="100" step="0.01" className="w-16 rounded border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 px-2 py-1 text-xs text-right" value={0} disabled /><span className="w-20 text-right font-mono text-xs">{fmtUSD(0)}</span></div></div>
+                <div className="flex justify-between font-bold text-slate-900 dark:text-white border-t border-slate-200 dark:border-slate-700 pt-1.5"><span>Total</span><span className="font-mono">{fmtUSD(total)}</span></div>
+                <div className="flex justify-between text-slate-600 dark:text-slate-300"><span>Equivalente en Bs</span><span className="font-mono">{fmtBs(totalBs)}</span></div>
               </div>
             </div>
           </div>

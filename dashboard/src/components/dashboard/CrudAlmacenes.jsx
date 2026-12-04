@@ -186,12 +186,12 @@ const CrudAlmacenes = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-black text-gray-900 dark:text-white">Almacenes</h2>
-          <p className="text-[11px] text-gray-500 mt-0.5">Depósitos físicos y su inventario</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Almacenes</h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Depósitos físicos y su inventario</p>
         </div>
         <div className="flex items-center gap-2">
-          <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-          <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+          <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+          <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
           <Boton variante="primario" icono="mas" onClick={abrirCrear}>Nuevo Almacén</Boton>
         </div>
       </div>
@@ -241,14 +241,14 @@ const CrudAlmacenes = () => {
         {almacenes.map((almacen) => {
           const activo = Number(almacen.idestatus) === 1;
           return (
-            <tr key={almacen.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
-              <Td className="font-mono text-cyan-400">{almacen.codigo}</Td>
-              <Td className="font-bold text-gray-900 dark:text-white">{almacen.nombre}</Td>
-              <Td className="text-gray-400 max-w-[200px] truncate">{almacen.direccion || '—'}</Td>
-              <Td className="text-gray-400">{almacen.telefono || '—'}</Td>
-              <Td align="right" className="text-gray-300">{almacen.total_ubicaciones}</Td>
-              <Td align="right" className="text-gray-300">{almacen.total_productos}</Td>
-              <Td align="right" className="font-bold text-gray-900 dark:text-white">{Number(almacen.total_unidades).toLocaleString('es-VE')}</Td>
+            <tr key={almacen.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+              <Td className="font-mono text-sky-400">{almacen.codigo}</Td>
+              <Td className="font-bold text-slate-900 dark:text-white">{almacen.nombre}</Td>
+              <Td className="text-slate-400 max-w-[200px] truncate">{almacen.direccion || '—'}</Td>
+              <Td className="text-slate-400">{almacen.telefono || '—'}</Td>
+              <Td align="right" className="text-slate-300">{almacen.total_ubicaciones}</Td>
+              <Td align="right" className="text-slate-300">{almacen.total_productos}</Td>
+              <Td align="right" className="font-bold text-slate-900 dark:text-white">{Number(almacen.total_unidades).toLocaleString('es-VE')}</Td>
               <Td><BadgeEstado activo={activo} /></Td>
               <Td align="center"><Acciones>
                   <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(almacen)} title="Editar" aria-label="Editar"></Boton>

@@ -6,6 +6,7 @@ import { useToast } from '../ui/ToastProvider';
 import Boton from '../ui/Boton';
 import Modal from '../ui/Modal';
 import Icono from '../ui/Icono';
+import Tabs from '../ui/Tabs';
 import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
 import { Campo, Input, Select } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
@@ -274,18 +275,18 @@ const CrudCatalogos = ({ tabFijo = null }) => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-black text-gray-900 dark:text-white">
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
             {tabFijo ? tabActual.label : 'Catálogos'}
           </h2>
-          <p className="text-[11px] text-gray-500 mt-0.5">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {tabFijo
               ? `Gestiona las ${tabActual.label.toLowerCase()} disponibles para los productos`
               : 'Marcas, modelos, colores y tallas de los productos'}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Boton variante="neutral" icono="excel" onClick={() => tab === 'marcas' ? marcasRef.current?.exportar('excel') : exportar('excel')}>Excel</Boton>
-          <Boton variante="neutral" icono="pdf" onClick={() => tab === 'marcas' ? marcasRef.current?.exportar('pdf') : exportar('pdf')}>PDF</Boton>
+          <Boton variante="exito" icono="excel" onClick={() => tab === 'marcas' ? marcasRef.current?.exportar('excel') : exportar('excel')}>Excel</Boton>
+          <Boton variante="peligro" icono="pdf" onClick={() => tab === 'marcas' ? marcasRef.current?.exportar('pdf') : exportar('pdf')}>PDF</Boton>
           <Boton variante="primario" icono="mas" onClick={() => tab === 'marcas' ? marcasRef.current?.abrirCrear() : abrirCrear()}>
             {tab === 'marcas' ? 'Nueva Marca' : `Nuevo ${tabActual.singular}`}
           </Boton>
@@ -293,23 +294,7 @@ const CrudCatalogos = ({ tabFijo = null }) => {
       </div>
 
       {!tabFijo && (
-        <div className="flex flex-wrap gap-2">
-          {tabsVisibles.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => cambiarTab(t.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
-                tab === t.id
-                  ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/20'
-                  : 'bg-gray-900 text-gray-400 hover:text-white border border-gray-800'
-              }`}
-            >
-              <Icono nombre={t.icono} className="w-4 h-4" />
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <Tabs tabs={tabsVisibles} activa={tab} onChange={cambiarTab} />
       )}
 
       {tab === 'marcas' ? (
@@ -387,22 +372,22 @@ const CrudCatalogos = ({ tabFijo = null }) => {
         {items.map((item) => {
           const activo = Number(item.idestatus) === 1;
           return (
-            <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
-              <Td className="font-mono text-gray-500">#{item.id}</Td>
-              <Td className="font-bold text-gray-900 dark:text-white">{item.nombre}</Td>
+            <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+              <Td className="font-mono text-slate-500">#{item.id}</Td>
+              <Td className="font-bold text-slate-900 dark:text-white">{item.nombre}</Td>
               {tab === 'modelos' && <Td className="text-blue-400">{item.marca || '—'}</Td>}
               {tab === 'colores' && (
                 <Td>
-                  <span className="inline-flex items-center gap-2 text-gray-400 font-mono text-[10px]">
-                    <span className="w-4 h-4 rounded-full border border-gray-700" style={{ background: item.codigo_hex || 'transparent' }} />
+                  <span className="inline-flex items-center gap-2 text-slate-400 font-mono text-[10px]">
+                    <span className="w-4 h-4 rounded-full border border-slate-700" style={{ background: item.codigo_hex || 'transparent' }} />
                     {item.codigo_hex || '—'}
                   </span>
                 </Td>
               )}
-              {tab === 'tallas' && <Td className="text-gray-400">{item.tipo}</Td>}
-              {tab === 'tallas' && <Td align="right" className="text-gray-400">{item.orden}</Td>}
-              {tab === 'unidades' && <Td className="font-mono text-cyan-400">{item.abreviatura || '—'}</Td>}
-              <Td align="right" className="text-gray-300">{item.total_productos}</Td>
+              {tab === 'tallas' && <Td className="text-slate-400">{item.tipo}</Td>}
+              {tab === 'tallas' && <Td align="right" className="text-slate-400">{item.orden}</Td>}
+              {tab === 'unidades' && <Td className="font-mono text-sky-400">{item.abreviatura || '—'}</Td>}
+              <Td align="right" className="text-slate-300">{item.total_productos}</Td>
               <Td><BadgeEstado activo={activo} /></Td>
               <Td align="center"><Acciones>
                   <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(item)} title="Editar" aria-label="Editar"></Boton>
@@ -423,7 +408,7 @@ const CrudCatalogos = ({ tabFijo = null }) => {
                     variante="peligro"
                     icono="papelera"
                     disabled={!item.puede_eliminar}
-                    title={!item.puede_eliminar ? 'Tiene productos vinculados.' : undefined}
+                    title={!item.puede_eliminar ? 'Tiene productos vinculados.' : 'Eliminar'}
                     onClick={() => eliminar(item)}
                    aria-label="Eliminar"></Boton>
                 </Acciones>
@@ -480,7 +465,7 @@ const CrudCatalogos = ({ tabFijo = null }) => {
                     type="color"
                     value={form.codigo_hex || '#000000'}
                     onChange={(e) => setForm({ ...form, codigo_hex: e.target.value })}
-                    className="h-10 w-14 bg-gray-950 border border-gray-800 rounded-xl cursor-pointer"
+                    className="h-10 w-14 bg-slate-950 border border-slate-800 rounded-xl cursor-pointer"
                   />
                   <Input
                     value={form.codigo_hex || ''}

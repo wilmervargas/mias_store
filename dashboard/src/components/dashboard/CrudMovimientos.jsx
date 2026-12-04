@@ -17,17 +17,17 @@ const COLOR_TIPO = {
 
 const COLOR_CONCEPTO = {
   compra: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
-  devolucion: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-300',
+  devolucion: 'bg-sky-500/10 text-sky-600 dark:text-sky-300',
   venta: 'bg-rose-500/10 text-rose-600 dark:text-rose-300',
   transferencia: 'bg-blue-500/10 text-blue-600 dark:text-blue-300',
-  migracion: 'bg-purple-500/10 text-purple-600 dark:text-purple-300',
+  migracion: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300',
   merma: 'bg-orange-500/10 text-orange-600 dark:text-orange-300',
   danado: 'bg-red-500/10 text-red-600 dark:text-red-300',
   extravio: 'bg-red-500/10 text-red-600 dark:text-red-300',
   robo: 'bg-red-500/10 text-red-600 dark:text-red-300',
   ajuste: 'bg-amber-500/10 text-amber-600 dark:text-amber-300',
   conteo: 'bg-amber-500/10 text-amber-600 dark:text-amber-300',
-  otro: 'bg-gray-500/10 text-gray-600 dark:text-gray-300',
+  otro: 'bg-slate-500/10 text-slate-600 dark:text-slate-300',
 };
 
 const TIPOS_UI = [
@@ -179,13 +179,12 @@ const CrudMovimientos = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-black text-gray-900 dark:text-white">Movimientos / Kardex</h2>
-          <p className="text-[11px] text-gray-500 mt-0.5">Auditoría completa distribuida por tipo y concepto</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Movimientos / Kardex</h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Auditoría completa distribuida por tipo y concepto</p>
         </div>
         <div className="flex items-center gap-2">
-          <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-          <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
-          <Boton variante="info" icono="refrescar" onClick={cargar} cargando={cargando}>Actualizar</Boton>
+          <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+          <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
         </div>
       </div>
 
@@ -246,50 +245,50 @@ const CrudMovimientos = () => {
         {movimientos.map((m) => {
           const n = normalizarMovimiento(m);
           return (
-            <tr key={m.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
-              <Td className="font-mono text-gray-500">#{m.id}</Td>
-              <Td className="text-gray-400 text-[10px] whitespace-nowrap">{m.created_at}</Td>
+            <tr key={m.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+              <Td className="font-mono text-slate-500">#{m.id}</Td>
+              <Td className="text-slate-400 text-[10px] whitespace-nowrap">{m.created_at}</Td>
               <Td>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${COLOR_TIPO[n.tipoUI] || 'bg-gray-500/10 text-gray-400'}`}>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${COLOR_TIPO[n.tipoUI] || 'bg-slate-500/10 text-slate-400'}`}>
                   {labelTipo(n.tipoUI)}
                 </span>
               </Td>
               <Td>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${COLOR_CONCEPTO[n.conceptoUI] || 'bg-gray-500/10 text-gray-400'}`}>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${COLOR_CONCEPTO[n.conceptoUI] || 'bg-slate-500/10 text-slate-400'}`}>
                   {labelConcepto(n.conceptoUI)}
                 </span>
               </Td>
               <Td className="max-w-xs">
                 <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold">{m.codigo_producto || m.sku_base || '—'}</span>
-                  <span className="font-bold text-gray-900 dark:text-white truncate">{m.producto || 'Producto no encontrado'}</span>
-                  {m.descripcion ? <span className="text-[10px] text-gray-500 truncate">— {m.descripcion}</span> : null}
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-600 dark:text-sky-400 font-bold">{m.codigo_producto || m.sku_base || '—'}</span>
+                  <span className="font-bold text-slate-900 dark:text-white truncate">{m.producto || 'Producto no encontrado'}</span>
+                  {m.descripcion ? <span className="text-[10px] text-slate-500 truncate">— {m.descripcion}</span> : null}
                 </div>
-                <span className="block font-mono text-[10px] text-gray-500">SKU: {m.sku_base || m.detalle_sku || '—'}</span>
+                <span className="block font-mono text-[10px] text-slate-500">SKU: {m.sku_base || m.detalle_sku || '—'}</span>
                 {(m.color_nombre || m.talla_nombre) ? (
-                  <span className="flex items-center gap-1 flex-wrap text-[10px] text-gray-500">
-                    {m.color_nombre ? <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full border border-gray-300 dark:border-gray-600" style={{ background: m.color_hex || '#d1d5db' }} />{m.color_nombre}</span> : null}
+                  <span className="flex items-center gap-1 flex-wrap text-[10px] text-slate-500">
+                    {m.color_nombre ? <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full border border-slate-300 dark:border-slate-600" style={{ background: m.color_hex || '#d1d5db' }} />{m.color_nombre}</span> : null}
                     {m.color_nombre && m.talla_nombre ? <span>·</span> : null}
                     {m.talla_nombre ? <span>{m.talla_nombre}</span> : null}
                   </span>
                 ) : null}
               </Td>
-              <Td className="text-[10px] text-gray-400">
+              <Td className="text-[10px] text-slate-400">
                 {m.almacen_origen ? `${m.almacen_origen}${(m.ubicacion_origen_nombre || m.ubicacion_origen) ? ' / ' + (m.ubicacion_origen_nombre || m.ubicacion_origen) : ''}` : '—'}
               </Td>
-              <Td className="text-[10px] text-gray-400">
+              <Td className="text-[10px] text-slate-400">
                 {m.almacen_destino ? `${m.almacen_destino}${(m.ubicacion_destino_nombre || m.ubicacion_destino) ? ' / ' + (m.ubicacion_destino_nombre || m.ubicacion_destino) : ''}` : '—'}
               </Td>
-              <Td align="right" className="font-bold text-gray-900 dark:text-white">{fmtNumero(m.cantidad)}</Td>
+              <Td align="right" className="font-bold text-slate-900 dark:text-white">{fmtNumero(m.cantidad)}</Td>
               <Td align="right" className="text-amber-400 font-mono">
                 {m.costo_unitario !== null && m.costo_unitario !== undefined ? '$ ' + Number(m.costo_unitario).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}
               </Td>
               <Td align="right" className="text-emerald-500 font-mono">
                 {m.precio !== null && m.precio !== undefined ? '$ ' + Number(m.precio).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}
               </Td>
-              <Td className="text-gray-400 text-[10px]">
+              <Td className="text-slate-400 text-[10px]">
                 {m.referencia || '—'}
-                {m.motivo && <span className="block text-gray-600">{m.motivo}</span>}
+                {m.motivo && <span className="block text-slate-600">{m.motivo}</span>}
               </Td>
             </tr>
           );

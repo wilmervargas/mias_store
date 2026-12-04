@@ -95,8 +95,8 @@ export default function CrudProveedores() {
         description="Gestiona los proveedores para registrar compras y recepciones de mercancía."
         actions={
           <>
-            <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-            <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+            <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+            <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
             <Boton variante="primario" icono="mas" onClick={abrirCrear}>Nuevo proveedor</Boton>
           </>
         }
@@ -128,11 +128,11 @@ export default function CrudProveedores() {
         </>}
       >
         {items.map((p) => (
-          <tr key={p.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
-            <Td><span className="font-mono text-[10px] text-cyan-500">{p.codigo || '—'}</span></Td>
+          <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+            <Td><span className="font-mono text-[10px] text-sky-500">{p.codigo || '—'}</span></Td>
             <Td>
-              <div className="font-semibold text-gray-900 dark:text-white">{p.nombre}</div>
-              {p.contacto ? <div className="text-[10px] text-gray-500">{p.contacto}</div> : null}
+              <div className="font-semibold text-slate-900 dark:text-white">{p.nombre}</div>
+              {p.contacto ? <div className="text-[10px] text-slate-500">{p.contacto}</div> : null}
             </Td>
             <Td>{p.rif || '—'}</Td>
             <Td>{p.telefono || '—'}</Td>
@@ -141,8 +141,8 @@ export default function CrudProveedores() {
             <Td><BadgeEstado activo={Number(p.idestatus) === 1} /></Td>
             <Td>
               <Acciones>
-                <Boton variante="neutral" tamano="sm" icono="editar" onClick={() => abrirEditar(p)} aria-label="Editar" />
-                <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => eliminar(p)} aria-label="Eliminar" />
+                <Boton variante="neutral" tamano="sm" icono="editar" onClick={() => abrirEditar(p)} aria-label="Editar" title="Editar" />
+                <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => eliminar(p)} aria-label="Eliminar" title="Eliminar" />
               </Acciones>
             </Td>
           </tr>

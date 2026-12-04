@@ -204,12 +204,12 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
       {!embebido ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-black text-gray-900 dark:text-white">Marcas</h2>
-            <p className="text-[11px] text-gray-500 mt-0.5">Nombres de marca para organizar los productos</p>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Marcas</h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Nombres de marca para organizar los productos</p>
           </div>
           <div className="flex items-center gap-2">
-            <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-            <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+            <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+            <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
             <Boton variante="primario" icono="mas" onClick={abrirCrear}>Nueva Marca</Boton>
           </div>
         </div>
@@ -257,11 +257,11 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
         {marcas.map((marca) => {
           const activa = Number(marca.idestatus) === 1;
           return (
-            <tr key={marca.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
-              <Td className="font-mono text-gray-500">#{marca.id}</Td>
+            <tr key={marca.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+              <Td className="font-mono text-slate-500">#{marca.id}</Td>
               <Td className="font-bold text-white text-sm">{marca.nombre}</Td>
-              <Td className="text-gray-500 dark:text-gray-400 max-w-[260px] truncate" title={(modelosPorMarca[String(marca.id)] || []).join(', ')}>{(modelosPorMarca[String(marca.id)] || []).join(', ') || <span className="text-gray-400">Sin modelos</span>}</Td>
-              <Td align="right" className="text-cyan-400 font-bold">{marca.total_productos}</Td>
+              <Td className="text-slate-500 dark:text-slate-400 max-w-[260px] truncate" title={(modelosPorMarca[String(marca.id)] || []).join(', ')}>{(modelosPorMarca[String(marca.id)] || []).join(', ') || <span className="text-slate-400">Sin modelos</span>}</Td>
+              <Td align="right" className="text-sky-400 font-bold">{marca.total_productos}</Td>
               <Td><BadgeEstado activo={activa} activoLabel="Activa" inactivoLabel="Inactiva" /></Td>
               <Td align="center"><Acciones>
                   <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(marca)} title="Editar" aria-label="Editar"></Boton>
@@ -282,7 +282,7 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
                     variante="peligro"
                     icono="papelera"
                     disabled={!marca.puede_eliminar}
-                    title={!marca.puede_eliminar ? 'Solo se puede eliminar si no tiene productos ni modelos vinculados.' : undefined}
+                    title={!marca.puede_eliminar ? 'Solo se puede eliminar si no tiene productos ni modelos vinculados.' : 'Eliminar'}
                     onClick={() => eliminar(marca)}
                    aria-label="Eliminar"></Boton>
                 </Acciones>

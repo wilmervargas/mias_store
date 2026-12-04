@@ -273,12 +273,12 @@ const TabUsuarios = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-black text-gray-900 dark:text-white">Usuarios y cuentas</h2>
-          <p className="mt-0.5 text-[11px] text-gray-500">Altas, roles y estado de acceso</p>
+          <h2 className="text-sm font-black text-slate-900 dark:text-white">Usuarios y cuentas</h2>
+          <p className="mt-0.5 text-[11px] text-slate-500">Altas, roles y estado de acceso</p>
         </div>
         <div className="flex items-center gap-2">
-          <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-          <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+          <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+          <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
           {puedeCrear ? (
             <Boton variante="primario" icono="mas" onClick={abrirCrear}>Nuevo usuario</Boton>
           ) : null}
@@ -330,15 +330,15 @@ const TabUsuarios = () => {
           const puedeCambiar = puedeEditarUsuario(usuario) && usuario.id !== sesion?.id;
 
           return (
-            <tr key={usuario.id} className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
+            <tr key={usuario.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
               <Td>
                 <div className="flex items-center gap-2.5">
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-pink-500 to-purple-600 text-[11px] font-black text-white">
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-600 text-[11px] font-black text-white">
                     {iniciales(usuario.full_name)}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate font-bold text-gray-900 dark:text-white">{usuario.full_name}</p>
-                    <p className="truncate text-[10px] text-gray-500 dark:text-gray-400">{usuario.email}</p>
+                    <p className="truncate font-bold text-slate-900 dark:text-white">{usuario.full_name}</p>
+                    <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">{usuario.email}</p>
                   </div>
                 </div>
               </Td>
@@ -346,7 +346,7 @@ const TabUsuarios = () => {
               <Td>
                 <div className="flex flex-wrap gap-1">
                   {superusuario ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                       <Icono nombre="escudo" className="h-3 w-3" />
                       Superusuario
                     </span>
@@ -354,13 +354,13 @@ const TabUsuarios = () => {
                   {rolesUsuario.map((rol) => (
                     <span
                       key={rol.id}
-                      className="inline-flex items-center rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-[10px] font-bold text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                      className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                     >
                       {rol.name}
                     </span>
                   ))}
                   {!superusuario && rolesUsuario.length === 0 ? (
-                    <span className="text-[10px] text-gray-400">Sin rol</span>
+                    <span className="text-[10px] text-slate-400">Sin rol</span>
                   ) : null}
                 </div>
               </Td>
@@ -382,11 +382,11 @@ const TabUsuarios = () => {
                 )}
               </Td>
 
-              <Td className="whitespace-nowrap text-gray-500">{formatearFecha(usuario.last_login)}</Td>
+              <Td className="whitespace-nowrap text-slate-500">{formatearFecha(usuario.last_login)}</Td>
 
               <Td align="right">
                 {!puedeEditarUsuario(usuario) && !puedeEliminarUsuario(usuario) ? (
-                  <span className="text-[10px] text-gray-400">—</span>
+                  <span className="text-[10px] text-slate-400">—</span>
                 ) : (
                   <Acciones>
                     {puedeEditarUsuario(usuario) ? (
@@ -467,7 +467,7 @@ const TabUsuarios = () => {
             </Campo>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3 dark:border-gray-700 dark:bg-gray-800/40">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-700 dark:bg-slate-800/40">
                 <Switch
                   checked={form.is_active}
                   onChange={(is_active) => setForm((prev) => ({ ...prev, is_active }))}
@@ -480,7 +480,7 @@ const TabUsuarios = () => {
               </div>
 
               {esSuperusuario ? (
-                <div className="rounded-xl border border-purple-200 bg-purple-50/60 p-3 dark:border-purple-500/30 dark:bg-purple-500/10">
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 dark:border-indigo-500/30 dark:bg-indigo-500/10">
                   <Switch
                     checked={form.is_superuser}
                     onChange={(is_superuser) => setForm((prev) => ({ ...prev, is_superuser }))}
@@ -496,12 +496,12 @@ const TabUsuarios = () => {
 
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-[11px] font-bold text-gray-600 dark:text-gray-400">Roles asignados</p>
-                <span className="text-[10px] text-gray-500">{form.roles.length} seleccionado(s)</span>
+                <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400">Roles asignados</p>
+                <span className="text-[10px] text-slate-500">{form.roles.length} seleccionado(s)</span>
               </div>
 
               {roles.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-gray-300 p-3 text-[11px] text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                <p className="rounded-xl border border-dashed border-slate-300 p-3 text-[11px] text-slate-500 dark:border-slate-700 dark:text-slate-400">
                   No hay roles disponibles. Crea roles desde la pestaña &quot;Roles y Permisos&quot;.
                 </p>
               ) : (
@@ -516,8 +516,8 @@ const TabUsuarios = () => {
                         key={rol.id}
                         className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition ${
                           activo
-                            ? 'border-purple-300 bg-purple-50/70 dark:border-purple-500/40 dark:bg-purple-500/10'
-                            : 'border-gray-200 bg-white hover:border-purple-200 dark:border-gray-700 dark:bg-gray-900 dark:hover:border-purple-500/30'
+                            ? 'border-indigo-300 bg-indigo-50/70 dark:border-indigo-500/40 dark:bg-indigo-500/10'
+                            : 'border-slate-200 bg-white hover:border-indigo-200 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-indigo-500/30'
                         } ${bloqueado ? 'cursor-not-allowed opacity-50' : ''}`}
                       >
                         <input
@@ -525,11 +525,11 @@ const TabUsuarios = () => {
                           checked={activo}
                           disabled={bloqueado}
                           onChange={(e) => alternarRol(rol.id, e.target.checked)}
-                          className="mt-0.5 h-4 w-4 accent-purple-600"
+                          className="mt-0.5 h-4 w-4 accent-indigo-600"
                         />
                         <span className="min-w-0">
-                          <span className="block text-xs font-bold text-gray-900 dark:text-white">{rol.name}</span>
-                          <span className="mt-0.5 block text-[10px] leading-snug text-gray-500 dark:text-gray-400">
+                          <span className="block text-xs font-bold text-slate-900 dark:text-white">{rol.name}</span>
+                          <span className="mt-0.5 block text-[10px] leading-snug text-slate-500 dark:text-slate-400">
                             {rol.description || 'Sin descripción'}
                           </span>
                           {bloqueado ? (

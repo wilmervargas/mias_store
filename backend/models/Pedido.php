@@ -3,12 +3,15 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/Inventario.php';
+require_once __DIR__ . '/DeudaCobro.php';
+require_once __DIR__ . '/Combo.php';
 
 class Pedido
 {
     public static function obtenerTodas(array $filtros = []): array
     {
         $db = Database::conectar();
+        DeudaCobro::asegurarTabla($db);
         $sql = "SELECT c.*,
                        p.nombre AS cliente_nombre, p.rif AS cliente_rif,
                        a.nombre AS almacen_nombre, a.codigo AS almacen_codigo,
@@ -16,9 +19,21 @@ class Pedido
                        uc.full_name AS usuario_nombre,
                        (SELECT COUNT(*) FROM pedido_detalle cd WHERE cd.pedido_id = c.id) AS total_items,
                        (SELECT COALESCE(SUM(cd.cantidad),0) FROM pedido_detalle cd WHERE cd.pedido_id = c.id) AS total_cantidad,
-                       (SELECT COUNT(*) FROM pedido_cuotas pc WHERE pc.pedido_id = c.id) AS cuotas_total,
-                       (SELECT COUNT(*) FROM pedido_cuotas pc WHERE pc.pedido_id = c.id AND pc.estado = 'pagado') AS cuotas_pagadas,
-                       (SELECT COUNT(*) FROM pedido_cuotas pc WHERE pc.pedido_id = c.id AND pc.estado = 'pendiente' AND pc.fecha_vencimiento < CURDATE()) AS cuotas_vencidas
+                       (SELECT COUNT(*) FROM deudas_cobros dc WHERE dc.pedido_id = c.id) AS cuotas_total,
+                       (SELECT COUNT(*) FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.estado = 'pagado') AS cuotas_pagadas,
+                       (SELECT COUNT(*) FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.estado <> 'pagado' AND dc.fecha_vencimiento < CURDATE()) AS cuotas_vencidas,
+                       CASE
+                           WHEN (SELECT COUNT(*) FROM deudas_cobros dc WHERE dc.pedido_id = c.id) = 0 THEN 'pendiente'
+                           WHEN (SELECT COUNT(*) FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.estado <> 'pagado') = 0 THEN 'pagado'
+                           ELSE 'pendiente'
+                       END AS pago_estado,
+                       (SELECT dc.forma_pago FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.forma_pago IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS forma_pago,
+                       (SELECT dc.banco FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.banco IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS pago_banco,
+                       (SELECT dc.cedula FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.cedula IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS pago_cedula,
+                       (SELECT dc.titular FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.titular IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS pago_titular,
+                       (SELECT dc.referencia FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.referencia IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS pago_referencia,
+                       (SELECT dc.fecha_pago FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.fecha_pago IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS pago_fecha,
+                       (SELECT dc.notas FROM deudas_cobros dc WHERE dc.pedido_id = c.id AND dc.notas IS NOT NULL ORDER BY dc.id DESC LIMIT 1) AS pago_nota
                 FROM pedidos c
                 JOIN clientes p ON p.id = c.cliente_id
                 LEFT JOIN almacenes a ON a.id = c.almacen_id
@@ -58,6 +73,7 @@ class Pedido
     public static function obtenerPorId(int $id): ?array
     {
         $db = Database::conectar();
+        DeudaCobro::asegurarTabla($db);
         $stmt = $db->prepare(
             "SELECT c.*,
                     p.nombre AS cliente_nombre, p.rif AS cliente_rif,
@@ -80,16 +96,21 @@ class Pedido
         if (!$pedido) return null;
         $pedido['detalle'] = self::obtenerDetalle($id);
         $pedido['cuotas'] = self::obtenerCuotas($id);
+        $pedido['pago'] = DeudaCobro::resumenPedido($id);
         return $pedido;
     }
 
     public static function obtenerDetalle(int $pedidoId): array
     {
         $db = Database::conectar();
+        self::asegurarTablaDetalle($db);
         $stmt = $db->prepare(
             "SELECT cd.*,
                     pd.id AS detalle_id,
                     pd.producto_id AS producto_cabecera_id,
+                    cb.nombre AS combo_nombre,
+                    cb.sku AS combo_sku,
+                    cb.precio AS combo_precio,
                     p.nombre AS producto_nombre,
                     COALESCE(NULLIF(pd.sku,''), p.sku_base) AS sku_base,
                     COALESCE(NULLIF(p.codigo_producto,''), NULLIF(pd.codigo_detalle,''), pd.sku) AS codigo_producto,
@@ -103,6 +124,7 @@ class Pedido
              FROM pedido_detalle cd
              LEFT JOIN producto_detalles pd ON pd.id = cd.producto_id
              LEFT JOIN productos p ON p.id = COALESCE(pd.producto_id, cd.producto_id)
+             LEFT JOIN combos cb ON cb.id = cd.combo_id
              LEFT JOIN colores c ON c.id = pd.idcolor
              LEFT JOIN tallas t ON t.id = pd.idtalla
              LEFT JOIN marcas m ON m.id = p.idmarca
@@ -118,6 +140,8 @@ class Pedido
     public static function crear(array $datos, int $usuarioId = 0): int
     {
         $db = Database::conectar();
+        DeudaCobro::asegurarTabla($db);
+        self::asegurarTablaDetalle($db);
         $db->beginTransaction();
         try {
             $enc = self::validarEncabezado($db, $datos);
@@ -130,10 +154,10 @@ class Pedido
             $stmt = $db->prepare(
                 "INSERT INTO pedidos
                     (numero_pedido, cliente_id, factura_numero, fecha_factura, fecha_pedido, almacen_id, ubicacion_id,
-                     subtotal, descuento, iva_tasa, iva_monto, igtf_tasa, igtf_monto, total, estado, tipo_pago, forma_pago, pago_detalle, num_cuotas, periodo_dias, observaciones, usuario_id, moneda, tasa_cambio, modo_tasa)
+                     subtotal, descuento, iva_tasa, iva_monto, igtf_tasa, igtf_monto, total, estado, tipo_pago, num_cuotas, periodo_dias, observaciones, usuario_id, moneda, tasa_cambio, modo_tasa, es_delivery, tipo_entrega)
                  VALUES
                     (:numero, :cliente_id, :factura, :fecha_factura, :fecha, :almacen_id, :ubicacion_id,
-                     :subtotal, :descuento, :iva_tasa, :iva_monto, :igtf_tasa, :igtf_monto, :total, 'borrador', :tipo_pago, :forma_pago, :pago_detalle, :num_cuotas, :periodo_dias, :obs, :usuario_id, :moneda, :tasa_cambio, :modo_tasa)"
+                     :subtotal, :descuento, :iva_tasa, :iva_monto, :igtf_tasa, :igtf_monto, :total, 'borrador', :tipo_pago, :num_cuotas, :periodo_dias, :obs, :usuario_id, :moneda, :tasa_cambio, :modo_tasa, :es_delivery, :tipo_entrega)"
             );
             $stmt->execute([
                 ':numero' => $numero,
@@ -151,8 +175,6 @@ class Pedido
                 ':igtf_monto' => $totales['igtf_monto'],
                 ':total' => $totales['total'],
                 ':tipo_pago' => $enc['tipo_pago'],
-                ':forma_pago' => $enc['forma_pago'],
-                ':pago_detalle' => $enc['pago_detalle'],
                 ':num_cuotas' => $enc['num_cuotas'],
                 ':periodo_dias' => $enc['periodo_dias'],
                 ':obs' => $enc['observaciones'],
@@ -160,12 +182,15 @@ class Pedido
                 ':moneda' => $enc['moneda'],
                 ':tasa_cambio' => $enc['tasa_cambio'],
                 ':modo_tasa' => $enc['modo_tasa'],
+                ':es_delivery' => $enc['es_delivery'],
+                ':tipo_entrega' => $enc['tipo_entrega'],
             ]);
             $pedidoId = (int) $db->lastInsertId();
             self::reemplazarDetalle($db, $pedidoId, $detalle);
             self::sincronizarCuotas($db, $pedidoId, $enc['tipo_pago'], (float) $totales['total'], (int) ($enc['num_cuotas'] ?? 2), (int) ($enc['periodo_dias'] ?? 15), $enc['fecha_pedido'], $datos['cuotas'] ?? null);
 
             $db->commit();
+            try { DeudaCobro::sincronizarPedido($pedidoId); } catch (Throwable $e) {}
             return $pedidoId;
         } catch (Throwable $e) {
             if ($db->inTransaction()) $db->rollBack();
@@ -176,6 +201,8 @@ class Pedido
     public static function actualizar(int $id, array $datos): bool
     {
         $db = Database::conectar();
+        DeudaCobro::asegurarTabla($db);
+        self::asegurarTablaDetalle($db);
         $db->beginTransaction();
         try {
             $actual = self::obtenerPorId($id);
@@ -207,9 +234,11 @@ class Pedido
                     subtotal = :subtotal, descuento = :descuento,
                     iva_tasa = :iva_tasa, iva_monto = :iva_monto,
                     igtf_tasa = :igtf_tasa, igtf_monto = :igtf_monto,
-                    total = :total, tipo_pago = :tipo_pago, forma_pago = :forma_pago, pago_detalle = :pago_detalle,
+                    total = :total, tipo_pago = :tipo_pago,
                     num_cuotas = :num_cuotas, periodo_dias = :periodo_dias, observaciones = :obs,
-                    moneda = :moneda, tasa_cambio = :tasa_cambio, modo_tasa = :modo_tasa
+                    moneda = :moneda, tasa_cambio = :tasa_cambio, modo_tasa = :modo_tasa,
+                    es_delivery = :es_delivery,
+                    tipo_entrega = :tipo_entrega
                  WHERE id = :id AND estado = 'borrador'"
             );
             $stmt->execute([
@@ -229,19 +258,20 @@ class Pedido
                 ':igtf_monto' => $totales['igtf_monto'],
                 ':total' => $totales['total'],
                 ':tipo_pago' => $enc['tipo_pago'],
-                ':forma_pago' => $enc['forma_pago'],
-                ':pago_detalle' => $enc['pago_detalle'],
                 ':num_cuotas' => $enc['num_cuotas'],
                 ':periodo_dias' => $enc['periodo_dias'],
                 ':obs' => $enc['observaciones'],
                 ':moneda' => $enc['moneda'],
                 ':tasa_cambio' => $enc['tasa_cambio'],
                 ':modo_tasa' => $enc['modo_tasa'],
+                ':es_delivery' => $enc['es_delivery'],
+                ':tipo_entrega' => $enc['tipo_entrega'],
             ]);
 
             self::reemplazarDetalle($db, $id, $detalle);
             self::sincronizarCuotas($db, $id, $enc['tipo_pago'], (float) $totales['total'], (int) ($enc['num_cuotas'] ?? 2), (int) ($enc['periodo_dias'] ?? 15), $enc['fecha_pedido'], $datos['cuotas'] ?? null);
             $db->commit();
+            try { DeudaCobro::sincronizarPedido($id); } catch (Throwable $e) {}
             return true;
         } catch (Throwable $e) {
             if ($db->inTransaction()) $db->rollBack();
@@ -252,6 +282,7 @@ class Pedido
     public static function procesar(int $id, int $usuarioId = 0): array
     {
         $db = Database::conectar();
+        self::asegurarTablaDetalle($db);
         $db->beginTransaction();
         try {
             $pedido = self::obtenerPorIdForUpdate($db, $id);
@@ -265,10 +296,46 @@ class Pedido
 
             $movimientos = [];
             foreach ($detalle as $linea) {
-                $productoId = (int) $linea['producto_id'];
                 $cantidad = (int) $linea['cantidad'];
                 if ($cantidad <= 0) throw new InvalidArgumentException('Cantidad inválida en detalle de pedido');
 
+                $referencia = $pedido['numero_pedido'] . ($pedido['factura_numero'] ? ' / FAC ' . $pedido['factura_numero'] : '');
+
+                if (($linea['tipo_linea'] ?? 'producto') === 'combo') {
+                    $combo = Combo::obtenerPorId((int) $linea['combo_id']);
+                    if (!$combo) throw new RuntimeException('El combo del pedido ya no existe');
+                    if ((int) ($combo['idestatus'] ?? 0) !== 1) throw new RuntimeException("El combo '{$combo['nombre']}' está inactivo");
+
+                    foreach ($combo['detalle'] as $comp) {
+                        $requerido = (int) round((float) $comp['cantidad'] * $cantidad);
+                        if ($requerido <= 0) continue;
+
+                        $detalleProd = self::detalleProductoParaCombo($db, (int) $comp['producto_id']);
+                        if (!$detalleProd) throw new RuntimeException("El componente '{$comp['producto_nombre']}' no tiene una variante activa de inventario");
+
+                        $ubic = self::ubicacionConStock($db, (int) $detalleProd['id'], $requerido);
+                        if (!$ubic) throw new RuntimeException("Stock insuficiente para '{$comp['producto_nombre']}' al procesar el combo '{$combo['nombre']}'");
+
+                        $movId = Inventario::registrar([
+                            'tipo' => 'venta',
+                            'producto_id' => (int) $detalleProd['id'],
+                            'cantidad' => $requerido,
+                            'almacen_origen_id' => (int) $ubic['almacen_id'],
+                            'ubicacion_origen_id' => (int) $ubic['ubicacion_id'],
+                            'costo_unitario' => $comp['producto_precio'] ?? null,
+                            'referencia' => $referencia,
+                            'motivo' => 'Procesamiento de pedido (combo ' . $combo['nombre'] . ')',
+                            'concepto' => 'pedido_combo',
+                            'usuario_id' => $usuarioId > 0 ? $usuarioId : null,
+                            'origen_tipo' => 'pedido_combo',
+                            'origen_id' => $id,
+                        ]);
+                        $movimientos[] = $movId;
+                    }
+                    continue;
+                }
+
+                $productoId = (int) $linea['producto_id'];
                 $almacenLinea = (int) ($linea['almacen_id'] ?? $pedido['almacen_id'] ?? 0);
                 $ubicacionLinea = !empty($linea['ubicacion_id']) ? (int) $linea['ubicacion_id'] : (!empty($pedido['ubicacion_id']) ? (int) $pedido['ubicacion_id'] : null);
                 if ($almacenLinea <= 0) throw new RuntimeException('Falta almacén en una línea del pedido');
@@ -283,7 +350,7 @@ class Pedido
                     'almacen_origen_id' => $almacenLinea,
                     'ubicacion_origen_id' => $ubicacionLinea,
                     'costo_unitario' => $linea['costo_unitario'],
-                    'referencia' => $pedido['numero_pedido'] . ($pedido['factura_numero'] ? ' / FAC ' . $pedido['factura_numero'] : ''),
+                    'referencia' => $referencia,
                     'motivo' => 'Procesamiento de pedido',
                     'concepto' => 'pedido',
                     'usuario_id' => $usuarioId > 0 ? $usuarioId : null,
@@ -304,6 +371,7 @@ class Pedido
             ]);
 
             $db->commit();
+            try { DeudaCobro::sincronizarPedido($id); } catch (Throwable $e) {}
             return ['pedido_id' => $id, 'estado' => 'procesada', 'movimientos' => $movimientos];
         } catch (Throwable $e) {
             if ($db->inTransaction()) $db->rollBack();
@@ -314,6 +382,7 @@ class Pedido
     public static function revertir(int $id, int $usuarioId = 0, string $motivo = ''): array
     {
         $db = Database::conectar();
+        self::asegurarTablaDetalle($db);
         $db->beginTransaction();
         try {
             $pedido = self::obtenerPorIdForUpdate($db, $id);
@@ -332,7 +401,12 @@ class Pedido
             $movimientos = [];
             if ($estado === 'procesada') {
                 $detalle = self::obtenerDetalle($id);
+                $tieneCombos = false;
                 foreach ($detalle as $linea) {
+                    if (($linea['tipo_linea'] ?? 'producto') === 'combo') {
+                        $tieneCombos = true;
+                        continue;
+                    }
                     $almacenLinea = (int) ($linea['almacen_id'] ?? $pedido['almacen_id'] ?? 0);
                     $ubicacionLinea = !empty($linea['ubicacion_id']) ? (int) $linea['ubicacion_id'] : (!empty($pedido['ubicacion_id']) ? (int) $pedido['ubicacion_id'] : Inventario::ubicacionDefault($almacenLinea));
                     if ($almacenLinea <= 0 || $ubicacionLinea === null) throw new RuntimeException('No se pudo determinar almacén/ubicación para revertir una línea');
@@ -352,6 +426,34 @@ class Pedido
                     ]);
                     $movimientos[] = $movId;
                 }
+
+                // Los combos se revierten devolviendo exactamente los movimientos
+                // que se generaron al procesarlos (concepto pedido_combo).
+                if ($tieneCombos) {
+                    $stmtMov = $db->prepare(
+                        "SELECT producto_id, cantidad, almacen_origen_id, ubicacion_origen_id, costo_unitario
+                         FROM movimientos_inventario
+                         WHERE origen_tipo = 'pedido_combo' AND origen_id = :id AND tipo = 'venta'"
+                    );
+                    $stmtMov->execute([':id' => $id]);
+                    foreach ($stmtMov->fetchAll() as $mov) {
+                        $movId = Inventario::registrar([
+                            'tipo' => 'entrada',
+                            'producto_id' => (int) $mov['producto_id'],
+                            'cantidad' => (int) $mov['cantidad'],
+                            'almacen_destino_id' => (int) $mov['almacen_origen_id'],
+                            'ubicacion_destino_id' => (int) $mov['ubicacion_origen_id'],
+                            'costo_unitario' => $mov['costo_unitario'],
+                            'referencia' => $pedido['numero_pedido'] . ' REV',
+                            'motivo' => $motivo !== '' ? $motivo : 'Reversión de pedido (combo)',
+                            'concepto' => 'reversion_pedido',
+                            'usuario_id' => $usuarioId > 0 ? $usuarioId : null,
+                            'origen_tipo' => 'pedido_reversion',
+                            'origen_id' => $id,
+                        ]);
+                        $movimientos[] = $movId;
+                    }
+                }
             }
 
             $stmt = $db->prepare(
@@ -365,6 +467,7 @@ class Pedido
             ]);
 
             $db->commit();
+            try { DeudaCobro::sincronizarPedido($id); } catch (Throwable $e) {}
             return ['pedido_id' => $id, 'estado' => 'anulada', 'movimientos' => $movimientos];
         } catch (Throwable $e) {
             if ($db->inTransaction()) $db->rollBack();
@@ -392,6 +495,62 @@ class Pedido
         return $fila ?: null;
     }
 
+    /**
+     * Garantiza las columnas para vender combos como línea del pedido.
+     * Debe llamarse SIEMPRE antes de abrir una transacción (DDL hace commit implícito).
+     */
+    private static function asegurarTablaDetalle(PDO $db): void
+    {
+        try {
+            $columnasInfo = $db->query("SHOW COLUMNS FROM pedido_detalle")->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {
+            return;
+        }
+        if (!$columnasInfo) return;
+        $columnas = array_column($columnasInfo, 'Field');
+        $info = [];
+        foreach ($columnasInfo as $c) $info[$c['Field']] = $c;
+
+        if (!in_array('tipo_linea', $columnas, true)) {
+            $db->exec("ALTER TABLE pedido_detalle ADD COLUMN tipo_linea VARCHAR(12) NOT NULL DEFAULT 'producto' AFTER producto_id");
+        }
+        if (!in_array('combo_id', $columnas, true)) {
+            $db->exec("ALTER TABLE pedido_detalle ADD COLUMN combo_id INT(11) NULL DEFAULT NULL AFTER tipo_linea");
+        }
+        // Permitir NULL en producto_id para líneas de combo (el FK permite NULL).
+        if (isset($info['producto_id']) && strtoupper((string) $info['producto_id']['Null']) === 'NO') {
+            $db->exec("ALTER TABLE pedido_detalle MODIFY COLUMN producto_id INT(11) NULL DEFAULT NULL");
+        }
+    }
+
+    /** Resuelve el detalle (variante) de inventario para un producto de un combo. */
+    private static function detalleProductoParaCombo(PDO $db, int $productoId): ?array
+    {
+        $stmt = $db->prepare(
+            "SELECT id, producto_id FROM producto_detalles
+             WHERE producto_id = :p AND idestatus = 1
+             ORDER BY stock DESC, id ASC LIMIT 1"
+        );
+        $stmt->execute([':p' => $productoId]);
+        $fila = $stmt->fetch();
+        return $fila ?: null;
+    }
+
+    /** Busca una ubicación con stock suficiente para descontar un componente de combo. */
+    private static function ubicacionConStock(PDO $db, int $productoDetalleId, int $cantidad): ?array
+    {
+        $stmt = $db->prepare(
+            "SELECT i.ubicacion_id, u.almacen_id, i.cantidad
+             FROM inventario i
+             JOIN ubicaciones u ON u.id = i.ubicacion_id
+             WHERE i.producto_id = :p AND i.cantidad >= :cant
+             ORDER BY i.cantidad DESC, i.id ASC LIMIT 1"
+        );
+        $stmt->execute([':p' => $productoDetalleId, ':cant' => $cantidad]);
+        $fila = $stmt->fetch();
+        return $fila ?: null;
+    }
+
     private static function validarEncabezado(PDO $db, array $datos, ?array $actual = null): array
     {
         $clienteId = (int) ($datos['cliente_id'] ?? $actual['cliente_id'] ?? 0);
@@ -401,10 +560,6 @@ class Pedido
         $obs = self::nuloOVacio($datos['observaciones'] ?? $actual['observaciones'] ?? null);
         $tipoPago = strtolower(trim((string) ($datos['tipo_pago'] ?? $actual['tipo_pago'] ?? 'contado')));
         if (!in_array($tipoPago, ['contado', 'credito'], true)) $tipoPago = 'contado';
-        $formaPago = self::nuloOVacio($datos['forma_pago'] ?? $actual['forma_pago'] ?? null);
-        $pagoDetalle = $datos['pago_detalle'] ?? $actual['pago_detalle'] ?? null;
-        if (is_array($pagoDetalle)) $pagoDetalle = json_encode($pagoDetalle, JSON_UNESCAPED_UNICODE);
-        $pagoDetalle = self::nuloOVacio($pagoDetalle);
         $numCuotas = isset($datos['num_cuotas']) ? max(1, (int) $datos['num_cuotas']) : (isset($actual['num_cuotas']) ? max(1, (int) $actual['num_cuotas']) : 2);
         $periodoDias = isset($datos['periodo_dias']) ? max(1, (int) $datos['periodo_dias']) : (isset($actual['periodo_dias']) ? max(1, (int) $actual['periodo_dias']) : 15);
 
@@ -426,6 +581,11 @@ class Pedido
         $modoTasa = strtolower(trim((string) ($datos['modo_tasa'] ?? $actual['modo_tasa'] ?? 'ajuste')));
         $modosPermitidos = ['usd_bcv', 'eur_bcv', 'usdt', 'ajuste'];
         if (!in_array($modoTasa, $modosPermitidos, true)) $modoTasa = 'ajuste';
+        $esDelivery = isset($datos['es_delivery']) ? ((int) $datos['es_delivery'] ? 1 : 0) : ((int) ($actual['es_delivery'] ?? 0) ? 1 : 0);
+        $tiposEntrega = ['Local', 'Delivery Gratis', 'Delivery Pago', 'Encomienda', 'Punto de Encuentro', 'Otro'];
+        $tipoEntrega = trim((string) ($datos['tipo_entrega'] ?? $actual['tipo_entrega'] ?? 'Local'));
+        if (!in_array($tipoEntrega, $tiposEntrega, true)) $tipoEntrega = 'Local';
+        if ($tipoEntrega !== 'Local') $esDelivery = 1;
 
         return [
             'cliente_id' => $clienteId,
@@ -436,13 +596,13 @@ class Pedido
             'fecha_factura' => $fechaFactura,
             'observaciones' => $obs,
             'tipo_pago' => $tipoPago,
-            'forma_pago' => $tipoPago === 'contado' ? $formaPago : null,
-            'pago_detalle' => $tipoPago === 'contado' ? $pagoDetalle : null,
             'num_cuotas' => $tipoPago === 'credito' ? $numCuotas : null,
             'periodo_dias' => $tipoPago === 'credito' ? $periodoDias : null,
             'moneda' => $moneda,
             'tasa_cambio' => round($tasaCambio, 6),
             'modo_tasa' => $modoTasa,
+            'es_delivery' => $esDelivery,
+            'tipo_entrega' => $tipoEntrega,
         ];
     }
 
@@ -453,17 +613,61 @@ class Pedido
         $vistos = [];
         foreach ($detalle as $i => $linea) {
             if (!is_array($linea)) continue;
-            $productoId = (int) ($linea['producto_id'] ?? 0);
+
+            $tipoLinea = strtolower(trim((string) ($linea['tipo_linea'] ?? 'producto')));
+            if (!in_array($tipoLinea, ['producto', 'combo'], true)) $tipoLinea = 'producto';
+
             $cantidad = (int) ($linea['cantidad'] ?? 0);
-            $costo = (float) ($linea['costo_unitario'] ?? 0);
+            $precio = isset($linea['precio']) && $linea['precio'] !== '' ? (float) $linea['precio'] : null;
             $descuento = (float) ($linea['descuento'] ?? 0);
+
+            if ($cantidad <= 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": la cantidad debe ser mayor a 0");
+            if ($precio !== null && $precio < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el precio no puede ser negativo");
+            if ($descuento < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el descuento no puede ser negativo");
+
+            if ($tipoLinea === 'combo') {
+                $comboId = (int) ($linea['combo_id'] ?? 0);
+                if ($comboId <= 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": combo inválido");
+                if (isset($vistos['combo:' . $comboId])) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el combo ya fue agregado");
+                $vistos['combo:' . $comboId] = true;
+
+                $combo = Combo::obtenerPorId($comboId);
+                if (!$combo) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el combo no existe");
+                if ((int) ($combo['idestatus'] ?? 0) !== 1) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el combo está inactivo");
+
+                $disponibles = (int) ($combo['disponibilidad'] ?? 0);
+                if ($disponibles < $cantidad) {
+                    throw new InvalidArgumentException("Línea " . ($i + 1) . ": stock insuficiente para el combo '{$combo['nombre']}'. Disponible: {$disponibles}");
+                }
+
+                $precioCombo = $precio !== null ? $precio : (float) ($combo['precio'] ?? 0);
+                $importe = ($cantidad * $precioCombo) - $descuento;
+                if ($importe < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el importe no puede ser negativo");
+
+                $out[] = [
+                    'tipo_linea' => 'combo',
+                    'combo_id' => $comboId,
+                    'producto_id' => null,
+                    'almacen_id' => null,
+                    'ubicacion_id' => null,
+                    'cantidad' => $cantidad,
+                    'costo_unitario' => 0.0,
+                    'precio' => round($precioCombo, 2),
+                    'descuento' => round($descuento, 2),
+                    'importe' => round($importe, 2),
+                    'lote' => null,
+                    'fecha_vencimiento' => null,
+                ];
+                continue;
+            }
+
+            $productoId = (int) ($linea['producto_id'] ?? 0);
+            $costo = (float) ($linea['costo_unitario'] ?? 0);
             $almacenId = (int) ($linea['almacen_id'] ?? 0);
             $ubicacionId = array_key_exists('ubicacion_id', $linea) ? $linea['ubicacion_id'] : null;
             $ubicacionId = ($ubicacionId === '' || $ubicacionId === null) ? null : (int) $ubicacionId;
             if ($productoId <= 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": producto inválido");
-            if ($cantidad <= 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": la cantidad debe ser mayor a 0");
             if ($costo < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el costo no puede ser negativo");
-            if ($descuento < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el descuento no puede ser negativo");
             if ($almacenId <= 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": selecciona un almacén");
             if (isset($vistos[$productoId])) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el producto ya fue agregado");
             $vistos[$productoId] = true;
@@ -486,12 +690,13 @@ class Pedido
             }
             if ($ubicacionId === null) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el almacén no tiene ubicaciones");
 
-            $importe = ($cantidad * $costo) - $descuento;
+            // Importe de venta = cantidad * precio (no costo).
+            $baseImporte = $precio !== null ? $precio : $costo;
+            $importe = ($cantidad * $baseImporte) - $descuento;
             if ($importe < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el importe no puede ser negativo");
-
-            $precio = isset($linea['precio']) && $linea['precio'] !== '' ? (float) $linea['precio'] : null;
-            if ($precio !== null && $precio < 0) throw new InvalidArgumentException("Línea " . ($i + 1) . ": el precio no puede ser negativo");
             $out[] = [
+                'tipo_linea' => 'producto',
+                'combo_id' => null,
                 'producto_id' => $productoId,
                 'almacen_id' => $almacenId,
                 'ubicacion_id' => $ubicacionId,
@@ -534,13 +739,15 @@ class Pedido
         $del = $db->prepare("DELETE FROM pedido_detalle WHERE pedido_id = :id");
         $del->execute([':id' => $pedidoId]);
         $ins = $db->prepare(
-            "INSERT INTO pedido_detalle (pedido_id, producto_id, almacen_id, ubicacion_id, cantidad, costo_unitario, precio, descuento, importe, lote, fecha_vencimiento)
-             VALUES (:pedido_id, :producto_id, :almacen_id, :ubicacion_id, :cantidad, :costo, :precio, :descuento, :importe, :lote, :fv)"
+            "INSERT INTO pedido_detalle (pedido_id, producto_id, tipo_linea, combo_id, almacen_id, ubicacion_id, cantidad, costo_unitario, precio, descuento, importe, lote, fecha_vencimiento)
+             VALUES (:pedido_id, :producto_id, :tipo_linea, :combo_id, :almacen_id, :ubicacion_id, :cantidad, :costo, :precio, :descuento, :importe, :lote, :fv)"
         );
         foreach ($detalle as $l) {
             $ins->execute([
                 ':pedido_id' => $pedidoId,
                 ':producto_id' => $l['producto_id'],
+                ':tipo_linea' => $l['tipo_linea'] ?? 'producto',
+                ':combo_id' => $l['combo_id'] ?? null,
                 ':almacen_id' => $l['almacen_id'],
                 ':ubicacion_id' => $l['ubicacion_id'],
                 ':cantidad' => $l['cantidad'],
@@ -622,30 +829,39 @@ class Pedido
 
     private static function sincronizarCuotas(PDO $db, int $pedidoId, string $tipoPago, float $total, int $numCuotas, int $periodoDias, string $baseFecha, ?array $cuotasManuales = null): void
     {
-        $del = $db->prepare("DELETE FROM pedido_cuotas WHERE pedido_id = :id");
+        // La programacion de cuotas vive en el modulo de deudas y cobros.
+        $del = $db->prepare("DELETE FROM deudas_cobros
+                             WHERE pedido_id = :id AND estado <> 'pagado' AND monto_pagado <= 0");
         $del->execute([':id' => $pedidoId]);
         if ($tipoPago !== 'credito') return;
 
+        $pedidoStmt = $db->prepare("SELECT cliente_id, moneda, tasa_cambio FROM pedidos WHERE id = :id LIMIT 1");
+        $pedidoStmt->execute([':id' => $pedidoId]);
+        $pedido = $pedidoStmt->fetch();
+        if (!$pedido) return;
+
+        $ins = $db->prepare("INSERT INTO deudas_cobros
+                (pedido_id, cliente_id, tipo_pago, numero_cuota, monto, monto_pagado,
+                 fecha_vencimiento, estado, moneda, tasa_cambio)
+            VALUES
+                (:pid, :cli, 'credito', :n, :monto, 0, :fecha, 'pendiente', :moneda, :tasa)");
+
         if (is_array($cuotasManuales) && count($cuotasManuales) > 0) {
-            $ins = $db->prepare("INSERT INTO pedido_cuotas (pedido_id, numero_cuota, fecha_vencimiento, monto, estado, forma_pago, referencia, fecha_pago, notas) VALUES (:pid,:n,:fecha,:monto,:estado,:forma_pago,:referencia,:fecha_pago,:notas)");
             $n = 0;
             foreach ($cuotasManuales as $c) {
                 if (!is_array($c)) continue;
                 $n++;
                 $fecha = trim((string) ($c['fecha_vencimiento'] ?? ''));
-                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) throw new InvalidArgumentException("Cuota {$n}: fecha inválida");
+                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) throw new InvalidArgumentException("Cuota {$n}: fecha invalida");
                 $monto = round(max(0, (float) ($c['monto'] ?? 0)), 2);
-                $estado = in_array(($c['estado'] ?? 'pendiente'), ['pendiente','pagado'], true) ? $c['estado'] : 'pendiente';
                 $ins->execute([
                     ':pid' => $pedidoId,
+                    ':cli' => (int) $pedido['cliente_id'],
                     ':n' => (int) ($c['numero_cuota'] ?? $n),
-                    ':fecha' => $fecha,
                     ':monto' => $monto,
-                    ':estado' => $estado,
-                    ':forma_pago' => self::nuloOVacio($c['forma_pago'] ?? null),
-                    ':referencia' => self::nuloOVacio($c['referencia'] ?? null),
-                    ':fecha_pago' => self::nuloOVacio($c['fecha_pago'] ?? null),
-                    ':notas' => self::nuloOVacio($c['notas'] ?? null),
+                    ':fecha' => $fecha,
+                    ':moneda' => (string) ($pedido['moneda'] ?: 'USD'),
+                    ':tasa' => (float) ($pedido['tasa_cambio'] ?: 1),
                 ]);
             }
             if ($n > 0) return;
@@ -655,79 +871,43 @@ class Pedido
         $fechas = self::calcularFechasCuotas($baseFecha, $numCuotas, $periodoDias);
         $montoBase = round($total / $numCuotas, 2);
         $acum = 0.0;
-        $ins = $db->prepare("INSERT INTO pedido_cuotas (pedido_id, numero_cuota, fecha_vencimiento, monto, estado) VALUES (:pid, :n, :fecha, :monto, 'pendiente')");
         for ($i = 0; $i < $numCuotas; $i++) {
             $monto = ($i === $numCuotas - 1) ? round(max(0, $total - $acum), 2) : $montoBase;
             $acum += $monto;
-            $ins->execute([':pid' => $pedidoId, ':n' => $i + 1, ':fecha' => $fechas[$i], ':monto' => $monto]);
+            $ins->execute([
+                ':pid' => $pedidoId,
+                ':cli' => (int) $pedido['cliente_id'],
+                ':n' => $i + 1,
+                ':monto' => $monto,
+                ':fecha' => $fechas[$i],
+                ':moneda' => (string) ($pedido['moneda'] ?: 'USD'),
+                ':tasa' => (float) ($pedido['tasa_cambio'] ?: 1),
+            ]);
         }
     }
 
     public static function obtenerCuotas(int $pedidoId): array
     {
-        $db = Database::conectar();
-        $stmt = $db->prepare("SELECT * FROM pedido_cuotas WHERE pedido_id = :id ORDER BY numero_cuota ASC, fecha_vencimiento ASC");
-        $stmt->execute([':id' => $pedidoId]);
-        return $stmt->fetchAll();
+        return DeudaCobro::cuotasPedido($pedidoId);
     }
 
     public static function guardarCuotas(int $pedidoId, array $cuotas): array
     {
-        $db = Database::conectar();
-        $pedido = self::obtenerPorId($pedidoId);
-        if (!$pedido) throw new RuntimeException("Pedido #{$pedidoId} no encontrado");
-        if (($pedido['tipo_pago'] ?? 'contado') !== 'credito') throw new RuntimeException('El pedido no es a crédito');
-        $db->beginTransaction();
-        try {
-            $del = $db->prepare("DELETE FROM pedido_cuotas WHERE pedido_id = :id");
-            $del->execute([':id' => $pedidoId]);
-            $ins = $db->prepare("INSERT INTO pedido_cuotas (pedido_id, numero_cuota, fecha_vencimiento, monto, estado, forma_pago, referencia, fecha_pago, notas) VALUES (:pid,:n,:fecha,:monto,:estado,:forma_pago,:referencia,:fecha_pago,:notas)");
-            $n = 0;
-            foreach ($cuotas as $c) {
-                if (!is_array($c)) continue;
-                $n++;
-                $fecha = trim((string) ($c['fecha_vencimiento'] ?? ''));
-                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) throw new InvalidArgumentException("Cuota {$n}: fecha inválida");
-                $monto = round(max(0, (float) ($c['monto'] ?? 0)), 2);
-                $estado = in_array(($c['estado'] ?? 'pendiente'), ['pendiente','pagado'], true) ? $c['estado'] : 'pendiente';
-                $ins->execute([
-                    ':pid' => $pedidoId,
-                    ':n' => (int) ($c['numero_cuota'] ?? $n),
-                    ':fecha' => $fecha,
-                    ':monto' => $monto,
-                    ':estado' => $estado,
-                    ':forma_pago' => self::nuloOVacio($c['forma_pago'] ?? null),
-                    ':referencia' => self::nuloOVacio($c['referencia'] ?? null),
-                    ':fecha_pago' => self::nuloOVacio($c['fecha_pago'] ?? null),
-                    ':notas' => self::nuloOVacio($c['notas'] ?? null),
-                ]);
-            }
-            $db->commit();
-            return self::obtenerCuotas($pedidoId);
-        } catch (Throwable $e) {
-            if ($db->inTransaction()) $db->rollBack();
-            throw $e;
-        }
+        return DeudaCobro::guardarCuotas($pedidoId, $cuotas);
     }
 
     public static function registrarPagoCuota(int $pedidoId, int $cuotaId, array $datos): array
     {
         $db = Database::conectar();
-        $stmt = $db->prepare("SELECT id FROM pedido_cuotas WHERE id = :id AND pedido_id = :pid LIMIT 1");
+        DeudaCobro::asegurarTabla($db);
+
+        $stmt = $db->prepare("SELECT id FROM deudas_cobros WHERE id = :id AND pedido_id = :pid LIMIT 1");
         $stmt->execute([':id' => $cuotaId, ':pid' => $pedidoId]);
-        if (!$stmt->fetchColumn()) throw new RuntimeException('Cuota no encontrada');
-        $estado = in_array(($datos['estado'] ?? 'pagado'), ['pendiente','pagado'], true) ? $datos['estado'] : 'pagado';
-        $upd = $db->prepare("UPDATE pedido_cuotas SET estado=:estado, forma_pago=:forma_pago, referencia=:referencia, fecha_pago=:fecha_pago, notas=:notas WHERE id=:id AND pedido_id=:pid");
-        $upd->execute([
-            ':estado' => $estado,
-            ':forma_pago' => self::nuloOVacio($datos['forma_pago'] ?? null),
-            ':referencia' => self::nuloOVacio($datos['referencia'] ?? null),
-            ':fecha_pago' => self::nuloOVacio($datos['fecha_pago'] ?? null),
-            ':notas' => self::nuloOVacio($datos['notas'] ?? null),
-            ':id' => $cuotaId,
-            ':pid' => $pedidoId,
-        ]);
-        return self::obtenerCuotas($pedidoId);
+        $deudaId = (int) $stmt->fetchColumn();
+        if ($deudaId <= 0) throw new RuntimeException('Cuota no encontrada');
+
+        DeudaCobro::registrarPago($deudaId, $datos);
+        return DeudaCobro::cuotasPedido($pedidoId);
     }
 
     public static function registrarPagoContado(int $pedidoId, array $datos): array
@@ -735,12 +915,71 @@ class Pedido
         $db = Database::conectar();
         $pedido = self::obtenerPorId($pedidoId);
         if (!$pedido) throw new RuntimeException("Pedido #{$pedidoId} no encontrado");
-        $formaPago = self::nuloOVacio($datos['forma_pago'] ?? null);
-        $pagoDetalle = $datos['pago_detalle'] ?? null;
-        if (is_array($pagoDetalle)) $pagoDetalle = json_encode($pagoDetalle, JSON_UNESCAPED_UNICODE);
-        $pagoDetalle = self::nuloOVacio($pagoDetalle);
-        $stmt = $db->prepare("UPDATE pedidos SET tipo_pago='contado', forma_pago=:forma_pago, pago_detalle=:pago_detalle WHERE id=:id");
-        $stmt->execute([':forma_pago' => $formaPago, ':pago_detalle' => $pagoDetalle, ':id' => $pedidoId]);
+
+        DeudaCobro::asegurarTabla($db);
+        $stmt = $db->prepare("SELECT id FROM deudas_cobros
+                              WHERE pedido_id = :pid AND tipo_pago = 'contado'
+                              ORDER BY id ASC LIMIT 1");
+        $stmt->execute([':pid' => $pedidoId]);
+        $deudaId = (int) $stmt->fetchColumn();
+
+        if ($deudaId <= 0) {
+            $db->prepare("INSERT INTO deudas_cobros
+                    (pedido_id, cliente_id, tipo_pago, numero_cuota, monto, monto_pagado,
+                     fecha_vencimiento, estado, moneda, tasa_cambio)
+                VALUES
+                    (:pid, :cli, 'contado', 1, :monto, 0, :fecha, 'pendiente', :moneda, :tasa)")
+                ->execute([
+                    ':pid' => $pedidoId,
+                    ':cli' => (int) $pedido['cliente_id'],
+                    ':monto' => (float) $pedido['total'],
+                    ':fecha' => substr((string) $pedido['fecha_pedido'], 0, 10) ?: date('Y-m-d'),
+                    ':moneda' => (string) ($pedido['moneda'] ?: 'USD'),
+                    ':tasa' => (float) ($pedido['tasa_cambio'] ?: 1),
+                ]);
+            $deudaId = (int) $db->lastInsertId();
+        }
+
+        $detalle = $datos['pago_detalle'] ?? [];
+        if (!is_array($detalle)) $detalle = [];
+
+        DeudaCobro::registrarPago($deudaId, [
+            'estado' => $datos['estado'] ?? 'pagado',
+            'forma_pago' => $datos['forma_pago'] ?? null,
+            'banco' => $datos['banco'] ?? $detalle['banco'] ?? null,
+            'cedula' => $datos['cedula'] ?? $detalle['cedula'] ?? null,
+            'titular' => $datos['titular'] ?? $detalle['titular'] ?? null,
+            'referencia' => $datos['referencia'] ?? $detalle['referencia'] ?? null,
+            'fecha_pago' => $datos['fecha_pago'] ?? $detalle['fecha_pago'] ?? null,
+            'notas' => $datos['notas'] ?? $detalle['nota'] ?? null,
+            'monto_pagado' => $datos['monto_pagado'] ?? null,
+            'usuario_id' => $datos['usuario_id'] ?? null,
+        ]);
+
+        return self::obtenerPorId($pedidoId);
+    }
+
+    public static function marcarEntregado(int $pedidoId, int $usuarioId = 0, ?string $tipoEntrega = null): array
+    {
+        $db = Database::conectar();
+        $pedido = self::obtenerPorId($pedidoId);
+        if (!$pedido) throw new RuntimeException("Pedido #{$pedidoId} no encontrado");
+        if (!in_array($pedido['estado'], ['procesada'], true)) {
+            throw new RuntimeException('Solo se pueden marcar como entregados pedidos procesados');
+        }
+        try { DeudaCobro::sincronizarPedido($pedidoId); } catch (Throwable $e) {}
+        $pago = DeudaCobro::resumenPedido($pedidoId);
+        if (($pago['pago_estado'] ?? 'pendiente') !== 'pagado') {
+            throw new RuntimeException('No se puede entregar: el pedido tiene pago pendiente. Registra el pago en Deudas y Cobros antes de entregar.');
+        }
+        $tiposEntrega = ['Local', 'Delivery Gratis', 'Delivery Pago', 'Encomienda', 'Punto de Encuentro', 'Otro'];
+        $tipoEntrega = $tipoEntrega !== null ? trim($tipoEntrega) : null;
+        if ($tipoEntrega !== null && $tipoEntrega !== '' && !in_array($tipoEntrega, $tiposEntrega, true)) {
+            $tipoEntrega = null;
+        }
+        $esDelivery = ($tipoEntrega && $tipoEntrega !== 'Local') ? 1 : (int) ($pedido['es_delivery'] ?? 0);
+        $stmt = $db->prepare("UPDATE pedidos SET entregado_at = COALESCE(entregado_at, NOW()), entregado_por = :uid, tipo_entrega = COALESCE(:tipo_entrega, tipo_entrega), es_delivery = :es_delivery WHERE id = :id");
+        $stmt->execute([':uid' => $usuarioId > 0 ? $usuarioId : null, ':tipo_entrega' => ($tipoEntrega !== null && $tipoEntrega !== '') ? $tipoEntrega : null, ':es_delivery' => $esDelivery, ':id' => $pedidoId]);
         return self::obtenerPorId($pedidoId);
     }
 }

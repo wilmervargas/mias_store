@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import Icono from '../ui/Icono';
+﻿import { useEffect, useMemo, useState } from 'react';
+import Tabs from '../ui/Tabs';
 import { useAuth } from '../../context/AuthContext';
 import CrudProductos from './CrudProductos';
 import CrudCombos from './CrudCombos';
@@ -28,23 +28,7 @@ const ModuloProductos = ({ tabInicial = 'productos' }) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
-              tab === t.id
-                ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/20'
-                : 'bg-gray-900 text-gray-400 hover:text-white border border-gray-800'
-            }`}
-          >
-            <Icono nombre={t.icono} className="w-4 h-4" />
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs tabs={tabs} activa={tab} onChange={setTab} />
 
       <div>
         {tab === 'productos' && tabs.some((t) => t.id === 'productos') ? <CrudProductos /> : null}

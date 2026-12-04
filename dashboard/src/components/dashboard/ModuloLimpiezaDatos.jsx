@@ -103,12 +103,12 @@ export default function ModuloLimpiezaDatos() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-emerald-200 bg-white p-5 dark:border-emerald-500/30 dark:bg-gray-900">
+        <div className="rounded-2xl border border-emerald-200 bg-white p-5 dark:border-emerald-500/30 dark:bg-slate-900">
           <h3 className="flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-300">
             <Icono nombre="check" className="h-4 w-4" />
             Se conservará
           </h3>
-          <ul className="mt-3 space-y-2 text-[12px] text-gray-700 dark:text-gray-300">
+          <ul className="mt-3 space-y-2 text-[12px] text-slate-700 dark:text-slate-300">
             {CONSERVADOS.map((item) => (
               <li key={item} className="flex items-start gap-2">
                 <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
@@ -118,12 +118,12 @@ export default function ModuloLimpiezaDatos() {
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-rose-200 bg-white p-5 dark:border-rose-500/30 dark:bg-gray-900">
+        <div className="rounded-2xl border border-rose-200 bg-white p-5 dark:border-rose-500/30 dark:bg-slate-900">
           <h3 className="flex items-center gap-2 text-sm font-bold text-rose-700 dark:text-rose-300">
             <Icono nombre="papelera" className="h-4 w-4" />
             Se limpiará
           </h3>
-          <ul className="mt-3 space-y-2 text-[12px] text-gray-700 dark:text-gray-300">
+          <ul className="mt-3 space-y-2 text-[12px] text-slate-700 dark:text-slate-300">
             {LIMPIADOS.map((item) => (
               <li key={item} className="flex items-start gap-2">
                 <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
@@ -134,15 +134,15 @@ export default function ModuloLimpiezaDatos() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-        <h3 className="text-sm font-bold text-gray-900 dark:text-white">Confirmación de seguridad</h3>
-        <p className="mt-1 text-[12px] text-gray-500 dark:text-gray-400">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+        <h3 className="text-sm font-bold text-slate-900 dark:text-white">Confirmación de seguridad</h3>
+        <p className="mt-1 text-[12px] text-slate-500 dark:text-slate-400">
           Ingresa tu contraseña y escribe <span className="font-black text-rose-600 dark:text-rose-300">LIMPIAR</span> para habilitar el botón.
         </p>
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <label className="block">
-            <span className="mb-1.5 block text-[11px] font-bold text-gray-700 dark:text-gray-300">Contraseña del usuario</span>
+            <span className="mb-1.5 block text-[11px] font-bold text-slate-700 dark:text-slate-300">Contraseña del usuario</span>
             <CampoPassword
               value={password}
               onChange={setPassword}
@@ -153,14 +153,14 @@ export default function ModuloLimpiezaDatos() {
           </label>
 
           <label className="block">
-            <span className="mb-1.5 block text-[11px] font-bold text-gray-700 dark:text-gray-300">Escribe LIMPIAR para confirmar</span>
+            <span className="mb-1.5 block text-[11px] font-bold text-slate-700 dark:text-slate-300">Escribe LIMPIAR para confirmar</span>
             <input
               type="text"
               value={confirmacion}
               onChange={(e) => setConfirmacion(e.target.value)}
               placeholder="LIMPIAR"
               disabled={cargando}
-              className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-400/20 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-400/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               autoComplete="off"
               spellCheck={false}
             />
@@ -177,7 +177,7 @@ export default function ModuloLimpiezaDatos() {
           >
             Limpiar datos operativos
           </Boton>
-          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
             Solo superusuario. Esta acción no se puede deshacer.
           </span>
         </div>

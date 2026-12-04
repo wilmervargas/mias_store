@@ -19,13 +19,13 @@ export default function Navbar() {
                     {logo ? (
                         <img src={logo} alt={nombre} onError={() => setLogoError(true)} className="w-10 h-10 rounded-xl object-contain bg-white" />
                     ) : (
-                        <div className="w-10 h-10 rounded-xl bg-pink-500 flex items-center justify-center text-white font-black text-xl shadow-lg shadow-pink-500/25">
+                        <div className="w-10 h-10 rounded-xl bg-indigo-500 flex items-center justify-center text-white font-black text-xl shadow-lg shadow-indigo-500/25">
                             {String(nombre).trim().charAt(0).toUpperCase() || 'M'}
                         </div>
                     )}
                     <div>
                         <span className="text-xl font-black tracking-wider block">{nombre}</span>
-                        <span className="text-[10px] text-pink-500 font-mono font-bold">
+                        <span className="text-[10px] text-indigo-500 font-mono font-bold">
                             {empresa?.eslogan || 'Tienda online'}
                         </span>
                     </div>
@@ -59,7 +59,7 @@ export default function Navbar() {
                             }`}
                     >
                         <span className="text-base">🛒</span>
-                        <span className="text-xs font-bold font-mono bg-pink-500 text-white px-2 py-0.5 rounded-full">
+                        <span className="text-xs font-bold font-mono bg-indigo-500 text-white px-2 py-0.5 rounded-full">
                             {totalArticulos}
                         </span>
                     </button>

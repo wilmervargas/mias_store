@@ -438,9 +438,9 @@ const CrudUbicaciones = () => {
               {almacenes.map((a) => <option key={a.id} value={a.id}>{a.codigo} · {a.nombre}</option>)}
             </Select>
           </Campo>
-          <div className="rounded-xl border border-cyan-200 bg-cyan-50/70 px-3 py-2.5 dark:border-cyan-500/20 dark:bg-cyan-500/5">
-            <span className="text-[9px] font-black uppercase tracking-wider text-cyan-700 dark:text-cyan-400">Vista previa</span>
-            <p className="text-xs font-semibold text-gray-900 dark:text-white mt-0.5 break-words">{rutaPreview || '…'}</p>
+          <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2.5 dark:border-sky-500/20 dark:bg-sky-500/5">
+            <span className="text-[9px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-400">Vista previa</span>
+            <p className="text-xs font-semibold text-slate-900 dark:text-white mt-0.5 break-words">{rutaPreview || '…'}</p>
           </div>
         </div>
       );
@@ -472,13 +472,13 @@ const CrudUbicaciones = () => {
               const incluido = camposHasta(form.nivel_final).includes(t.campo);
               return (
                 <span key={t.id} className="inline-flex items-center gap-1.5">
-                  {idx > 0 && <span className="text-gray-300 dark:text-gray-700">›</span>}
+                  {idx > 0 && <span className="text-slate-300 dark:text-slate-700">›</span>}
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                     activo
-                      ? 'bg-cyan-600 text-white'
+                      ? 'bg-sky-600 text-white'
                       : incluido
-                        ? 'bg-cyan-100 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300'
-                        : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+                        ? 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
+                        : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
                   }`}>
                     {t.nombre}
                   </span>
@@ -504,8 +504,8 @@ const CrudUbicaciones = () => {
       return (
         <div className="space-y-4">
           {rutaPrevia && (
-            <div className="text-[11px] text-gray-500 dark:text-gray-400">
-              Ruta hasta ahora: <span className="font-semibold text-gray-700 dark:text-gray-200">{rutaPrevia}</span>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              Ruta hasta ahora: <span className="font-semibold text-slate-700 dark:text-slate-200">{rutaPrevia}</span>
             </div>
           )}
 
@@ -525,9 +525,9 @@ const CrudUbicaciones = () => {
             />
           </Campo>
 
-          <div className="rounded-xl border border-cyan-200 bg-cyan-50/70 px-3 py-2.5 dark:border-cyan-500/20 dark:bg-cyan-500/5">
-            <span className="text-[9px] font-black uppercase tracking-wider text-cyan-700 dark:text-cyan-400">Vista previa</span>
-            <p className="text-xs font-semibold text-gray-900 dark:text-white mt-0.5 break-words">{rutaPreview || '…'}</p>
+          <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2.5 dark:border-sky-500/20 dark:bg-sky-500/5">
+            <span className="text-[9px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-400">Vista previa</span>
+            <p className="text-xs font-semibold text-slate-900 dark:text-white mt-0.5 break-words">{rutaPreview || '…'}</p>
           </div>
         </div>
       );
@@ -559,20 +559,20 @@ const CrudUbicaciones = () => {
           </div>
         </Campo>
 
-        <div className="rounded-xl border border-cyan-200 bg-cyan-50/70 px-3 py-3 dark:border-cyan-500/20 dark:bg-cyan-500/5">
-          <span className="text-[9px] font-black uppercase tracking-wider text-cyan-700 dark:text-cyan-400">Resumen</span>
-          <p className="text-sm font-bold text-gray-900 dark:text-white mt-1 break-words">{rutaPreview || '…'}</p>
+        <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-3 dark:border-sky-500/20 dark:bg-sky-500/5">
+          <span className="text-[9px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-400">Resumen</span>
+          <p className="text-sm font-bold text-slate-900 dark:text-white mt-1 break-words">{rutaPreview || '…'}</p>
           <div className="flex flex-wrap gap-1.5 mt-2">
             {CAMPOS.map((campo) => {
               if (!String(form[campo] || '').trim()) return null;
               return (
-                <span key={campo} className="px-2 py-0.5 rounded-full bg-white/70 text-[10px] font-semibold text-cyan-800 border border-cyan-200 dark:bg-gray-900/40 dark:text-cyan-300 dark:border-cyan-500/30">
+                <span key={campo} className="px-2 py-0.5 rounded-full bg-white/70 text-[10px] font-semibold text-sky-800 border border-sky-200 dark:bg-slate-900/40 dark:text-sky-300 dark:border-sky-500/30">
                   {etiquetaDe(tipos, campo)}: {form[campo]}
                 </span>
               );
             })}
           </div>
-          <p className="text-[10px] text-cyan-700/80 dark:text-cyan-400/80 mt-2">
+          <p className="text-[10px] text-sky-700/80 dark:text-sky-400/80 mt-2">
             Nivel final: <span className="font-bold">{tipoFinal?.nombre || '—'}</span>
           </p>
         </div>
@@ -584,33 +584,33 @@ const CrudUbicaciones = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-black text-gray-900 dark:text-white">Ubicaciones</h2>
-          <p className="text-[11px] text-gray-500 mt-0.5">Un campo independiente por cada nivel físico</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Ubicaciones</h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Un campo independiente por cada nivel físico</p>
         </div>
         <div className="flex items-center gap-2">
-          <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-          <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+          <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+          <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
           <Boton variante="primario" icono="mas" onClick={() => abrirCrear()}>Nueva Ubicación</Boton>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/40 p-3">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 p-3">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[10px] font-black uppercase tracking-wider text-gray-500">Niveles</span>
+          <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">Niveles</span>
           {nivelesDisponibles.map((t, idx) => (
             <span key={t.id} className="inline-flex items-center gap-1.5">
-              {idx > 0 && <span className="text-gray-400 dark:text-gray-600">›</span>}
+              {idx > 0 && <span className="text-slate-400 dark:text-slate-600">›</span>}
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                 t.campo === 'general'
                   ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
-                  : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'
+                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
               }`}>
                 {t.nombre}
               </span>
             </span>
           ))}
         </div>
-        <p className="text-[10px] text-gray-500 mt-2">
+        <p className="text-[10px] text-slate-500 mt-2">
           General es un nivel terminal: solo llena su campo. Los demás niveles se llenan en orden desde Área.
         </p>
       </div>
@@ -677,27 +677,27 @@ const CrudUbicaciones = () => {
           const general = esGeneral(ubicacion);
           const filasGrupo = gruposAlmacen.get(index) || 0;
           return (
-            <tr key={ubicacion.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
+            <tr key={ubicacion.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
               {filasGrupo > 0 && (
-                <Td rowSpan={filasGrupo} className="align-top whitespace-nowrap border-r border-gray-100 bg-gray-50/60 dark:border-gray-800/60 dark:bg-gray-950/40">
-                  <div className="font-semibold text-gray-700 dark:text-gray-300">{ubicacion.almacen_codigo}</div>
-                  <div className="text-[10px] text-gray-400 truncate">{ubicacion.almacen}</div>
+                <Td rowSpan={filasGrupo} className="align-top whitespace-nowrap border-r border-slate-100 bg-slate-50/60 dark:border-slate-800/60 dark:bg-slate-950/40">
+                  <div className="font-semibold text-slate-700 dark:text-slate-300">{ubicacion.almacen_codigo}</div>
+                  <div className="text-[10px] text-slate-400 truncate">{ubicacion.almacen}</div>
                 </Td>
               )}
               <Td>
                 <div className="flex items-start gap-2">
-                  <span className={`mt-1 w-1.5 h-1.5 rounded-full shrink-0 ${general ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'}`} />
+                  <span className={`mt-1 w-1.5 h-1.5 rounded-full shrink-0 ${general ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} />
                   <div className="min-w-0">
                     {general ? (
-                      <div className="font-bold text-gray-900 dark:text-white break-words" title={ubicacion.ruta_nombre || ubicacion.ruta}>
+                      <div className="font-bold text-slate-900 dark:text-white break-words" title={ubicacion.ruta_nombre || ubicacion.ruta}>
                         {ubicacion.ruta_nombre || ubicacion.ruta}
                       </div>
                     ) : (
                       <div className="space-y-0.5">
                         {(ubicacion.niveles || []).map((n) => (
                           <div key={n.campo || n.label} className="flex items-baseline gap-1 text-[10px] leading-tight">
-                            <span className="w-16 shrink-0 text-right font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">{n.label}</span>
-                            <span className="break-words font-semibold text-gray-700 dark:text-gray-300">{n.valor}</span>
+                            <span className="w-16 shrink-0 text-right font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">{n.label}</span>
+                            <span className="break-words font-semibold text-slate-700 dark:text-slate-300">{n.valor}</span>
                           </div>
                         ))}
                       </div>
@@ -708,9 +708,9 @@ const CrudUbicaciones = () => {
                   </div>
                 </div>
               </Td>
-              <Td className="text-gray-400 whitespace-nowrap">{ubicacion.tipo_ubicacion}</Td>
-              <Td className="font-mono text-[10px] text-cyan-500">{ubicacion.codigo}</Td>
-              <Td align="right" className="text-gray-400">{fmtNumero(ubicacion.productos_acumulados || 0)}</Td>
+              <Td className="text-slate-400 whitespace-nowrap">{ubicacion.tipo_ubicacion}</Td>
+              <Td className="font-mono text-[10px] text-sky-500">{ubicacion.codigo}</Td>
+              <Td align="right" className="text-slate-400">{fmtNumero(ubicacion.productos_acumulados || 0)}</Td>
               <Td><BadgeEstado activo={activa} activoLabel="Activa" inactivoLabel="Inactiva" /></Td>
               <Td align="center"><Acciones>
                   <Boton tamano="sm" variante="neutral" icono="editar" onClick={() => abrirEditar(ubicacion)} title="Editar" aria-label="Editar"></Boton>
@@ -748,7 +748,7 @@ const CrudUbicaciones = () => {
                       ? 'Tiene stock o referencias en uso.'
                       : 'Eliminar definitivamente'}
                     onClick={() => eliminar(ubicacion)}
-                    aria-label="Eliminar"></Boton>
+                    aria-label="Eliminar" title="Eliminar"></Boton>
                 </Acciones>
               </Td>
             </tr>
@@ -815,10 +815,10 @@ const CrudUbicaciones = () => {
                     onClick={() => irAPaso(i)}
                     className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition-colors ${
                       activo
-                        ? 'bg-cyan-600 text-white border-cyan-600'
+                        ? 'bg-sky-600 text-white border-sky-600'
                         : completo
-                          ? 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-500/10 dark:text-cyan-300 dark:border-cyan-500/30'
-                          : 'bg-gray-50 text-gray-500 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'
+                          ? 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/30'
+                          : 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
                     }`}
                   >
                     {i + 1}. {p.titulo}
@@ -827,9 +827,9 @@ const CrudUbicaciones = () => {
               })}
             </div>
 
-            <div className="h-1 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+            <div className="h-1 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
               <div
-                className="h-full bg-cyan-500 transition-all"
+                className="h-full bg-sky-500 transition-all"
                 style={{ width: `${pasos.length ? ((paso + 1) / pasos.length) * 100 : 0}%` }}
               />
             </div>

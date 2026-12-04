@@ -71,7 +71,7 @@ export default function ModalProveedor({ proveedorEditar, onClose, onGuardado })
       footer={
         <>
           <Boton variante="neutral" onClick={onClose} type="button">Cancelar</Boton>
-          <Boton variante="primario" type="submit" form="form-proveedor" cargando={guardando} icono="guardar">
+          <Boton variante="exito" type="submit" form="form-proveedor" cargando={guardando} icono="guardar">
             {esEdicion ? 'Guardar cambios' : 'Crear proveedor'}
           </Boton>
         </>

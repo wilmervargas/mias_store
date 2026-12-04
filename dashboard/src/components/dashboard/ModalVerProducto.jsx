@@ -114,11 +114,11 @@ export default function ModalVerProducto({ producto, onClose }) {
       footer={<Boton variante="neutral" onClick={onClose}>Cerrar</Boton>}
     >
       <div className="space-y-4">
-        {cargando ? <div className="text-[11px] text-cyan-600 dark:text-cyan-300">Cargando información completa...</div> : null}
+        {cargando ? <div className="text-[11px] text-sky-600 dark:text-sky-300">Cargando información completa...</div> : null}
 
         <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.75fr] gap-4">
-          <div className="rounded-3xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-900/40">
-            <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-gray-950 min-h-[340px] sm:min-h-[460px] flex items-center justify-center">
+          <div className="rounded-3xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/40">
+            <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-950 min-h-[340px] sm:min-h-[460px] flex items-center justify-center">
               <img
                 src={activa?.src}
                 alt={p.nombre || 'Producto'}
@@ -130,8 +130,8 @@ export default function ModalVerProducto({ producto, onClose }) {
             {fotos.length > 1 && (
               <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                 {fotos.map((f, i) => (
-                  <button key={f.key} type="button" onClick={() => setFotoActiva(i)} className={`shrink-0 rounded-xl border overflow-hidden ${i === fotoActiva ? 'border-rose-500 ring-2 ring-rose-500/25' : 'border-gray-200 dark:border-gray-700'}`}>
-                    <img src={f.src} alt={`Foto ${i + 1}`} className="h-16 w-16 sm:h-20 sm:w-20 object-cover bg-white dark:bg-gray-950" />
+                  <button key={f.key} type="button" onClick={() => setFotoActiva(i)} className={`shrink-0 rounded-xl border overflow-hidden ${i === fotoActiva ? 'border-rose-500 ring-2 ring-rose-500/25' : 'border-slate-200 dark:border-slate-700'}`}>
+                    <img src={f.src} alt={`Foto ${i + 1}`} className="h-16 w-16 sm:h-20 sm:w-20 object-cover bg-white dark:bg-slate-950" />
                   </button>
                 ))}
               </div>
@@ -139,12 +139,12 @@ export default function ModalVerProducto({ producto, onClose }) {
           </div>
 
           <div className="space-y-3 min-w-0">
-            <div className="rounded-3xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900/40">
+            <div className="rounded-3xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/40">
               <div className="flex flex-wrap gap-2">
                 <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">{txt(p.categoria || p.categoria_nombre)}</span>
-                {p.subcategoria || p.subcategoria_nombre ? <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-bold text-gray-600 dark:bg-gray-800 dark:text-gray-300">{txt(p.subcategoria || p.subcategoria_nombre)}</span> : null}
+                {p.subcategoria || p.subcategoria_nombre ? <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{txt(p.subcategoria || p.subcategoria_nombre)}</span> : null}
               </div>
-              <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{txt(p.descripcion)}</p>
+              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{txt(p.descripcion)}</p>
 
               {(() => {
                 const costos = filas.length ? filas.map((f) => Number(f.costo)).filter((n) => Number.isFinite(n)) : [Number(p.costo)].filter((n) => Number.isFinite(n));
@@ -153,13 +153,13 @@ export default function ModalVerProducto({ producto, onClose }) {
                 const precioTxt = precios.length ? (Math.min(...precios) === Math.max(...precios) ? `Bs ${fmt(precios[0])}` : `Bs ${fmt(Math.min(...precios))} - ${fmt(Math.max(...precios))}`) : '—';
                 return (
                   <div className="mt-4 grid grid-cols-3 gap-2">
-                    <div className="rounded-2xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-gray-800 dark:bg-gray-950/30">
-                      <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Costo</p>
-                      <p className="mt-1 text-sm font-black text-gray-900 dark:text-white">{costoTxt}</p>
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-950/30">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Costo</p>
+                      <p className="mt-1 text-sm font-black text-slate-900 dark:text-white">{costoTxt}</p>
                     </div>
-                    <div className="rounded-2xl border border-cyan-200 bg-cyan-50 px-3 py-2.5 dark:border-cyan-500/20 dark:bg-cyan-500/10">
-                      <p className="text-[10px] font-black uppercase tracking-wider text-cyan-700 dark:text-cyan-300">Precio</p>
-                      <p className="mt-1 text-sm font-black text-cyan-700 dark:text-cyan-300">{precioTxt}</p>
+                    <div className="rounded-2xl border border-sky-200 bg-sky-50 px-3 py-2.5 dark:border-sky-500/20 dark:bg-sky-500/10">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">Precio</p>
+                      <p className="mt-1 text-sm font-black text-sky-700 dark:text-sky-300">{precioTxt}</p>
                     </div>
                     <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                       <p className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Stock</p>
@@ -170,19 +170,19 @@ export default function ModalVerProducto({ producto, onClose }) {
               })()}
 
               <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-                <div className="rounded-xl bg-gray-50 px-3 py-2 dark:bg-gray-950/30"><p className="text-gray-400 uppercase font-bold text-[10px]">Marca</p><p className="font-semibold">{txt(p.marca || p.marca_nombre)}</p></div>
-                <div className="rounded-xl bg-gray-50 px-3 py-2 dark:bg-gray-950/30"><p className="text-gray-400 uppercase font-bold text-[10px]">Modelo</p><p className="font-semibold">{txt(p.modelo || p.modelo_nombre)}</p></div>
+                <div className="rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-950/30"><p className="text-slate-400 uppercase font-bold text-[10px]">Marca</p><p className="font-semibold">{txt(p.marca || p.marca_nombre)}</p></div>
+                <div className="rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-950/30"><p className="text-slate-400 uppercase font-bold text-[10px]">Modelo</p><p className="font-semibold">{txt(p.modelo || p.modelo_nombre)}</p></div>
               </div>
             </div>
 
-            <div className="rounded-3xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900/40">
-              <p className="text-[10px] font-black uppercase tracking-wider text-gray-500 mb-3">Presentaciones</p>
+            <div className="rounded-3xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/40">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 mb-3">Presentaciones</p>
               {filas.length === 0 ? (
-                <p className="text-xs text-gray-500">Sin presentaciones registradas.</p>
+                <p className="text-xs text-slate-500">Sin presentaciones registradas.</p>
               ) : (
-                <div className="overflow-auto rounded-xl border border-gray-200 dark:border-gray-800">
+                <div className="overflow-auto rounded-xl border border-slate-200 dark:border-slate-800">
                   <table className="w-full text-[11px]">
-                    <thead className="bg-gray-50 dark:bg-gray-900/70 text-gray-500 dark:text-gray-400">
+                    <thead className="bg-slate-50 dark:bg-slate-900/70 text-slate-500 dark:text-slate-400">
                       <tr>
                         <th className="px-3 py-2 text-left font-bold">Almacén</th>
                         <th className="px-3 py-2 text-left font-bold">Ubicación</th>
@@ -197,23 +197,23 @@ export default function ModalVerProducto({ producto, onClose }) {
                         const stockFila = Number(f.stock ?? 0);
                         const almLabel = g.almacen?.codigo || g.almacen?.almacen_codigo || f.almacen_codigo || g.almacen?.nombre || (g.key === 'sin' ? 'Sin almacén' : `Almacén ${g.key}`);
                         return (
-                          <tr key={`${g.key}-${f.id || i}`} className="border-t border-gray-100 dark:border-gray-800 hover:bg-gray-50/60 dark:hover:bg-gray-800/30">
+                          <tr key={`${g.key}-${f.id || i}`} className="border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
                             <td className="px-3 py-2 align-middle">
                               {i === 0 ? (
-                                <span className="rounded-md bg-cyan-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-300">{almLabel}</span>
+                                <span className="rounded-md bg-sky-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">{almLabel}</span>
                               ) : <span className="text-transparent select-none">.</span>}
                             </td>
-                            <td className="px-3 py-2 align-middle font-mono text-[10px] text-gray-600 dark:text-gray-300">{ubicCod}</td>
+                            <td className="px-3 py-2 align-middle font-mono text-[10px] text-slate-600 dark:text-slate-300">{ubicCod}</td>
                             <td className="px-3 py-2 align-middle">
                               <div className="flex items-center gap-1.5">
-                                <span className="w-4 h-4 rounded-full border border-gray-300 shadow-sm dark:border-gray-600 shrink-0" style={{ background: f.color_hex || f.codigo_hex || '#d1d5db' }} title={f.color || f.color_nombre || ''} />
-                                <span className="text-gray-700 dark:text-gray-200">{txt(f.color || f.color_nombre)}</span>
-                                <span className="rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-bold text-gray-600 dark:bg-gray-800 dark:text-gray-300">{txt(f.talla || f.talla_nombre)}</span>
+                                <span className="w-4 h-4 rounded-full border border-slate-300 shadow-sm dark:border-slate-600 shrink-0" style={{ background: f.color_hex || f.codigo_hex || '#d1d5db' }} title={f.color || f.color_nombre || ''} />
+                                <span className="text-slate-700 dark:text-slate-200">{txt(f.color || f.color_nombre)}</span>
+                                <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{txt(f.talla || f.talla_nombre)}</span>
                               </div>
                             </td>
                             <td className="px-3 py-2 align-middle text-right">
-                              <span className={`font-bold ${stockFila <= 0 ? 'text-rose-500' : 'text-gray-900 dark:text-white'}`}>{stockFila}</span>
-                              <span className="ml-1 text-[10px] text-gray-500">{txt(p.unidad_abreviatura || p.unidad_medida)}</span>
+                              <span className={`font-bold ${stockFila <= 0 ? 'text-rose-500' : 'text-slate-900 dark:text-white'}`}>{stockFila}</span>
+                              <span className="ml-1 text-[10px] text-slate-500">{txt(p.unidad_abreviatura || p.unidad_medida)}</span>
                             </td>
                           </tr>
                         );

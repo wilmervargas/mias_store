@@ -83,7 +83,7 @@ export default function ModalCliente({ clienteEditar, onClose, onGuardado }) {
       footer={
         <>
           <Boton variante="neutral" onClick={onClose} type="button">Cancelar</Boton>
-          <Boton variante="primario" type="submit" form="form-cliente" cargando={guardando} icono="guardar">
+          <Boton variante="exito" type="submit" form="form-cliente" cargando={guardando} icono="guardar">
             {esEdicion ? 'Guardar cambios' : 'Crear cliente'}
           </Boton>
         </>

@@ -127,6 +127,29 @@ export default function CrudCompras() {
 
   const hayFiltros = Boolean(q) || estado !== '';
 
+  const kpis = useMemo(() => {
+    const totalMonto = items.reduce((s, x) => s + (Number(x.total) || 0), 0);
+    const borradores = items.filter((x) => x.estado === 'borrador');
+    const procesadas = items.filter((x) => x.estado === 'procesada');
+    const anuladas = items.filter((x) => x.estado === 'anulada');
+    return {
+      total: items.length,
+      totalMonto,
+      borradores: borradores.length,
+      procesadas: procesadas.length,
+      montoProcesado: procesadas.reduce((s, x) => s + (Number(x.total) || 0), 0),
+      anuladas: anuladas.length,
+    };
+  }, [items]);
+
+  const cards = [
+    { label: 'Compras', value: kpis.total, cls: 'text-slate-900 dark:text-white', sub: `Monto: ${fmtUSD(kpis.totalMonto)}` },
+    { label: 'Borradores', value: kpis.borradores, cls: 'text-amber-600 dark:text-amber-400', sub: 'Por procesar' },
+    { label: 'Procesadas', value: kpis.procesadas, cls: 'text-emerald-600 dark:text-emerald-400', sub: 'Inventario ingresado' },
+    { label: 'Monto procesado', value: fmtUSD(kpis.montoProcesado), cls: 'text-sky-600 dark:text-sky-400', sub: 'Compras confirmadas' },
+    { label: 'Anuladas', value: kpis.anuladas, cls: 'text-rose-600 dark:text-rose-400', sub: 'En el listado actual' },
+  ];
+
   const filtrosReporte = useMemo(() => {
     const f = [];
     if (qDebounced) f.push({ label: 'Búsqueda', value: qDebounced });
@@ -168,12 +191,22 @@ export default function CrudCompras() {
         description="Registra compras en borrador, procésalas para aumentar inventario y revierte cuando sea necesario."
         actions={
           <>
-            <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-            <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+            <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+            <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
             <Boton variante="primario" icono="mas" onClick={abrirCrear}>Nueva compra</Boton>
           </>
         }
       />
+
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+        {cards.map((c) => (
+          <div key={c.label} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
+            <div className="text-[11px] uppercase tracking-wide text-slate-500">{c.label}</div>
+            <div className={`text-xl font-black mt-1 ${c.cls}`}>{c.value}</div>
+            {c.sub ? <div className="text-[10px] text-slate-500 mt-1 truncate" title={String(c.sub)}>{c.sub}</div> : null}
+          </div>
+        ))}
+      </div>
 
       <BarraFiltros total={items.length} etiqueta="compras" onLimpiar={() => { setQ(''); setEstado(''); }} puedeLimpiar={hayFiltros}>
         <Buscador value={q} onChange={setQ} placeholder="Buscar por número, factura o proveedor..." className="w-full md:flex-1" />
@@ -203,10 +236,10 @@ export default function CrudCompras() {
         </>}
       >
         {items.map((c) => (
-          <tr key={c.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
-            <Td><span className="font-mono text-[10px] text-cyan-500">{c.numero_compra}</span></Td>
+          <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+            <Td><span className="font-mono text-[10px] text-sky-500">{c.numero_compra}</span></Td>
             <Td>{c.fecha_compra || '—'}</Td>
-            <Td><span className="font-semibold text-gray-900 dark:text-white">{c.proveedor_nombre}</span></Td>
+            <Td><span className="font-semibold text-slate-900 dark:text-white">{c.proveedor_nombre}</span></Td>
             <Td>{c.factura_numero || '—'}</Td>
             <Td className="text-right">{Number(c.total_items || 0)}</Td>
             <Td className="text-right font-mono">{fmtUSD(c.total)}</Td>
@@ -216,7 +249,7 @@ export default function CrudCompras() {
               </span>
             </Td>
             <Td>
-              <div className="text-[11px] text-gray-600 dark:text-gray-300 max-w-[260px]">
+              <div className="text-[11px] text-slate-600 dark:text-slate-300 max-w-[260px]">
                 <span className="line-clamp-2">{c.observaciones || '—'}</span>
                 {c.estado === 'anulada' && c.motivo_anulacion ? (
                   <div className="mt-0.5 text-rose-600 dark:text-rose-400"><span className="font-semibold">Motivo:</span> {c.motivo_anulacion}</div>
@@ -225,17 +258,17 @@ export default function CrudCompras() {
             </Td>
             <Td>
               <Acciones>
-                <Boton variante="neutral" tamano="sm" icono="ojo" onClick={() => abrirVer(c)} aria-label="Ver" />
+                <Boton variante="neutral" tamano="sm" icono="ojo" onClick={() => abrirVer(c)} aria-label="Ver" title="Ver" />
                 {c.estado === 'borrador' && (
                   <>
-                    <Boton variante="neutral" tamano="sm" icono="editar" onClick={() => abrirEditar(c)} aria-label="Editar" />
-                    <Boton variante="exito" tamano="sm" icono="check" onClick={() => procesar(c)} aria-label="Procesar" />
-                    <Boton variante="advertencia" tamano="sm" icono="deshacer" onClick={() => pedirReversion(c)} aria-label="Revertir" />
-                    <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => eliminar(c)} aria-label="Eliminar" />
+                    <Boton variante="neutral" tamano="sm" icono="editar" onClick={() => abrirEditar(c)} aria-label="Editar" title="Editar" />
+                    <Boton variante="exito" tamano="sm" icono="check" onClick={() => procesar(c)} aria-label="Procesar" title="Procesar" />
+                    <Boton variante="advertencia" tamano="sm" icono="deshacer" onClick={() => pedirReversion(c)} aria-label="Revertir" title="Revertir" />
+                    <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => eliminar(c)} aria-label="Eliminar" title="Eliminar" />
                   </>
                 )}
                 {c.estado === 'procesada' && (
-                  <Boton variante="advertencia" tamano="sm" icono="deshacer" onClick={() => pedirReversion(c)} aria-label="Revertir" />
+                  <Boton variante="advertencia" tamano="sm" icono="deshacer" onClick={() => pedirReversion(c)} aria-label="Revertir" title="Revertir" />
                 )}
               </Acciones>
             </Td>
@@ -272,7 +305,7 @@ export default function CrudCompras() {
           }
         >
           <div className="space-y-3">
-            <p className="text-xs text-gray-600 dark:text-gray-300">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               Compra: <span className="font-semibold">{revertirDe.numero_compra}</span> — {revertirDe.proveedor_nombre}
             </p>
             <Campo label={`Motivo ${revertirDe.estado === 'procesada' ? '(obligatorio)' : '(opcional)'}`}>

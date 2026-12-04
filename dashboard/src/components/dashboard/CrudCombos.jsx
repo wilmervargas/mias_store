@@ -129,8 +129,8 @@ export default function CrudCombos() {
         description="Combos con precio propio; la disponibilidad depende del stock de sus componentes."
         actions={
           <>
-            <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-            <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+            <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+            <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
             <Boton variante="primario" icono="mas" onClick={abrirCrear}>Nuevo combo</Boton>
           </>
         }
@@ -162,18 +162,18 @@ export default function CrudCombos() {
         </>}
       >
         {items.map((c) => (
-          <tr key={c.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
+          <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
             <Td>
               {c.imagen_url ? (
-                <img src={c.imagen_url} alt="" className="w-10 h-10 rounded-lg object-cover border border-gray-200 dark:border-gray-700" />
+                <img src={c.imagen_url} alt="" className="w-10 h-10 rounded-lg object-cover border border-slate-200 dark:border-slate-700" />
               ) : (
-                <div className="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center"><Icono nombre="capas" className="w-4 h-4 text-gray-400" /></div>
+                <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><Icono nombre="capas" className="w-4 h-4 text-slate-400" /></div>
               )}
             </Td>
-            <Td><span className="font-mono text-[10px] text-cyan-500">{c.sku}</span></Td>
-            <Td><span className="font-semibold text-gray-900 dark:text-white">{c.nombre}</span></Td>
+            <Td><span className="font-mono text-[10px] text-sky-500">{c.sku}</span></Td>
+            <Td><span className="font-semibold text-slate-900 dark:text-white">{c.nombre}</span></Td>
             <Td>
-              <div className="space-y-0.5 text-[10px] text-gray-500 dark:text-gray-400 max-w-[320px]">
+              <div className="space-y-0.5 text-[10px] text-slate-500 dark:text-slate-400 max-w-[320px]">
                 {(c.detalle || []).slice(0, 4).map((d) => {
                   const sku = d.codigo_producto || d.sku_base || '';
                   return (
@@ -190,8 +190,8 @@ export default function CrudCombos() {
             <Td><BadgeEstado activo={Number(c.idestatus) === 1} /></Td>
             <Td>
               <Acciones>
-                <Boton variante="neutral" tamano="sm" icono="editar" onClick={() => abrirEditar(c)} aria-label="Editar" />
-                <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => eliminar(c)} aria-label="Eliminar" />
+                <Boton variante="neutral" tamano="sm" icono="editar" onClick={() => abrirEditar(c)} aria-label="Editar" title="Editar" />
+                <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => eliminar(c)} aria-label="Eliminar" title="Eliminar" />
               </Acciones>
             </Td>
           </tr>

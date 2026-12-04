@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Icono from '../ui/Icono';
+import Tabs from '../ui/Tabs';
 import Boton from '../ui/Boton';
 import { useAuth } from '../../context/AuthContext';
 import CrudCategorias from './CrudCategorias';
@@ -32,33 +32,17 @@ const CrudClasificacion = ({ tabInicial = 'categorias' }) => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-black text-gray-900 dark:text-white">Clasificación</h2>
-          <p className="text-[11px] text-gray-500 mt-0.5">Gestiona categorías y subcategorías desde una sola pantalla.</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Clasificación</h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Gestiona categorías y subcategorías desde una sola pantalla.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Boton variante="neutral" icono="excel" onClick={() => refActual.current?.exportar('excel')}>Excel</Boton>
-          <Boton variante="neutral" icono="pdf" onClick={() => refActual.current?.exportar('pdf')}>PDF</Boton>
+          <Boton variante="exito" icono="excel" onClick={() => refActual.current?.exportar('excel')}>Excel</Boton>
+          <Boton variante="peligro" icono="pdf" onClick={() => refActual.current?.exportar('pdf')}>PDF</Boton>
           <Boton variante="primario" icono="mas" onClick={() => refActual.current?.abrirCrear()}>{labelNuevo}</Boton>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
-              tab === t.id
-                ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/20'
-                : 'bg-gray-900 text-gray-400 hover:text-white border border-gray-800'
-            }`}
-          >
-            <Icono nombre={t.icono} className="w-4 h-4" />
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs tabs={tabs} activa={tab} onChange={setTab} />
 
       <div>
         {tab === 'categorias' && tabs.some((t) => t.id === 'categorias') ? <CrudCategorias ref={catRef} embebido /> : null}

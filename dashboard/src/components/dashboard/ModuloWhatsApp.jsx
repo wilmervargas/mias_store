@@ -158,7 +158,7 @@ export default function ModuloWhatsApp() {
     ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
     : status.needsQr
       ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
-      : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
+      : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
 
   return (
     <div className="space-y-6">
@@ -166,31 +166,27 @@ export default function ModuloWhatsApp() {
         icon="whatsapp"
         title="WhatsApp Web"
         description="Rutina de conexión y envío mediante el servicio local ws/ (Baileys), integrada al backend PHP de Mia's Store."
-        actions={
-          <Boton variante="neutral" icono="refrescar" onClick={() => { void refreshStatus(); }} disabled={busy}>
-            Actualizar
-          </Boton>
-        }
+        actions={null}
       />
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <Card>
           <CardBody className="space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Estado de la conexión</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Estado de la conexión</h2>
               <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${badgeClass}`}>
                 {STATE_LABELS[status.state] || status.state || '—'}
               </span>
             </div>
 
-            <p className="text-xs text-gray-500 dark:text-gray-400">Servicio: <code className="text-gray-700 dark:text-gray-300">ws/server</code> (proxy API PHP: <code className="text-gray-700 dark:text-gray-300">whatsapp/estado</code>)</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Servicio: <code className="text-slate-700 dark:text-slate-300">ws/server</code> (proxy API PHP: <code className="text-slate-700 dark:text-slate-300">whatsapp/estado</code>)</p>
 
-            <p className={`text-sm ${status.connected ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-700 dark:text-gray-300'}`}>
+            <p className={`text-sm ${status.connected ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300'}`}>
               {status.message || '—'}
             </p>
             {status.me ? (
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                <span className="font-medium text-gray-800 dark:text-gray-200">Emisor vinculado:</span> +{status.me}
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                <span className="font-medium text-slate-800 dark:text-slate-200">Emisor vinculado:</span> +{status.me}
               </p>
             ) : null}
 
@@ -206,18 +202,18 @@ export default function ModuloWhatsApp() {
             ) : null}
 
             {status.needsQr && status.qrDataUrl ? (
-              <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-950/50">
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/50">
                 <img
                   src={status.qrDataUrl}
                   alt="Código QR para vincular WhatsApp"
                   className="mx-auto h-64 w-64 rounded-lg bg-white p-2"
                 />
-                <ol className="list-decimal space-y-1 pl-5 text-sm text-gray-700 dark:text-gray-300">
+                <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
                   <li>Abre WhatsApp en el teléfono emisor.</li>
                   <li>Ve a <strong>Dispositivos vinculados</strong>.</li>
                   <li>Toca <strong>Vincular un dispositivo</strong> y escanea este QR.</li>
                 </ol>
-                <p className="text-xs text-gray-500 dark:text-gray-400">El código se renueva automáticamente.</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">El código se renueva automáticamente.</p>
               </div>
             ) : null}
 
@@ -242,7 +238,7 @@ export default function ModuloWhatsApp() {
                   ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300'
                   : notice.type === 'success'
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300'
-                    : 'border-sky-200 bg-sky-50 text-sky-700 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300'
+                    : 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300'
               }`}>
                 {notice.text}
               </div>
@@ -257,8 +253,8 @@ export default function ModuloWhatsApp() {
                 <Icono nombre="enviar" className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Enviar mensaje</h2>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Envío manual (rutina WhatsApp Web)</p>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Enviar mensaje</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Envío manual (rutina WhatsApp Web)</p>
               </div>
             </div>
 

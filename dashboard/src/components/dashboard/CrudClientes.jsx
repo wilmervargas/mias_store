@@ -84,8 +84,8 @@ export default function CrudClientes() {
       { header: 'Pedidos', valor: (r) => r.total_compras },
       { header: 'Estatus', valor: (r) => r.estatus },
     ];
-    const payload = { nombre: 'reporte_clientes', titulo: 'Reporte de Clientees', filtros: filtrosReporte, columnas, filas };
-    if (tipo === 'excel') exportarExcel({ ...payload, hoja: 'Clientees' });
+    const payload = { nombre: 'reporte_clientes', titulo: 'Reporte de Clientes', filtros: filtrosReporte, columnas, filas };
+    if (tipo === 'excel') exportarExcel({ ...payload, hoja: 'Clientes' });
     else exportarPDF(payload);
   };
 
@@ -95,12 +95,12 @@ export default function CrudClientes() {
     <div className="space-y-4">
       <PageHeader
         icon="cliente"
-        title="Clientees"
+        title="Clientes"
         description="Gestiona los clientes para registrar compras y recepciones de mercancía."
         actions={
           <>
-            <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-            <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+            <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+            <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
             <Boton variante="primario" icono="mas" onClick={abrirCrear}>Nuevo cliente</Boton>
           </>
         }
@@ -134,17 +134,17 @@ export default function CrudClientes() {
         </>}
       >
         {items.map((p) => (
-          <tr key={p.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
-            <Td><span className="font-mono text-[10px] text-cyan-500">{p.codigo || '—'}</span></Td>
+          <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+            <Td><span className="font-mono text-[10px] text-sky-500">{p.codigo || '—'}</span></Td>
             <Td>
-              <div className="font-semibold text-gray-900 dark:text-white">{p.nombre}</div>
-              {p.contacto ? <div className="text-[10px] text-gray-500">{p.contacto}</div> : null}
+              <div className="font-semibold text-slate-900 dark:text-white">{p.nombre}</div>
+              {p.contacto ? <div className="text-[10px] text-slate-500">{p.contacto}</div> : null}
             </Td>
             <Td>{p.rif || '—'}</Td>
             <Td>{p.telefono || '—'}</Td>
             <Td><span className="text-[11px]">{p.email || '—'}</span></Td>
             <Td>
-              <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${Number(p.tiene_giftcard) === 1 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'}`}>
+              <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${Number(p.tiene_giftcard) === 1 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
                 {Number(p.tiene_giftcard) === 1 ? 'Sí' : 'No'}
               </span>
             </Td>
@@ -153,8 +153,8 @@ export default function CrudClientes() {
             <Td><BadgeEstado activo={Number(p.idestatus) === 1} /></Td>
             <Td>
               <Acciones>
-                <Boton variante="neutral" tamano="sm" icono="editar" onClick={() => abrirEditar(p)} aria-label="Editar" />
-                <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => eliminar(p)} aria-label="Eliminar" />
+                <Boton variante="neutral" tamano="sm" icono="editar" onClick={() => abrirEditar(p)} aria-label="Editar" title="Editar" />
+                <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => eliminar(p)} aria-label="Eliminar" title="Eliminar" />
               </Acciones>
             </Td>
           </tr>

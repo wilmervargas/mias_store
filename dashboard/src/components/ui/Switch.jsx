@@ -1,4 +1,4 @@
-const Switch = ({
+﻿const Switch = ({
   checked,
   onChange,
   disabled = false,
@@ -16,10 +16,10 @@ const Switch = ({
       onClick={() => {
         if (!disabled) onChange?.(!checked);
       }}
-      className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400/60 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 disabled:cursor-not-allowed disabled:opacity-50 ${
         checked
-          ? 'bg-gradient-to-r from-pink-500 to-purple-600'
-          : 'bg-gray-300 dark:bg-gray-700'
+          ? 'bg-indigo-600'
+          : 'bg-slate-300 dark:bg-slate-700'
       }`}
     >
       <span
@@ -31,10 +31,10 @@ const Switch = ({
     {(label || description) ? (
       <div className="min-w-0">
         {label ? (
-          <p className="text-xs font-bold text-gray-800 dark:text-gray-200">{label}</p>
+          <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{label}</p>
         ) : null}
         {description ? (
-          <p className="mt-0.5 text-[10px] leading-snug text-gray-500 dark:text-gray-500">
+          <p className="mt-0.5 text-[10px] leading-snug text-slate-500 dark:text-slate-400">
             {description}
           </p>
         ) : null}

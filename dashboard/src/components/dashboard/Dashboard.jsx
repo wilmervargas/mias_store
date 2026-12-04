@@ -4,6 +4,7 @@ import ModuloDivisas from './ModuloDivisas';
 import ModuloProductos from './ModuloProductos';
 import ModuloCompras from './ModuloCompras';
 import ModuloPedidos from './ModuloPedidos';
+import ModuloDeudasCobros from './ModuloDeudasCobros';
 import CrudClasificacion from './CrudClasificacion';
 import CrudAlmacenes from './CrudAlmacenes';
 import CrudUbicaciones from './CrudUbicaciones';
@@ -42,6 +43,12 @@ const MODULOS = {
     componente: ModuloPedidos,
     titulo: 'Pedidos',
     descripcion: 'Registra pedidos de clientes, gestiona borradores, procesa salidas de inventario y controla reversiones.',
+    grupo: 'Operación',
+  },
+  deudas: {
+    componente: ModuloDeudasCobros,
+    titulo: 'Deudas y Cobros',
+    descripcion: 'Controla cuentas por cobrar, cuotas de crédito, pagos de contado y cobranzas pendientes.',
     grupo: 'Operación',
   },
   almacenes: {
@@ -166,14 +173,14 @@ const Dashboard = () => {
           </section>
         </div>
       ) : (
-        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-gray-300 bg-white/70 p-8 text-center dark:border-gray-700 dark:bg-gray-900/50">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-purple-100 text-purple-600 dark:bg-purple-500/15 dark:text-purple-300">
+        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-slate-300 bg-white/70 p-8 text-center dark:border-slate-700 dark:bg-slate-900/50">
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
             <Icono nombre="candado" className="h-7 w-7" />
           </span>
-          <h2 className="text-sm font-black text-gray-900 dark:text-white">
+          <h2 className="text-sm font-black text-slate-900 dark:text-white">
             Tu cuenta no tiene módulos habilitados
           </h2>
-          <p className="max-w-md text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+          <p className="max-w-md text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
             Pide a un superusuario que asigne un rol con permisos de acceso. Mientras tanto,
             puedes cambiar tu contraseña desde el menú de tu perfil.
           </p>

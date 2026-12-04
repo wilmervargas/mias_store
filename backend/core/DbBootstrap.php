@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/MigracionDeudasCobros.php';
 
 /**
  * Verifica y repara la base de datos/tablas al entrar al sistema.
@@ -39,6 +40,7 @@ class DbBootstrap
 
         self::aplicarSchema($serverPdo);
         self::asegurarUbicaciones($serverPdo);
+        MigracionDeudasCobros::ejecutar($serverPdo);
         self::asegurarUsuarioDefault($serverPdo);
         self::asegurarPermisosEmpresa($serverPdo);
         self::asegurarPermisosCombos($serverPdo);
@@ -56,6 +58,7 @@ class DbBootstrap
         self::asegurarUbicaciones($db);
         self::asegurarComprasProveedores($db);
         self::asegurarProductoDetalles($db);
+        MigracionDeudasCobros::ejecutar($db);
 
         if (self::estaListo($dbName)) return;
 

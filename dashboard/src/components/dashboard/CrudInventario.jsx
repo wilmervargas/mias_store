@@ -241,17 +241,16 @@ const CrudInventario = () => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-sm font-black text-gray-900 dark:text-white">Inventario por ubicación</h2>
-            <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-300 px-2.5 py-1 text-[10px] font-bold">
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Inventario por ubicación</h2>
+            <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-300 px-2.5 py-1 text-[10px] font-bold">
               Stock total: {fmtNumero(totalStock)}
             </span>
           </div>
-          <p className="text-[11px] text-gray-500 mt-0.5">Stock real distribuido por almacén y ubicación física, con ajustes y trazabilidad.</p>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Stock real distribuido por almacén y ubicación física, con ajustes y trazabilidad.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Boton variante="neutral" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-          <Boton variante="neutral" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
-          <Boton variante="info" icono="refrescar" onClick={cargar} cargando={cargando}>Actualizar</Boton>
+          <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+          <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
         </div>
       </div>
 
@@ -269,10 +268,18 @@ const CrudInventario = () => {
           disabled={!filtros.almacen}
           className="md:w-64"
         />
-        <label className="flex items-center gap-2 px-3 py-2.5 bg-gray-950 border border-gray-800 rounded-xl text-[11px] text-gray-300 cursor-pointer">
-          <input type="checkbox" checked={filtros.solo_con_stock === '1'} onChange={(e) => setFiltros({ ...filtros, solo_con_stock: e.target.checked ? '1' : '' })} className="accent-rose-500" />
+        <button
+          type="button"
+          onClick={() => setFiltros({ ...filtros, solo_con_stock: filtros.solo_con_stock === '1' ? '' : '1' })}
+          className={`inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-[11px] font-bold transition border ${
+            filtros.solo_con_stock === '1'
+              ? 'bg-sky-600 text-white shadow-sm border-sky-600'
+              : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-800'
+          }`}
+        >
+          <span className={`w-2 h-2 rounded-full ${filtros.solo_con_stock === '1' ? 'bg-white' : 'bg-sky-500'}`} />
           Solo con stock
-        </label>
+        </button>
       </BarraFiltros>
 
       <Tabla
@@ -294,62 +301,62 @@ const CrudInventario = () => {
       >
         {grupos.map((g) => (
           <React.Fragment key={`g-${g.key}`}>
-            <tr className="bg-gray-100/80 dark:bg-gray-800/60 border-y border-gray-200 dark:border-gray-700">
+            <tr className="bg-slate-100/80 dark:bg-slate-800/60 border-y border-slate-200 dark:border-slate-700">
               <td className="px-3 py-2">
                 {g.imagen ? (
-                  <img src={imagenUrl(g.imagen)} alt={g.producto || 'Producto'} className="h-12 w-12 rounded-lg object-cover border border-gray-200 dark:border-gray-700 bg-white" />
+                  <img src={imagenUrl(g.imagen)} alt={g.producto || 'Producto'} className="h-12 w-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700 bg-white" />
                 ) : (
-                  <div className="h-12 w-12 rounded-lg border border-dashed border-gray-300 dark:border-gray-700 grid place-items-center text-[10px] text-gray-400">N/A</div>
+                  <div className="h-12 w-12 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 grid place-items-center text-[10px] text-slate-400">N/A</div>
                 )}
               </td>
               <td className="px-3 py-2">
-                <div className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold inline-block">{g.codigo_producto || g.sku_base || '—'}</div>
-                <div className="text-[10px] text-gray-500 mt-1">SKU: {g.sku_base || '—'}</div>
+                <div className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-600 dark:text-sky-400 font-bold inline-block">{g.codigo_producto || g.sku_base || '—'}</div>
+                <div className="text-[10px] text-slate-500 mt-1">SKU: {g.sku_base || '—'}</div>
               </td>
               <td className="px-3 py-2">
-                <div className="font-black text-xs text-gray-900 dark:text-white">{g.producto || 'Producto no encontrado'}</div>
-                {g.descripcion ? <div className="text-[10px] text-gray-500 max-w-[320px] truncate" title={g.descripcion}>{g.descripcion}</div> : null}
+                <div className="font-black text-xs text-slate-900 dark:text-white">{g.producto || 'Producto no encontrado'}</div>
+                {g.descripcion ? <div className="text-[10px] text-slate-500 max-w-[320px] truncate" title={g.descripcion}>{g.descripcion}</div> : null}
               </td>
-              <td className="px-3 py-2 text-[11px] text-gray-600 dark:text-gray-300">
+              <td className="px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300">
                 <div>{g.categoria || '—'}</div>
-                <div className="text-[10px] text-gray-500">{g.marca || '—'}</div>
+                <div className="text-[10px] text-slate-500">{g.marca || '—'}</div>
               </td>
               <td className="px-3 py-2 text-right">
-                <div className="font-black text-gray-900 dark:text-white">{fmtNumero(g.filas.reduce((a, f) => a + (Number(f.cantidad) || 0), 0))}</div>
-                <div className="text-[10px] text-gray-500">Stock total</div>
+                <div className="font-black text-slate-900 dark:text-white">{fmtNumero(g.filas.reduce((a, f) => a + (Number(f.cantidad) || 0), 0))}</div>
+                <div className="text-[10px] text-slate-500">Stock total</div>
               </td>
               <td className="px-3 py-2 text-right text-[11px]">
-                <div className="font-bold text-gray-900 dark:text-white">{fmtMoneda(g.precio)}</div>
-                <div className="text-[10px] text-gray-500">Costo: {fmtMoneda(g.costo)}</div>
+                <div className="font-bold text-slate-900 dark:text-white">{fmtMoneda(g.precio)}</div>
+                <div className="text-[10px] text-slate-500">Costo: {fmtMoneda(g.costo)}</div>
               </td>
               <td className="px-3 py-2">
-                <div className="text-[10px] text-gray-500">{g.filas.length} ubicación(es)</div>
+                <div className="text-[10px] text-slate-500">{g.filas.length} ubicación(es)</div>
               </td>
             </tr>
             {g.filas.map((item) => (
-              <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
+              <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
                 <td className="px-3 py-2" />
-                <td className="px-3 py-2 text-[10px] text-gray-500">
+                <td className="px-3 py-2 text-[10px] text-slate-500">
                   {(item.color_nombre || item.talla_nombre) ? (
                     <span className="inline-flex items-center gap-1 flex-wrap">
-                      {item.color_nombre ? <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full border border-gray-300 dark:border-gray-600" style={{ background: item.color_hex || '#d1d5db' }} />{item.color_nombre}</span> : null}
+                      {item.color_nombre ? <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full border border-slate-300 dark:border-slate-600" style={{ background: item.color_hex || '#d1d5db' }} />{item.color_nombre}</span> : null}
                       {item.color_nombre && item.talla_nombre ? <span>·</span> : null}
                       {item.talla_nombre ? <span>{item.talla_nombre}</span> : null}
                     </span>
                   ) : '—'}
                 </td>
                 <td className="px-3 py-2">
-                  <div className="text-[11px] font-semibold text-gray-700 dark:text-gray-300">{item.almacen_codigo} {item.almacen ? <span className="text-gray-500 text-[10px]">{item.almacen}</span> : null}</div>
-                  <div className="text-[10px] text-gray-500">{item.ruta_nombre || item.ruta || item.ubicacion_codigo || '—'}</div>
+                  <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">{item.almacen_codigo} {item.almacen ? <span className="text-slate-500 text-[10px]">{item.almacen}</span> : null}</div>
+                  <div className="text-[10px] text-slate-500">{item.ruta_nombre || item.ruta || item.ubicacion_codigo || '—'}</div>
                 </td>
-                <td className="px-3 py-2 text-[10px] text-gray-500">{item.tipo_ubicacion || '—'}{item.lote ? ` · Lote: ${item.lote}` : ''}{item.fecha_vencimiento ? ` · Vence: ${item.fecha_vencimiento}` : ''}</td>
+                <td className="px-3 py-2 text-[10px] text-slate-500">{item.tipo_ubicacion || '—'}{item.lote ? ` · Lote: ${item.lote}` : ''}{item.fecha_vencimiento ? ` · Vence: ${item.fecha_vencimiento}` : ''}</td>
                 <td className="px-3 py-2 text-right">
-                  <div className={`font-bold ${Number(item.cantidad) === 0 ? 'text-rose-400' : 'text-gray-900 dark:text-white'}`}>{fmtNumero(item.cantidad)}</div>
-                  <div className="text-[10px] text-gray-500">Stock actual</div>
+                  <div className={`font-bold ${Number(item.cantidad) === 0 ? 'text-rose-400' : 'text-slate-900 dark:text-white'}`}>{fmtNumero(item.cantidad)}</div>
+                  <div className="text-[10px] text-slate-500">Stock actual</div>
                 </td>
                 <td className="px-3 py-2 text-right text-[11px]">
-                  <div className="font-semibold text-gray-900 dark:text-white">{fmtMoneda(item.precio)}</div>
-                  <div className="text-[10px] text-gray-500">Costo: {fmtMoneda(item.costo)}</div>
+                  <div className="font-semibold text-slate-900 dark:text-white">{fmtMoneda(item.precio)}</div>
+                  <div className="text-[10px] text-slate-500">Costo: {fmtMoneda(item.costo)}</div>
                 </td>
                 <td className="px-3 py-2">
                   <Acciones>
@@ -378,24 +385,24 @@ const CrudInventario = () => {
           }
         >
           <div className="space-y-4">
-            <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-950/40">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/40">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px]">
                 <div>
-                  <p className="text-gray-500">Producto</p>
-                  <p className="font-bold text-gray-900 dark:text-white">{ajuste.item?.producto || '—'}</p>
-                  <p className="font-mono text-[10px] text-cyan-600 dark:text-cyan-400">{ajuste.item?.codigo_producto || ajuste.item?.sku_base || '—'}</p>
+                  <p className="text-slate-500">Producto</p>
+                  <p className="font-bold text-slate-900 dark:text-white">{ajuste.item?.producto || '—'}</p>
+                  <p className="font-mono text-[10px] text-sky-600 dark:text-sky-400">{ajuste.item?.codigo_producto || ajuste.item?.sku_base || '—'}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Ubicación actual</p>
-                  <p className="font-semibold text-gray-800 dark:text-gray-200">{ajuste.item?.almacen_codigo || '—'} {ajuste.item?.almacen ? `· ${ajuste.item?.almacen}` : ''}</p>
-                  <p className="text-[10px] text-gray-500">{ajuste.item?.ruta_nombre || ajuste.item?.ruta || ajuste.item?.ubicacion_codigo || '—'}</p>
+                  <p className="text-slate-500">Ubicación actual</p>
+                  <p className="font-semibold text-slate-800 dark:text-slate-200">{ajuste.item?.almacen_codigo || '—'} {ajuste.item?.almacen ? `· ${ajuste.item?.almacen}` : ''}</p>
+                  <p className="text-[10px] text-slate-500">{ajuste.item?.ruta_nombre || ajuste.item?.ruta || ajuste.item?.ubicacion_codigo || '—'}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Stock actual</p>
-                  <p className="text-lg font-black text-gray-900 dark:text-white">{fmtNumero(ajuste.item?.cantidad ?? 0)}</p>
+                  <p className="text-slate-500">Stock actual</p>
+                  <p className="text-lg font-black text-slate-900 dark:text-white">{fmtNumero(ajuste.item?.cantidad ?? 0)}</p>
                   {(ajuste.item?.color_nombre || ajuste.item?.talla_nombre) ? (
-                    <p className="text-[10px] text-gray-500 inline-flex items-center gap-1 flex-wrap">
-                      {ajuste.item?.color_nombre ? <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full border border-gray-300 dark:border-gray-600" style={{ background: ajuste.item?.color_hex || '#d1d5db' }} />{ajuste.item.color_nombre}</span> : null}
+                    <p className="text-[10px] text-slate-500 inline-flex items-center gap-1 flex-wrap">
+                      {ajuste.item?.color_nombre ? <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full border border-slate-300 dark:border-slate-600" style={{ background: ajuste.item?.color_hex || '#d1d5db' }} />{ajuste.item.color_nombre}</span> : null}
                       {ajuste.item?.color_nombre && ajuste.item?.talla_nombre ? <span>·</span> : null}
                       {ajuste.item?.talla_nombre ? <span>{ajuste.item.talla_nombre}</span> : null}
                     </p>

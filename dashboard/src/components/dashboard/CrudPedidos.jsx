@@ -11,6 +11,7 @@ import { Acciones, Tabla, Td, Th } from '../ui/Tabla';
 import ModalPedido from './ModalPedido';
 import Modal from '../ui/Modal';
 import { Campo, Input, TextArea } from '../ui/Campo';
+import { exportarExcel, exportarPDF } from '../../utils/reportes';
 
 const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '—'; };
 const fmtFecha = (v) => {
@@ -20,14 +21,27 @@ const fmtFecha = (v) => {
   return y && m && d ? `${d}/${m}/${y}` : s;
 };
 
-const estadoBadge = (estado) => {
+const esCancelada = (estado) => estado === 'cancelado' || estado === 'cancelada';
+
+const estadoBadge = (estado, pagoEstado, tipoPago) => {
+  if (estado === 'procesada' && tipoPago !== 'credito' && pagoEstado && pagoEstado !== 'pagado') {
+    return 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300';
+  }
   if (estado === 'procesada') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300';
-  if (estado === 'cancelada') return 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300';
+  if (esCancelada(estado)) return 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300';
   if (estado === 'anulada') return 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300';
   return 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300';
 };
 
-const estadoLabel = (estado) => estado === 'procesada' ? 'Procesada' : estado === 'cancelada' ? 'Cancelada' : estado === 'anulada' ? 'Anulada' : 'Borrador';
+const estadoLabel = (estado, pagoEstado, tipoPago) => {
+  if (estado === 'procesada' && tipoPago !== 'credito' && pagoEstado && pagoEstado !== 'pagado') {
+    return 'Procesada - Pendiente Pago';
+  }
+  if (estado === 'procesada' && tipoPago !== 'credito' && pagoEstado === 'pagado') {
+    return 'Pagada';
+  }
+  return estado === 'procesada' ? 'Procesada' : esCancelada(estado) ? 'Cancelada' : estado === 'anulada' ? 'Anulada' : 'Borrador';
+};
 
 export default function CrudPedidos() {
   const confirmar = useConfirm();
@@ -44,13 +58,12 @@ export default function CrudPedidos() {
   const [motivoReversion, setMotivoReversion] = useState('');
   const [claveReversion, setClaveReversion] = useState('');
   const [revirtiendo, setRevirtiendo] = useState(false);
-  const [deudasDe, setDeudasDe] = useState(null);
-  const [cuotas, setCuotas] = useState([]);
-  const [cargandoCuotas, setCargandoCuotas] = useState(false);
-  const [guardandoCuotas, setGuardandoCuotas] = useState(false);
-  const [pagoDe, setPagoDe] = useState(null);
-  const [pagoForm, setPagoForm] = useState({ forma_pago: 'Efectivo', referencia: '', banco: '', titular: '', fecha_pago: new Date().toISOString().slice(0,10), nota: '' });
+  const [pagoDe, setPagoDe] = useState(null); // { pedido, deuda }
   const [guardandoPago, setGuardandoPago] = useState(false);
+  const [pagoForm, setPagoForm] = useState({ estado: 'pagado', monto_pagado: '', forma_pago: 'efectivo', banco: '', cedula: '', titular: '', correo: '', referencia: '', fecha_pago: '', notas: '', tipo_persona: 'natural' });
+  const [entregarDe, setEntregarDe] = useState(null);
+  const [entregarTipo, setEntregarTipo] = useState('Local');
+  const [guardandoEntrega, setGuardandoEntrega] = useState(false);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -82,19 +95,93 @@ export default function CrudPedidos() {
     setModal(true);
   };
 
+  const abrirPagoContado = async (pedido) => {
+    try {
+      const res = await api.get(`deudas-cobros/pedido/${pedido.id}/cuotas`);
+      const raw = res?.success ? res.datos : null;
+      const cuotas = Array.isArray(raw) ? raw : (Array.isArray(raw?.items) ? raw.items : []);
+      const deuda = cuotas.find((x) => x.tipo_pago === 'contado') || cuotas[0] || null;
+      if (!deuda) {
+        toast.error('No se encontro la deuda de contado para este pedido.');
+        return;
+      }
+      const monto = Number(deuda.monto || pedido.total || 0);
+      setPagoForm({
+        estado: 'pagado',
+        monto_pagado: String((deuda.monto_pagado && Number(deuda.monto_pagado) > 0) ? deuda.monto_pagado : monto),
+        forma_pago: deuda.forma_pago || 'efectivo',
+        banco: deuda.banco || '',
+        cedula: deuda.cedula || '',
+        titular: deuda.titular || '',
+        correo: deuda.correo || '',
+        referencia: deuda.referencia || '',
+        fecha_pago: (deuda.fecha_pago || '').slice(0, 10) || new Date().toISOString().slice(0, 10),
+        notas: deuda.notas || '',
+        tipo_persona: (deuda.cedula || '').match(/^[JGVEP]-?/i) ? 'comercio' : 'natural',
+      });
+      setPagoDe({ pedido, deuda, monto });
+    } catch (e) {
+      toast.error('No se pudo cargar el pago del pedido.');
+    }
+  };
+
   const procesar = async (c) => {
     const ok = await confirmar({
       titulo: 'Procesar pedido',
-      mensaje: `¿Procesar la pedido ${c.numero_pedido}? Esta acción aumentará el inventario y no se podrá editar.`,
+      mensaje: `Procesar el pedido ${c.numero_pedido}? Esta accion descontara el inventario y no se podra editar.`,
       variante: 'exito',
-      textoConfirmar: 'Sí, procesar',
+      textoConfirmar: 'Si, procesar',
       icono: 'check',
     });
     if (!ok) return;
     const res = await api.post(`pedidos/${c.id}/procesar`, {});
-    if (res.success) { toast.exito(res.datos?.mensaje || res.mensaje || 'Pedido procesado'); cargar(); }
-    else toast.error(res.error || 'No se pudo procesar');
+    if (res.success) {
+      toast.exito(res.datos?.mensaje || res.mensaje || 'Pedido procesado');
+      await cargar();
+      // Contado: registrar pago automaticamente (puede quedar pendiente)
+      if ((c.tipo_pago || 'contado') !== 'credito') {
+        await abrirPagoContado(c);
+      }
+    } else toast.error(res.error || 'No se pudo procesar');
   };
+
+  const guardarPagoContado = async () => {
+    if (!pagoDe?.deuda?.id) return;
+    setGuardandoPago(true);
+    const res = await api.post(`deudas-cobros/${pagoDe.deuda.id}/pago`, {
+      ...pagoForm,
+      monto_pagado: pagoForm.estado === 'pagado' ? (pagoDe.monto ?? pagoForm.monto_pagado) : (pagoForm.monto_pagado === '' ? 0 : Number(pagoForm.monto_pagado)),
+    });
+    setGuardandoPago(false);
+    if (res.success) {
+      toast.exito(res.datos?.mensaje || res.mensaje || 'Pago registrado');
+      setPagoDe(null);
+      cargar();
+    } else {
+      toast.error(res.error || 'No se pudo registrar el pago');
+    }
+  };
+
+  const abrirEntrega = (c) => {
+    setEntregarTipo(c.tipo_entrega || (Number(c.es_delivery) ? 'Delivery Pago' : 'Local'));
+    setEntregarDe(c);
+  };
+
+  const confirmarEntrega = async () => {
+    if (!entregarDe) return;
+    setGuardandoEntrega(true);
+    const res = await api.post(`pedidos/${entregarDe.id}/entregar`, { tipo_entrega: entregarTipo });
+    setGuardandoEntrega(false);
+    if (res.success) {
+      toast.exito(res.datos?.mensaje || res.mensaje || 'Pedido marcado como entregado');
+      setEntregarDe(null);
+      cargar();
+    } else {
+      toast.error(res.error || 'No se pudo marcar como entregado');
+    }
+  };
+
+  const hayFiltros = Boolean(q) || estado !== '';
 
   const pedirReversion = (c) => {
     setRevertirDe(c);
@@ -138,82 +225,48 @@ export default function CrudPedidos() {
     else toast.error(res.error || 'No se pudo eliminar');
   };
 
-  const abrirDeudas = async (c) => {
-    setDeudasDe(c);
-    setCargandoCuotas(true);
-    const res = await api.get(`pedidos/${c.id}/cuotas`);
-    setCuotas(res.success ? (res.datos || []) : []);
-    setCargandoCuotas(false);
-    if (!res.success) toast.error(res.error || 'No se pudieron cargar las cuotas');
+  const marcarEntregado = async (c) => {
+    const ok = await confirmar({ titulo: 'Marcar como entregado', mensaje: `¿Confirmas que el pedido ${c.numero_pedido} ya fue entregado?`, variante: 'exito', textoConfirmar: 'Sí, entregado', icono: 'check' });
+    if (!ok) return;
+    const res = await api.post(`pedidos/${c.id}/entregar`, {});
+    if (res.success) { toast.exito(res.datos?.mensaje || res.mensaje || 'Pedido marcado como entregado'); cargar(); }
+    else toast.error(res.error || 'No se pudo marcar como entregado');
   };
 
-  const setCuota = (id, k, v) => setCuotas((prev) => prev.map((x) => x.id === id ? { ...x, [k]: v } : x));
 
-  const guardarCuotas = async () => {
-    if (!deudasDe) return;
-    setGuardandoCuotas(true);
-    const res = await api.post(`pedidos/${deudasDe.id}/cuotas`, { cuotas });
-    setGuardandoCuotas(false);
-    if (res.success) {
-      toast.exito(res.datos?.mensaje || res.mensaje || 'Cuotas actualizadas');
-      setDeudasDe(null);
-      cargar();
-    } else toast.error(res.error || 'No se pudieron guardar las cuotas');
+  const exportar = (tipo) => {
+    const columnas = [
+      { key: 'numero_pedido', label: 'Pedido' },
+      { key: 'fecha_pedido', label: 'Fecha', formato: 'fecha' },
+      { key: 'cliente_nombre', label: 'Cliente' },
+      { key: 'usuario_nombre', label: 'Registrado por' },
+      { key: 'estado', label: 'Estado', formato: (v) => estadoLabel(v) },
+      { key: 'tipo_pago', label: 'Pago' },
+      { key: 'total', label: 'Total', formato: 'moneda' },
+    ];
+    const filtrosRep = [];
+    if (q) filtrosRep.push({ label: 'Busqueda', value: q });
+    if (estado) filtrosRep.push({ label: 'Estado', value: estadoLabel(estado) });
+    const payload = { nombre: 'reporte_pedidos', titulo: 'Reporte de Pedidos', filtros: filtrosRep, columnas, filas: items };
+    if (tipo === 'excel') exportarExcel({ ...payload, hoja: 'Pedidos' });
+    else exportarPDF(payload);
   };
 
-  const pagarCuota = async (cuota) => {
-    if (!deudasDe) return;
-    const estadoPago = cuota.estado === 'pagado' ? 'pendiente' : 'pagado';
-    const payload = {
-      estado: estadoPago,
-      forma_pago: cuota.forma_pago || 'Efectivo',
-      referencia: cuota.referencia || '',
-      fecha_pago: estadoPago === 'pagado' ? (cuota.fecha_pago || new Date().toISOString().slice(0, 10)) : null,
-      notas: cuota.notas || '',
-    };
-    const res = await api.post(`pedidos/${deudasDe.id}/cuotas/${cuota.id}/pagar`, payload);
-    if (res.success) {
-      setCuotas(res.datos?.cuotas || res.datos || []);
-      toast.exito(res.datos?.mensaje || 'Cuota actualizada');
-    } else toast.error(res.error || 'No se pudo actualizar la cuota');
-  };
+  const kpis = useMemo(() => {
+    const visibles = items.filter((x) => x.estado !== 'anulada');
+    const totalMonto = visibles.reduce((s, x) => s + (Number(x.total) || 0), 0);
+    const borradores = visibles.filter((x) => x.estado === 'borrador').length;
+    const procesadas = visibles.filter((x) => x.estado === 'procesada').length;
+    const pendientesEntrega = visibles.filter((x) => x.estado === 'procesada' && !x.entregado_at).length;
+    return { total: visibles.length, totalMonto, borradores, procesadas, pendientesEntrega };
+  }, [items]);
 
-  const abrirPago = (c) => {
-    let det = {};
-    try { det = c.pago_detalle ? (typeof c.pago_detalle === 'string' ? JSON.parse(c.pago_detalle) : c.pago_detalle) : {}; } catch { det = {}; }
-    setPagoDe(c);
-    setPagoForm({
-      forma_pago: c.forma_pago || 'Efectivo',
-      referencia: det.referencia || '',
-      banco: det.banco || '',
-      titular: det.titular || '',
-      fecha_pago: det.fecha_pago || new Date().toISOString().slice(0,10),
-      nota: det.nota || '',
-    });
-  };
-
-  const guardarPago = async () => {
-    if (!pagoDe) return;
-    setGuardandoPago(true);
-    const res = await api.post(`pedidos/${pagoDe.id}/pago`, {
-      forma_pago: pagoForm.forma_pago,
-      pago_detalle: {
-        referencia: pagoForm.referencia,
-        banco: pagoForm.banco,
-        titular: pagoForm.titular,
-        fecha_pago: pagoForm.fecha_pago,
-        nota: pagoForm.nota,
-      },
-    });
-    setGuardandoPago(false);
-    if (res.success) {
-      toast.exito(res.datos?.mensaje || res.mensaje || 'Pago registrado');
-      setPagoDe(null);
-      cargar();
-    } else toast.error(res.error || 'No se pudo registrar el pago');
-  };
-
-  const hayFiltros = Boolean(q) || estado !== '';
+  const cards = [
+    { label: 'Pedidos', value: kpis.total, cls: 'text-slate-900 dark:text-white', sub: `Monto: ${fmtUSD(kpis.totalMonto)}` },
+    { label: 'Borradores', value: kpis.borradores, cls: 'text-amber-600 dark:text-amber-400', sub: 'Por procesar' },
+    { label: 'Procesadas', value: kpis.procesadas, cls: 'text-emerald-600 dark:text-emerald-400', sub: 'Inventario descontado' },
+    { label: 'Por entregar', value: kpis.pendientesEntrega, cls: 'text-sky-600 dark:text-sky-400', sub: 'Procesadas sin entrega' },
+  ];
 
   return (
     <div className="space-y-4">
@@ -221,8 +274,22 @@ export default function CrudPedidos() {
         icon="pedido"
         title="Pedidos"
         description="Registra pedidos en borrador, procésalas para aumentar inventario y revierte cuando sea necesario."
-        actions={<Boton variante="primario" icono="mas" onClick={abrirCrear}>Nuevo pedido</Boton>}
+        actions={<>
+          <Boton variante="exito" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+          <Boton variante="peligro" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+          <Boton variante="primario" icono="mas" onClick={abrirCrear}>Nuevo pedido</Boton>
+        </>}
       />
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {cards.map((c) => (
+          <div key={c.label} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
+            <div className="text-[11px] uppercase tracking-wide text-slate-500">{c.label}</div>
+            <div className={`text-xl font-black mt-1 ${c.cls}`}>{c.value}</div>
+            {c.sub ? <div className="text-[10px] text-slate-500 mt-1 truncate" title={String(c.sub)}>{c.sub}</div> : null}
+          </div>
+        ))}
+      </div>
 
       <BarraFiltros total={items.length} etiqueta="pedidos" onLimpiar={() => { setQ(''); setEstado(''); }} puedeLimpiar={hayFiltros}>
         <Buscador value={q} onChange={setQ} placeholder="Buscar por número, factura o cliente..." className="w-full md:flex-1" />
@@ -230,7 +297,6 @@ export default function CrudPedidos() {
           <option value="">Todos</option>
           <option value="borrador">Borrador</option>
           <option value="procesada">Procesada</option>
-          <option value="cancelada">Cancelada</option>
           <option value="anulada">Anulada</option>
         </Select>
       </BarraFiltros>
@@ -245,24 +311,24 @@ export default function CrudPedidos() {
           <Th>Cliente</Th>
           <Th>Factura</Th>
           <Th>Tipo pago</Th>
-          <Th>Pago</Th>
+          <Th>Tipo entrega</Th>
           <Th align="right">Ítems</Th>
           <Th align="right">Total</Th>
           <Th>Estado</Th>
+          <Th>Entregado</Th>
           <Th align="right">Acciones</Th>
         </>}
       >
         {items.map((c) => (
-          <tr key={c.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
+          <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
             <Td>
-              {Number(c.cuotas_vencidas || 0) > 0 && <div className="text-[10px] font-bold text-red-600 dark:text-red-400 mb-0.5">Tiene pago vencido</div>}
-              <div className="font-mono text-[10px] text-cyan-500">{c.numero_pedido}</div>
-              <div className="text-[10px] text-gray-500">{fmtFecha(c.fecha_pedido)}</div>
+              <div className="font-mono text-[10px] text-sky-500">{c.numero_pedido}</div>
+              <div className="text-[10px] text-slate-500">{fmtFecha(c.fecha_pedido)}</div>
             </Td>
-            <Td><span className="font-semibold text-gray-900 dark:text-white">{c.cliente_nombre}</span></Td>
+            <Td><span className="font-semibold text-slate-900 dark:text-white">{c.cliente_nombre}</span></Td>
             <Td>
               <div>{c.factura_numero || '—'}</div>
-              <div className="text-[10px] text-gray-500">{fmtFecha(c.fecha_factura)}</div>
+              <div className="text-[10px] text-slate-500">{fmtFecha(c.fecha_factura)}</div>
             </Td>
             <Td>
               <div>
@@ -270,49 +336,45 @@ export default function CrudPedidos() {
                   {c.tipo_pago === 'credito' ? 'Crédito' : 'Contado'}
                 </span>
               </div>
-              <div className="text-[10px] text-gray-500 mt-0.5">{c.tipo_pago === 'credito' ? `${Number(c.cuotas_total || c.num_cuotas || 0)} cuotas` : '—'}</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">{c.tipo_pago === 'credito' ? `${Number(c.cuotas_total || c.num_cuotas || 0)} cuotas` : '—'}</div>
             </Td>
             <Td>
-              {(() => {
-                if (c.estado === 'anulada') return <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300">Anulada</span>;
-                if (c.tipo_pago !== 'credito') {
-                  const pagadoContado = Boolean(c.forma_pago || c.pago_detalle);
-                  return <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${pagadoContado ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'}`}>{pagadoContado ? 'Pagado' : 'Pendiente por pagar'}</span>;
-                }
-                const totalC = Number(c.cuotas_total || 0);
-                const pagadas = Number(c.cuotas_pagadas || 0);
-                const pagado = totalC > 0 && pagadas >= totalC;
-                return <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${pagado ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'}`}>{pagado ? 'Cancelado' : `Pendiente (${pagadas}/${totalC})`}</span>;
-              })()}
+              <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${(c.tipo_entrega && c.tipo_entrega !== 'Local') ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
+                {c.tipo_entrega || (Number(c.es_delivery) ? 'Delivery Pago' : 'Local')}
+              </span>
             </Td>
             <Td className="text-right">{Number(c.total_items || 0)}</Td>
             <Td className="text-right font-mono">{fmtUSD(c.total)}</Td>
             <Td>
-              <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${estadoBadge(c.estado)}`}>
-                {estadoLabel(c.estado)}
+              <span className={`inline-flex w-fit px-2 py-0.5 rounded-full text-[10px] font-bold ${estadoBadge(c.estado, c.pago_estado, c.tipo_pago)}`}>
+                {estadoLabel(c.estado, c.pago_estado, c.tipo_pago)}
               </span>
             </Td>
             <Td>
+              {c.estado === 'anulada' ? <span className="text-[11px] text-slate-400">-</span> : c.entregado_at ? (
+                <span className="inline-flex w-fit px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">Entregado</span>
+              ) : (
+                <span className="inline-flex w-fit px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Pendiente por entregar</span>
+              )}
+            </Td>
+            <Td>
               <Acciones>
-                <Boton variante="neutral" tamano="sm" icono="ojo" onClick={() => abrirVer(c)} aria-label="Ver" />
-                {c.estado === 'procesada' && (c.tipo_pago === 'credito' ? (
-                  <>
-                    <Boton variante="neutral" tamano="sm" icono="calculadora" onClick={() => abrirDeudas(c)} aria-label="Reprogramar cuotas" title="Reprogramar cuotas" />
-                    <Boton variante="neutral" tamano="sm" icono="pago" onClick={() => abrirPago(c)} aria-label="Procesar pagos" title="Procesar pagos" />
-                  </>
-                ) : (
-                  <Boton variante="neutral" tamano="sm" icono="pago" onClick={() => abrirPago(c)} aria-label="Procesar pagos" title="Procesar pagos" />
-                ))}
-                {c.estado === 'borrador' && (
-                  <>
-                    <Boton variante="neutral" tamano="sm" icono="editar" onClick={() => abrirEditar(c)} aria-label="Editar" />
-                    <Boton variante="exito" tamano="sm" icono="check" onClick={() => procesar(c)} aria-label="Procesar" />
-                    <Boton variante="advertencia" tamano="sm" icono="deshacer" onClick={() => pedirReversion(c)} aria-label="Revertir" />
-                    <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => eliminar(c)} aria-label="Eliminar" />
-                  </>
+                <Boton variante="neutral" tamano="sm" icono="ojo" onClick={() => abrirVer(c)} aria-label="Ver" title="Ver" />
+                {c.estado === 'procesada' && !c.entregado_at && (c.tipo_pago !== 'credito') && (
+                  <Boton variante="exito" tamano="sm" icono="dinero" onClick={() => abrirPagoContado(c)} aria-label="Registrar pago" title={c.pago_estado === 'pagado' ? 'Ver/editar pago' : 'Registrar pago (pendiente)'} className="!bg-emerald-100 !border-emerald-200 !text-emerald-700 hover:!bg-emerald-200 dark:!bg-emerald-500/15 dark:!border-emerald-500/30 dark:!text-emerald-300 [&_svg]:stroke-[2.5]" />
+                )}
+                {c.estado === 'procesada' && !c.entregado_at && (c.pago_estado === 'pagado') && (
+                  <Boton variante="exito" tamano="sm" icono="carrito" onClick={() => abrirEntrega(c)} aria-label="Entregar" title="Marcar como entregado" />
                 )}
                 {c.estado === 'procesada' && (
-                  <Boton variante="advertencia" tamano="sm" icono="deshacer" onClick={() => pedirReversion(c)} aria-label="Revertir" />
+                  <Boton variante="advertencia" tamano="sm" icono="deshacer" onClick={() => pedirReversion(c)} aria-label="Revertir" title="Revertir" />
+                )}
+                {c.estado === 'borrador' && (
+                  <>
+                    <Boton variante="neutral" tamano="sm" icono="editar" onClick={() => abrirEditar(c)} aria-label="Editar" title="Editar" />
+                    <Boton variante="exito" tamano="sm" icono="check" onClick={() => procesar(c)} aria-label="Procesar" title="Procesar" />
+                    <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => eliminar(c)} aria-label="Eliminar" title="Eliminar" />
+                  </>
                 )}
               </Acciones>
             </Td>
@@ -325,8 +387,148 @@ export default function CrudPedidos() {
           pedidoEditar={editar}
           modo={modoModal}
           onClose={() => { setModal(false); setEditar(null); }}
-          onGuardado={cargar}
+          onGuardado={(info) => {
+            cargar();
+            if (info?.procesado && (info?.pedido?.tipo_pago || 'contado') !== 'credito') {
+              abrirPagoContado(info.pedido);
+            }
+          }}
         />
+      )}
+
+      {pagoDe && (
+        <Modal
+          titulo={`Registrar pago - ${pagoDe.pedido?.numero_pedido || ''}`}
+          subtitulo="Pedido de contado: registra el pago ahora o dejalo pendiente. Debe estar pagado antes de entregar."
+          icono="dinero"
+          tono="exito"
+          onClose={() => { if (!guardandoPago) setPagoDe(null); }}
+          maxW="max-w-lg"
+          footer={
+            <>
+              <Boton variante="neutral" onClick={() => setPagoDe(null)} disabled={guardandoPago}>Dejar pendiente</Boton>
+              <Boton variante="exito" icono="guardar" onClick={guardarPagoContado} cargando={guardandoPago}>Guardar pago</Boton>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 p-3 text-sm">
+              <div className="flex justify-between"><span className="text-slate-500">Cliente</span><span className="font-semibold text-slate-900 dark:text-white">{pagoDe.pedido?.cliente_nombre || '?'}</span></div>
+              <div className="flex justify-between mt-1"><span className="text-slate-500">Total</span><span className="font-bold text-slate-900 dark:text-white">{fmtUSD(pagoDe.monto)}</span></div>
+              <div className="flex justify-between mt-1"><span className="text-slate-500">Tipo</span><span className="font-semibold">Contado (cuota unica)</span></div>
+            </div>
+
+            <Campo label="Estado del pago">
+              <Select value="pagado" disabled>
+                <option value="pagado">Pagado</option>
+              </Select>
+            </Campo>
+
+            {pagoForm.estado === 'parcial' && (
+              <Campo label="Monto pagado">
+                <Input type="number" min="0" step="0.01" value={pagoForm.monto_pagado} onChange={(e) => setPagoForm((p) => ({ ...p, monto_pagado: e.target.value }))} />
+              </Campo>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Campo label="Forma de pago">
+                <Select value={pagoForm.forma_pago} onChange={(e) => setPagoForm((p) => ({ ...p, forma_pago: e.target.value }))}>
+                  <option value="efectivo">Efectivo</option>
+                  <option value="transferencia">Transferencia</option>
+                  <option value="pago_movil">Pago movil</option>
+                  <option value="punto">Punto</option>
+                  <option value="zelle">Zelle</option>
+                  <option value="paypal">PayPal</option>
+                  <option value="otro">Otro</option>
+                </Select>
+              </Campo>
+              <Campo label="Fecha de pago">
+                <Input type="date" value={pagoForm.fecha_pago} onChange={(e) => setPagoForm((p) => ({ ...p, fecha_pago: e.target.value }))} />
+              </Campo>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Campo label="Banco">
+                <Select value={pagoForm.banco} onChange={(e) => setPagoForm((p) => ({ ...p, banco: e.target.value }))}>
+                  <option value="">Seleccionar banco...</option>
+                  <option value="0102 - Banco de Venezuela">0102 - Banco de Venezuela</option>
+                  <option value="0134 - Banesco">0134 - Banesco</option>
+                  <option value="0105 - Banco Mercantil">0105 - Banco Mercantil</option>
+                  <option value="0108 - BBVA Provincial">0108 - BBVA Provincial</option>
+                  <option value="0175 - Banco Bicentenario">0175 - Banco Bicentenario</option>
+                  <option value="0191 - Banco Nacional de Credito (BNC)">0191 - Banco Nacional de Credito (BNC)</option>
+                  <option value="0115 - Banco Exterior">0115 - Banco Exterior</option>
+                  <option value="0172 - Bancaribe">0172 - Bancaribe</option>
+                  <option value="0163 - Banco del Tesoro">0163 - Banco del Tesoro</option>
+                  <option value="0151 - Banco Fondo Comun (BFC)">0151 - Banco Fondo Comun (BFC)</option>
+                  <option value="0174 - Banplus">0174 - Banplus</option>
+                  <option value="0171 - Banco Activo">0171 - Banco Activo</option>
+                  <option value="0138 - Banco Plaza">0138 - Banco Plaza</option>
+                  <option value="0128 - Banco Caroni">0128 - Banco Caroni</option>
+                  <option value="0104 - Banco Venezolano de Credito">0104 - Banco Venezolano de Credito</option>
+                  <option value="0168 - Bancrecer">0168 - Bancrecer</option>
+                  <option value="0169 - Mi Banco">0169 - Mi Banco</option>
+                  <option value="0146 - Bangente">0146 - Bangente</option>
+                  <option value="0137 - Banco Sofitasa">0137 - Banco Sofitasa</option>
+                  <option value="0156 - 100% Banco">0156 - 100% Banco</option>
+                  <option value="Otro">Otro</option>
+                </Select>
+              </Campo>
+              <Campo label="Referencia"><Input value={pagoForm.referencia} onChange={(e) => setPagoForm((p) => ({ ...p, referencia: e.target.value }))} placeholder="Opcional" /></Campo>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Campo label="Tipo de persona">
+                <Select value={pagoForm.tipo_persona} onChange={(e) => setPagoForm((p) => ({ ...p, tipo_persona: e.target.value }))}>
+                  <option value="natural">Persona natural</option>
+                  <option value="comercio">Comercio / Juridica</option>
+                </Select>
+              </Campo>
+              <Campo label="Cedula / RIF">
+                <Input value={pagoForm.cedula} onChange={(e) => setPagoForm((p) => ({ ...p, cedula: e.target.value }))} placeholder={pagoForm.tipo_persona === 'comercio' ? 'J-12345678-9' : 'V-12345678'} />
+              </Campo>
+            </div>
+            <Campo label="Titular"><Input value={pagoForm.titular} onChange={(e) => setPagoForm((p) => ({ ...p, titular: e.target.value }))} placeholder="Nombre del titular" /></Campo>
+            <Campo label="Correo electronico">
+              <Input type="email" value={pagoForm.correo} onChange={(e) => setPagoForm((p) => ({ ...p, correo: e.target.value }))} placeholder="correo@ejemplo.com" />
+            </Campo>
+            <Campo label="Notas">
+              <TextArea value={pagoForm.notas} onChange={(e) => setPagoForm((p) => ({ ...p, notas: e.target.value }))} rows={2} placeholder="Opcional" />
+            </Campo>
+          </div>
+        </Modal>
+      )}
+
+      {entregarDe && (
+        <Modal
+          titulo={`Marcar como entregado - ${entregarDe.numero_pedido || ''}`}
+          subtitulo="Confirma la entrega y selecciona el tipo de entrega."
+          icono="carrito"
+          onClose={() => { if (!guardandoEntrega) setEntregarDe(null); }}
+          maxW="max-w-lg"
+          footer={(
+            <>
+              <Boton variante="neutral" onClick={() => setEntregarDe(null)} disabled={guardandoEntrega}>Cancelar</Boton>
+              <Boton variante="exito" icono="carrito" onClick={confirmarEntrega} cargando={guardandoEntrega}>Confirmar entrega</Boton>
+            </>
+          )}
+        >
+          <div className="space-y-3">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 p-3 text-sm">
+              <div className="flex justify-between"><span className="text-slate-500">Cliente</span><span className="font-semibold text-slate-900 dark:text-white">{entregarDe.cliente_nombre || '—'}</span></div>
+              <div className="flex justify-between mt-1"><span className="text-slate-500">Pedido</span><span className="font-semibold text-slate-900 dark:text-white">{entregarDe.numero_pedido || '—'}</span></div>
+            </div>
+            <Campo label="Tipo de entrega">
+              <Select value={entregarTipo} onChange={(e) => setEntregarTipo(e.target.value)}>
+                <option value="Local">Local</option>
+                <option value="Delivery Gratis">Delivery Gratis</option>
+                <option value="Delivery Pago">Delivery Pago</option>
+                <option value="Encomienda">Encomienda</option>
+                <option value="Punto de Encuentro">Punto de Encuentro</option>
+                <option value="Otro">Otro</option>
+              </Select>
+            </Campo>
+          </div>
+        </Modal>
       )}
 
       {revertirDe && (
@@ -349,7 +551,7 @@ export default function CrudPedidos() {
           }
         >
           <div className="space-y-3">
-            <p className="text-xs text-gray-600 dark:text-gray-300">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               Pedido: <span className="font-semibold">{revertirDe.numero_pedido}</span> — {revertirDe.cliente_nombre}
             </p>
             <Campo label={`Motivo ${revertirDe.estado === 'procesada' ? '(obligatorio)' : '(opcional)'}`}>
@@ -367,105 +569,6 @@ export default function CrudPedidos() {
         </Modal>
       )}
 
-      {deudasDe && (
-        <Modal
-          titulo="Reprogramar cuotas"
-          subtitulo={`Pedido ${deudasDe.numero_pedido} — ${deudasDe.cliente_nombre}`}
-          icono="calculadora"
-          onClose={() => { if (!guardandoCuotas) setDeudasDe(null); }}
-          maxW="max-w-2xl"
-          footer={
-            <>
-              <Boton variante="neutral" onClick={() => setDeudasDe(null)} disabled={guardandoCuotas}>Cerrar</Boton>
-              <Boton variante="primario" icono="guardar" onClick={guardarCuotas} cargando={guardandoCuotas}>Guardar</Boton>
-            </>
-          }
-        >
-          {cargandoCuotas ? (
-            <div className="py-8 text-center text-sm text-gray-500">Cargando cuotas...</div>
-          ) : cuotas.length === 0 ? (
-            <div className="py-8 text-center text-sm text-gray-500">Este pedido no tiene cuotas registradas.</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="text-gray-500 bg-gray-50 dark:bg-gray-900/40">
-                  <tr>
-                    <th className="text-left px-2 py-2">#</th>
-                    <th className="text-left px-2 py-2">Vencimiento</th>
-                    <th className="text-right px-2 py-2">Monto</th>
-                    <th className="text-left px-2 py-2">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {cuotas.map((c) => {
-                    const pagada = c.estado === 'pagado';
-                    const vencida = !pagada && String(c.fecha_vencimiento || '').slice(0, 10) < new Date().toISOString().slice(0, 10);
-                    return (
-                      <tr key={c.id} className="border-t border-gray-100 dark:border-gray-800">
-                        <td className="px-2 py-1.5">{c.numero_cuota}</td>
-                        <td className="px-2 py-1.5">
-                          <input type="date" className="rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-1.5 py-1 text-xs disabled:opacity-60" value={String(c.fecha_vencimiento || '').slice(0,10)} disabled={pagada} onChange={(e) => setCuota(c.id, 'fecha_vencimiento', e.target.value)} />
-                        </td>
-                        <td className="px-2 py-1.5 text-right font-mono text-gray-700 dark:text-gray-200">{fmtUSD(c.monto)}</td>
-                        <td className="px-2 py-1.5">
-                          <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${pagada ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : vencida ? 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'}`}>
-                            {pagada ? 'Pagada' : vencida ? 'Vencida' : 'Pendiente'}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Modal>
-      )}
-
-      {pagoDe && (
-        <Modal
-          titulo="Procesar pagos"
-          subtitulo={`Pedido ${pagoDe.numero_pedido} — ${pagoDe.cliente_nombre} · Total ${fmtUSD(pagoDe.total)}`}
-          icono="pago"
-          onClose={() => { if (!guardandoPago) setPagoDe(null); }}
-          maxW="max-w-lg"
-          footer={
-            <>
-              <Boton variante="neutral" onClick={() => setPagoDe(null)} disabled={guardandoPago}>Cancelar</Boton>
-              <Boton variante="primario" icono="guardar" onClick={guardarPago} cargando={guardandoPago}>Registrar pago</Boton>
-            </>
-          }
-        >
-          <div className="space-y-3">
-            <Campo label="Forma de pago">
-              <Select value={pagoForm.forma_pago} onChange={(e) => setPagoForm((f) => ({ ...f, forma_pago: e.target.value }))}>
-                <option>Pago Móvil</option>
-                <option>Transferencia</option>
-                <option>Zelle</option>
-                <option>PayPal</option>
-                <option>Binance</option>
-                <option>Efectivo</option>
-                <option>Otra forma de pago</option>
-              </Select>
-            </Campo>
-            <Campo label="Fecha de pago">
-              <Input type="date" value={pagoForm.fecha_pago} onChange={(e) => setPagoForm((f) => ({ ...f, fecha_pago: e.target.value }))} />
-            </Campo>
-            <Campo label="Referencia / Nº operación">
-              <Input value={pagoForm.referencia} onChange={(e) => setPagoForm((f) => ({ ...f, referencia: e.target.value }))} />
-            </Campo>
-            <Campo label="Banco / Plataforma">
-              <Input value={pagoForm.banco} onChange={(e) => setPagoForm((f) => ({ ...f, banco: e.target.value }))} />
-            </Campo>
-            <Campo label="Titular / Email / Tel.">
-              <Input value={pagoForm.titular} onChange={(e) => setPagoForm((f) => ({ ...f, titular: e.target.value }))} />
-            </Campo>
-            <Campo label="Nota">
-              <TextArea rows={2} value={pagoForm.nota} onChange={(e) => setPagoForm((f) => ({ ...f, nota: e.target.value }))} />
-            </Campo>
-          </div>
-        </Modal>
-      )}
     </div>
   );
 }
