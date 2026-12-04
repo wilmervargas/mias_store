@@ -9,7 +9,7 @@ import { Campo, Input, Select, TextArea } from '../ui/Campo';
 import { Acciones, Tabla, Td, Th } from '../ui/Tabla';
 import Modal from '../ui/Modal';
 
-const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '—'; };
+const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '-'; };
 const fmtFecha = (v) => { if (!v) return '—'; const s = String(v).slice(0, 10); const [y, m, d] = s.split('-'); return y && m && d ? `${d}/${m}/${y}` : s; };
 const hoyISO = () => new Date().toISOString().slice(0, 10);
 
@@ -57,9 +57,11 @@ const pagoVacio = () => ({
   banco: '',
   cedula: '',
   titular: '',
+  correo: '',
   referencia: '',
   fecha_pago: hoyISO(),
   notas: '',
+  tipo_persona: 'natural',
 });
 
 export default function CrudDeudasCobros() {
@@ -126,9 +128,11 @@ export default function CrudDeudasCobros() {
       banco: r.banco || '',
       cedula: r.cedula || '',
       titular: r.titular || '',
+      correo: r.correo || '',
       referencia: r.referencia || '',
       fecha_pago: r.fecha_pago ? String(r.fecha_pago).slice(0, 10) : hoyISO(),
       notas: r.notas || '',
+      tipo_persona: (r.cedula || '').match(/^[JGVEP]-?/i) ? 'comercio' : 'natural',
     });
   };
 
@@ -234,15 +238,16 @@ export default function CrudDeudasCobros() {
       <Tabla
         cargando={cargando}
         vacio={items.length === 0}
-        colSpan={8}
+        colSpan={9}
         textoVacio="No hay pedidos pendientes por cancelar"
         cabecera={<>
           <Th>Pedido</Th>
           <Th>Cliente</Th>
           <Th>Tipo</Th>
           <Th>Cuotas</Th>
-          <Th align="right">Saldo pendiente</Th>
+          <Th align="right">Monto total</Th>
           <Th align="right">Pagado</Th>
+          <Th align="right">Saldo pendiente</Th>
           <Th>Estado</Th>
           <Th align="right">Acciones</Th>
         </>}
@@ -274,8 +279,9 @@ export default function CrudDeudasCobros() {
                   {pendientes} pendiente{pendientes !== 1 ? 's' : ''}{vencidas > 0 ? ` · ${vencidas} vencida${vencidas !== 1 ? 's' : ''}` : ''}
                 </div>
               </Td>
-              <Td className="text-right font-mono">{fmtUSD(r.saldo_pendiente)}</Td>
+              <Td className="text-right font-mono">{fmtUSD(r.monto_total ?? r.total ?? r.monto ?? 0)}</Td>
               <Td className="text-right font-mono">{fmtUSD(r.monto_pagado)}</Td>
+              <Td className="text-right font-mono">{fmtUSD(r.saldo_pendiente)}</Td>
               <Td>
                 <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${pagado ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : vencidas > 0 ? 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'}`}>
                   {pagado ? 'Cancelado' : vencidas > 0 ? 'Con vencidas' : 'Pendiente'}
@@ -423,15 +429,24 @@ export default function CrudDeudasCobros() {
                       </Select>
                     </Campo>
                     <Campo label="Referencia / Nº operación">
-                      <Input value={pagoForm.referencia} onChange={(e) => setPagoForm((f) => ({ ...f, referencia: e.target.value }))} />
+                      <Input value={pagoForm.referencia} onChange={(e) => setPagoForm((f) => ({ ...f, referencia: e.target.value }))} placeholder="Opcional" />
                     </Campo>
-                    <Campo label="Cédula">
-                      <Input value={pagoForm.cedula} onChange={(e) => setPagoForm((f) => ({ ...f, cedula: e.target.value }))} placeholder="V-12345678" />
+                    <Campo label="Tipo de persona">
+                      <Select value={pagoForm.tipo_persona} onChange={(e) => setPagoForm((f) => ({ ...f, tipo_persona: e.target.value }))}>
+                        <option value="natural">Persona natural</option>
+                        <option value="comercio">Comercio / Juridica</option>
+                      </Select>
                     </Campo>
-                    <Campo label="Titular / Email / Tel.">
-                      <Input value={pagoForm.titular} onChange={(e) => setPagoForm((f) => ({ ...f, titular: e.target.value }))} />
+                    <Campo label="Cedula / RIF">
+                      <Input value={pagoForm.cedula} onChange={(e) => setPagoForm((f) => ({ ...f, cedula: e.target.value }))} placeholder={pagoForm.tipo_persona === 'comercio' ? 'J-12345678-9' : 'V-12345678'} />
                     </Campo>
                   </div>
+                  <Campo label="Titular">
+                    <Input value={pagoForm.titular} onChange={(e) => setPagoForm((f) => ({ ...f, titular: e.target.value }))} placeholder="Nombre del titular" />
+                  </Campo>
+                  <Campo label="Correo electronico">
+                    <Input type="email" value={pagoForm.correo || ''} onChange={(e) => setPagoForm((f) => ({ ...f, correo: e.target.value }))} placeholder="correo@ejemplo.com" />
+                  </Campo>
                   <Campo label="Notas">
                     <TextArea rows={2} value={pagoForm.notas} onChange={(e) => setPagoForm((f) => ({ ...f, notas: e.target.value }))} />
                   </Campo>

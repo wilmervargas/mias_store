@@ -8,7 +8,7 @@ import { Campo, Input, Select } from '../ui/Campo';
 import Icono from '../ui/Icono';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
-const fmtUSD = (v) => `USD ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0))}`;
+const fmtUSD = (v) => `USD ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0))}`;
 const fmtBs = (v) => `Bs ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0))}`;
 const fmtTasa = (v) => new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(Number(v || 0));
 const uid = () => Math.random().toString(36).slice(2, 10);

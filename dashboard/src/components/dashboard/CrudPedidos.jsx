@@ -13,7 +13,7 @@ import Modal from '../ui/Modal';
 import { Campo, Input, TextArea } from '../ui/Campo';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
 
-const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '—'; };
+const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '—'; };
 const fmtFecha = (v) => {
   if (!v) return '—';
   const s = String(v).slice(0, 10);
@@ -363,7 +363,7 @@ export default function CrudPedidos() {
                 {c.estado === 'procesada' && !c.entregado_at && (c.tipo_pago !== 'credito') && (
                   <Boton variante="exito" tamano="sm" icono="dinero" onClick={() => abrirPagoContado(c)} aria-label="Registrar pago" title={c.pago_estado === 'pagado' ? 'Ver/editar pago' : 'Registrar pago (pendiente)'} className="!bg-emerald-100 !border-emerald-200 !text-emerald-700 hover:!bg-emerald-200 dark:!bg-emerald-500/15 dark:!border-emerald-500/30 dark:!text-emerald-300 [&_svg]:stroke-[2.5]" />
                 )}
-                {c.estado === 'procesada' && !c.entregado_at && (c.pago_estado === 'pagado') && (
+                {c.estado === 'procesada' && !c.entregado_at && (c.pago_estado === 'pagado' || c.tipo_pago === 'credito') && (
                   <Boton variante="exito" tamano="sm" icono="carrito" onClick={() => abrirEntrega(c)} aria-label="Entregar" title="Marcar como entregado" />
                 )}
                 {c.estado === 'procesada' && (

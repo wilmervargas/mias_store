@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 04-12-2026 a las 19:45:53
+-- Tiempo de generación: 04-12-2026 a las 20:13:52
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -328,7 +328,11 @@ CREATE TABLE `deudas_cobros` (
 INSERT INTO `deudas_cobros` (`id`, `pedido_id`, `cliente_id`, `tipo_pago`, `cuota_id`, `numero_cuota`, `monto`, `monto_pagado`, `fecha_vencimiento`, `fecha_pago`, `estado`, `forma_pago`, `banco`, `cedula`, `titular`, `correo`, `referencia`, `notas`, `moneda`, `tasa_cambio`, `registrado_por`, `created_at`, `updated_at`) VALUES
 (28, 144, 10, 'contado', NULL, 1, 34.00, 34.00, '2026-12-04', '2026-12-04', 'pagado', 'efectivo', NULL, NULL, NULL, NULL, NULL, NULL, 'USDT', 1085.000000, 1, '2026-12-04 18:07:38', '2026-12-04 18:07:54'),
 (29, 145, 10, 'contado', NULL, 1, 12.00, 12.00, '2026-12-04', '2026-12-04', 'pagado', 'pago_movil', '0172 - Bancaribe', '7144090', 'WILMER VARGAS', 'wilmere.vargas@gmail.com', '12345', 'pagado', 'USD', 935.480000, 1, '2026-12-04 18:19:21', '2026-12-04 18:25:44'),
-(30, 146, 10, 'contado', NULL, 1, 22.80, 22.80, '2026-12-04', '2026-12-04', 'pagado', 'efectivo', NULL, NULL, NULL, NULL, NULL, NULL, 'USD', 935.480000, 1, '2026-12-04 18:28:29', '2026-12-04 18:30:04');
+(30, 146, 10, 'contado', NULL, 1, 22.80, 22.80, '2026-12-04', '2026-12-04', 'pagado', 'efectivo', NULL, NULL, NULL, NULL, NULL, NULL, 'USD', 935.480000, 1, '2026-12-04 18:28:29', '2026-12-04 18:30:04'),
+(31, 147, 10, 'credito', NULL, 1, 16.63, 16.63, '2026-12-01', '2026-12-04', 'pagado', 'Efectivo', NULL, NULL, NULL, NULL, NULL, NULL, 'USDT', 1085.000000, 1, '2026-12-04 18:50:11', '2026-12-04 19:11:28'),
+(32, 147, 10, 'credito', NULL, 2, 16.62, 16.62, '2026-12-30', '2026-12-04', 'pagado', 'Efectivo', NULL, NULL, NULL, NULL, NULL, NULL, 'USDT', 1085.000000, 1, '2026-12-04 18:50:11', '2026-12-04 19:11:52'),
+(33, 148, 10, 'contado', NULL, 1, 11.40, 11.40, '2026-12-04', '2026-12-04', 'pagado', 'efectivo', NULL, NULL, NULL, NULL, NULL, NULL, 'USD', 935.480000, 1, '2026-12-04 18:53:39', '2026-12-04 18:55:26'),
+(34, 149, 10, 'contado', NULL, 1, 10.45, 10.45, '2026-12-04', '2026-12-04', 'pagado', 'Transferencia', '0137 - Banco Sofitasa', NULL, NULL, 'wilmere.vargas@gmail.com', NULL, NULL, 'USD', 935.480000, 1, '2026-12-04 19:03:44', '2026-12-04 19:07:16');
 
 -- --------------------------------------------------------
 
@@ -478,7 +482,7 @@ CREATE TABLE `inventario` (
 
 INSERT INTO `inventario` (`id`, `producto_id`, `ubicacion_id`, `cantidad`, `lote`, `fecha_vencimiento`, `updated_at`) VALUES
 (609, 502, 1, 0, NULL, NULL, '2026-12-04 18:01:37'),
-(610, 502, 109, 42, NULL, NULL, '2026-12-04 18:28:29');
+(610, 502, 109, 35, NULL, NULL, '2026-12-04 19:03:44');
 
 --
 -- Disparadores `inventario`
@@ -622,7 +626,11 @@ INSERT INTO `movimientos_inventario` (`id`, `tipo`, `producto_id`, `almacen_orig
 (751, 'venta', 502, 1, NULL, 109, NULL, 1, 6.00, 'PED-000001 / FAC 123', 'Procesamiento de pedido', 'pedido', 1, '2026-12-04 18:07:38', 'pedido', 144),
 (752, 'venta', 502, 1, NULL, 109, NULL, 4, 12.00, 'PED-000001 / FAC 123', 'Procesamiento de pedido (combo COMBO ESPECIAL DAMAS)', 'pedido_combo', 1, '2026-12-04 18:07:38', 'pedido_combo', 144),
 (753, 'venta', 502, 1, NULL, 109, NULL, 1, 6.00, 'PED-000145', 'Procesamiento de pedido', 'pedido', 1, '2026-12-04 18:19:20', 'pedido', 145),
-(754, 'venta', 502, 1, NULL, 109, NULL, 2, 6.00, 'PED-000146', 'Procesamiento de pedido', 'pedido', 1, '2026-12-04 18:28:29', 'pedido', 146);
+(754, 'venta', 502, 1, NULL, 109, NULL, 2, 6.00, 'PED-000146', 'Procesamiento de pedido', 'pedido', 1, '2026-12-04 18:28:29', 'pedido', 146),
+(755, 'venta', 502, 1, NULL, 109, NULL, 2, 12.00, 'PED-000147', 'Procesamiento de pedido (combo COMBO ESPECIAL DAMAS)', 'pedido_combo', 1, '2026-12-04 18:51:22', 'pedido_combo', 147),
+(756, 'venta', 502, 1, NULL, 109, NULL, 2, 6.00, 'PED-000147', 'Procesamiento de pedido', 'pedido', 1, '2026-12-04 18:51:22', 'pedido', 147),
+(757, 'venta', 502, 1, NULL, 109, NULL, 1, 6.00, 'PED-000148', 'Procesamiento de pedido', 'pedido', 1, '2026-12-04 18:53:39', 'pedido', 148),
+(758, 'venta', 502, 1, NULL, 109, NULL, 2, 12.00, 'PED-000149', 'Procesamiento de pedido (combo COMBO ESPECIAL DAMAS)', 'pedido_combo', 1, '2026-12-04 19:03:44', 'pedido_combo', 149);
 
 -- --------------------------------------------------------
 
@@ -677,7 +685,10 @@ CREATE TABLE `pedidos` (
 INSERT INTO `pedidos` (`id`, `numero_pedido`, `cliente_id`, `factura_numero`, `fecha_factura`, `fecha_pedido`, `almacen_id`, `ubicacion_id`, `subtotal`, `descuento`, `descuento_giftcard`, `iva_tasa`, `iva_monto`, `igtf_tasa`, `igtf_monto`, `total`, `observaciones`, `usuario_id`, `procesado_por`, `procesado_at`, `entregado_at`, `entregado_por`, `fecha_despacho`, `es_delivery`, `tipo_entrega`, `motivo_anulacion`, `anulado_por`, `anulado_at`, `estado`, `moneda`, `tasa_cambio`, `modo_tasa`, `tipo_pago`, `num_cuotas`, `periodo_dias`, `direccion_envio`, `tasa_dolar_usada`) VALUES
 (144, 'PED-000001', 10, '123', '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 34.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 34.00, NULL, 1, 1, '2026-12-04 14:07:38', '2026-12-04 14:08:04', 1, '2026-12-04 14:07:38', 1, 'Otro', NULL, NULL, NULL, 'procesada', 'USDT', 1085.000000, 'usdt', 'contado', NULL, NULL, NULL, NULL),
 (145, 'PED-000145', 10, NULL, '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 12.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 12.00, NULL, 1, 1, '2026-12-04 14:19:20', '2026-12-04 14:33:09', 1, '2026-12-04 14:19:20', 1, 'Punto de Encuentro', NULL, NULL, NULL, 'procesada', 'USD', 935.480000, 'usd_bcv', 'contado', NULL, NULL, NULL, NULL),
-(146, 'PED-000146', 10, NULL, '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 24.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 22.80, NULL, 1, 1, '2026-12-04 14:28:29', '2026-12-04 14:30:14', 1, '2026-12-04 14:28:29', 1, 'Encomienda', NULL, NULL, NULL, 'procesada', 'USD', 935.480000, 'usd_bcv', 'contado', NULL, NULL, NULL, NULL);
+(146, 'PED-000146', 10, NULL, '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 24.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 22.80, NULL, 1, 1, '2026-12-04 14:28:29', '2026-12-04 14:30:14', 1, '2026-12-04 14:28:29', 1, 'Encomienda', NULL, NULL, NULL, 'procesada', 'USD', 935.480000, 'usd_bcv', 'contado', NULL, NULL, NULL, NULL),
+(147, 'PED-000147', 10, NULL, '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 35.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 33.25, 'esta es una prueba de creditos', 1, 1, '2026-12-04 14:51:22', '2026-12-04 14:54:38', 1, '2026-12-04 14:51:22', 1, 'Delivery Gratis', NULL, NULL, NULL, 'procesada', 'USDT', 1085.000000, 'usdt', 'credito', 2, 15, NULL, NULL),
+(148, 'PED-000148', 10, NULL, '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 12.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 11.40, NULL, 1, 1, '2026-12-04 14:53:39', '2026-12-04 14:55:32', 1, '2026-12-04 14:53:39', 0, 'Local', NULL, NULL, NULL, 'procesada', 'USD', 935.480000, 'usd_bcv', 'contado', NULL, NULL, NULL, NULL),
+(149, 'PED-000149', 10, NULL, '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 11.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 10.45, NULL, 1, 1, '2026-12-04 15:03:44', '2026-12-04 15:07:58', 1, '2026-12-04 15:03:44', 0, 'Local', NULL, NULL, NULL, 'procesada', 'USD', 935.480000, 'usd_bcv', 'contado', NULL, NULL, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -750,7 +761,11 @@ INSERT INTO `pedido_detalle` (`id`, `pedido_id`, `producto_id`, `tipo_linea`, `c
 (54, 144, 502, 'producto', NULL, 1, 109, 1, 6.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-04 18:07:18', '2026-12-04 18:07:18'),
 (55, 144, NULL, 'combo', 27, NULL, NULL, 2, 0.00, 11.00, 0.00, 22.00, NULL, NULL, '2026-12-04 18:07:18', '2026-12-04 18:07:18'),
 (56, 145, 502, 'producto', NULL, 1, 109, 1, 6.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-04 18:18:01', '2026-12-04 18:18:01'),
-(57, 146, 502, 'producto', NULL, 1, 109, 2, 6.00, 12.00, 0.00, 24.00, NULL, NULL, '2026-12-04 18:28:24', '2026-12-04 18:28:24');
+(57, 146, 502, 'producto', NULL, 1, 109, 2, 6.00, 12.00, 0.00, 24.00, NULL, NULL, '2026-12-04 18:28:24', '2026-12-04 18:28:24'),
+(58, 147, NULL, 'combo', 27, NULL, NULL, 1, 0.00, 11.00, 0.00, 11.00, NULL, NULL, '2026-12-04 18:50:11', '2026-12-04 18:50:11'),
+(59, 147, 502, 'producto', NULL, 1, 109, 2, 6.00, 12.00, 0.00, 24.00, NULL, NULL, '2026-12-04 18:50:11', '2026-12-04 18:50:11'),
+(60, 148, 502, 'producto', NULL, 1, 109, 1, 6.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-04 18:53:34', '2026-12-04 18:53:34'),
+(61, 149, NULL, 'combo', 27, NULL, NULL, 1, 0.00, 11.00, 0.00, 11.00, NULL, NULL, '2026-12-04 19:03:38', '2026-12-04 19:03:38');
 
 -- --------------------------------------------------------
 
@@ -948,7 +963,7 @@ CREATE TABLE `producto_detalles` (
 --
 
 INSERT INTO `producto_detalles` (`id`, `producto_id`, `sku`, `codigo_detalle`, `codigo_barras`, `idcolor`, `idtalla`, `costo`, `precio`, `preciofull`, `stock`, `stock_inicial`, `stock_minimo`, `stock_maximo`, `idestatus`, `legacy_producto_id`, `created_at`, `updated_at`) VALUES
-(502, 495, 'TMP-A56E695B-1', 'P-00495-D502', NULL, 20, 3, 6.00, 12.00, 11.00, 42, 10, 1, 100, 1, NULL, '2026-12-04 17:56:50', '2026-12-04 18:28:29');
+(502, 495, 'TMP-A56E695B-1', 'P-00495-D502', NULL, 20, 3, 6.00, 12.00, 11.00, 35, 10, 1, 100, 1, NULL, '2026-12-04 17:56:50', '2026-12-04 19:03:44');
 
 -- --------------------------------------------------------
 
@@ -2023,7 +2038,7 @@ ALTER TABLE `compra_detalle`
 -- AUTO_INCREMENT de la tabla `deudas_cobros`
 --
 ALTER TABLE `deudas_cobros`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=31;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=35;
 
 --
 -- AUTO_INCREMENT de la tabla `dolar`
@@ -2083,13 +2098,13 @@ ALTER TABLE `modelos`
 -- AUTO_INCREMENT de la tabla `movimientos_inventario`
 --
 ALTER TABLE `movimientos_inventario`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=755;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=759;
 
 --
 -- AUTO_INCREMENT de la tabla `pedidos`
 --
 ALTER TABLE `pedidos`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=147;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=150;
 
 --
 -- AUTO_INCREMENT de la tabla `pedidos_pagos_legado`
@@ -2107,13 +2122,13 @@ ALTER TABLE `pedido_cuotas_legado`
 -- AUTO_INCREMENT de la tabla `pedido_detalle`
 --
 ALTER TABLE `pedido_detalle`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=58;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=62;
 
 --
 -- AUTO_INCREMENT de la tabla `permissions`
 --
 ALTER TABLE `permissions`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=171368;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=173994;
 
 --
 -- AUTO_INCREMENT de la tabla `productos`

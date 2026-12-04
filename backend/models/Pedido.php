@@ -1020,8 +1020,10 @@ class Pedido
         }
         try { DeudaCobro::sincronizarPedido($pedidoId); } catch (Throwable $e) {}
         $pago = DeudaCobro::resumenPedido($pedidoId);
-        if (($pago['pago_estado'] ?? 'pendiente') !== 'pagado') {
-            throw new RuntimeException('No se puede entregar: el pedido tiene pago pendiente. Registra el pago en Deudas y Cobros antes de entregar.');
+        // Contado: exige pago registrado antes de entregar. Crédito: se permite entregar tras procesar.
+        $tipoPago = strtolower(trim((string) ($pedido['tipo_pago'] ?? 'contado')));
+        if ($tipoPago !== 'credito' && ($pago['pago_estado'] ?? 'pendiente') !== 'pagado') {
+            throw new RuntimeException('No se puede entregar: el pedido tiene pago pendiente. Registra el pago antes de entregar.');
         }
         $tiposEntrega = ['Local', 'Delivery Gratis', 'Delivery Pago', 'Encomienda', 'Punto de Encuentro', 'Otro'];
         $tipoEntrega = $tipoEntrega !== null ? trim($tipoEntrega) : null;
