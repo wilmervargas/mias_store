@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import ModalProducto from '../components/ModalProducto';
 import { useCarrito } from '../context/CarritoContext';
 import { useEmpresa, nombreEmpresa } from '../hooks/useEmpresa';
+import { API_BASE, imagenProductoUrl, IMAGEN_SIN_FOTO } from '../utils/api';
 
 export default function Tienda() {
   const { agregarAlCarrito } = useCarrito();
@@ -15,9 +16,10 @@ export default function Tienda() {
   const [categoriaActiva, setCategoriaActiva] = useState('Todas');
   const [productoModal, setProductoModal] = useState(null);
   const [seleccion, setSeleccion] = useState({});
+  const [limite, setLimite] = useState(24);
 
   useEffect(() => {
-    fetch('http://localhost:8000/index.php?url=productos')
+    fetch(`${API_BASE}/index.php?url=productos`)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}: Fallo de conexión con la API PHP`);
         return res.json();
@@ -36,7 +38,12 @@ export default function Tienda() {
       });
   }, []);
 
-  const categorias = ['Todas', 'Tecnología', 'Hogar & Decoración', 'Maquinaria & Línea Blanca'];
+  const categorias = useMemo(() => {
+    const set = new Set(
+      productos.map((p) => p.categoria).filter((c) => c && c.trim())
+    );
+    return ['Todas', ...Array.from(set).sort((a, b) => a.localeCompare(b, 'es'))];
+  }, [productos]);
 
   const productosFiltrados = useMemo(() => productos.filter((prod) => {
     const texto = busqueda.toLowerCase();
@@ -59,6 +66,11 @@ export default function Tienda() {
     });
     return Array.from(mapa.entries()).map(([clave, variantes]) => ({ clave, variantes }));
   }, [productosFiltrados]);
+
+  // Reinicia el paginado visual cuando cambian los filtros.
+  useEffect(() => { setLimite(24); }, [busqueda, categoriaActiva]);
+
+  const gruposVisibles = useMemo(() => grupos.slice(0, limite), [grupos, limite]);
 
   const varianteDe = (grupo) => {
     const id = seleccion[grupo.clave];
@@ -201,7 +213,7 @@ export default function Tienda() {
           </h3>
           <p className="mb-2 text-xs text-plum-500 dark:text-cream-200/70">{error}</p>
           <span className="text-[10px] font-mono text-plum-400 dark:text-cream-200/40">
-            Verifica tener &quot;php -S localhost:8000&quot; corriendo en backend/.
+            Verifica que el backend PHP esté activo en el puerto 8000.
           </span>
         </div>
       )}
@@ -222,7 +234,7 @@ export default function Tienda() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-              {grupos.map((grupo) => {
+              {gruposVisibles.map((grupo) => {
                 const prod = varianteDe(grupo);
                 const stockGrupo = stockTotalGrupo(grupo);
                 const colores = [...new Map(grupo.variantes.map((v) => [v.idcolor, v])).values()];
@@ -236,11 +248,14 @@ export default function Tienda() {
                   >
                     <div className="relative m-3 mb-0 aspect-square overflow-hidden rounded-[1.35rem] bg-gradient-to-br from-cream-100 via-cream-50 to-peach-100 dark:from-plum-900/70 dark:via-plum-800/50 dark:to-plum-700/40">
                       <img
-                        src={`http://localhost:8000/imagenes/${prod.imagen}`}
+                        src={imagenProductoUrl(prod.imagen)}
                         alt={prod.nombre}
+                        loading="lazy"
+                        decoding="async"
                         className="absolute inset-0 h-full w-full object-contain p-6 transition-transform duration-500 group-hover:scale-105"
                         onError={(e) => {
-                          e.target.src = 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=500';
+                          e.target.onerror = null;
+                          e.target.src = IMAGEN_SIN_FOTO;
                         }}
                       />
                       <span className="absolute left-3 top-3 rounded-full bg-white/85 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-blush-600 shadow-sm backdrop-blur dark:bg-plum-900/75 dark:text-blush-300">
@@ -366,6 +381,18 @@ export default function Tienda() {
                   </article>
                 );
               })}
+            </div>
+          )}
+
+          {grupos.length > limite && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setLimite((n) => n + 24)}
+                className="rounded-full border border-cream-200 bg-white/85 px-6 py-3 text-xs font-bold uppercase tracking-[0.16em] text-plum-600 shadow-sm transition hover:border-blush-300 hover:text-blush-600 dark:border-plum-700 dark:bg-plum-800/70 dark:text-cream-100 dark:hover:border-blush-400/60 dark:hover:text-blush-300"
+              >
+                Ver más productos ({grupos.length - limite} restantes)
+              </button>
             </div>
           )}
         </>

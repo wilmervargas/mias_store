@@ -39,6 +39,18 @@ INSERT IGNORE INTO permissions (code, module, description) VALUES
 ('combos.crear',           'combos',     'Crear combos'),
 ('combos.editar',          'combos',     'Editar combos y sus componentes'),
 ('combos.eliminar',        'combos',     'Eliminar o desactivar combos'),
+-- Compras
+('compras.ver',            'compras',    'Ver compras'),
+('compras.crear',          'compras',    'Crear compras en borrador'),
+('compras.editar',         'compras',    'Editar compras en borrador'),
+('compras.eliminar',       'compras',    'Eliminar compras en borrador'),
+('compras.procesar',       'compras',    'Procesar compras y afectar inventario'),
+('compras.revertir',       'compras',    'Revertir compras en borrador o procesadas'),
+-- Proveedores
+('proveedores.ver',        'proveedores','Ver proveedores'),
+('proveedores.crear',      'proveedores','Crear proveedores'),
+('proveedores.editar',     'proveedores','Editar proveedores'),
+('proveedores.eliminar',   'proveedores','Eliminar o desactivar proveedores'),
 -- Inventario
 ('inventario.ver',         'inventario', 'Ver existencias por almacen y ubicacion'),
 ('inventario.editar',      'inventario', 'Ajustar existencias de inventario'),
@@ -126,7 +138,7 @@ JOIN permissions p
 WHERE r.name = 'VENTAS'
   AND p.code LIKE '%.ver'
   AND p.module IN (
-      'productos', 'combos', 'inventario', 'movimientos', 'almacenes', 'ubicaciones',
+      'productos', 'combos', 'inventario', 'movimientos', 'compras', 'proveedores', 'almacenes', 'ubicaciones',
       'categorias', 'marcas', 'catalogos', 'unidades', 'reportes', 'whatsapp'
   );
 

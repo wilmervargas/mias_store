@@ -339,12 +339,44 @@ CREATE TABLE pedidos (
   cliente_id INT NOT NULL,
   fecha_pedido TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
   total DECIMAL(12,2) NOT NULL,
-  estado ENUM('pendiente','pagado','enviado','entregado','cancelado') DEFAULT 'pendiente',
+  estado ENUM('borrador','procesada','anulada') NOT NULL DEFAULT 'borrador',
+  tipo_pago ENUM('contado','credito') NOT NULL DEFAULT 'contado',
+  num_cuotas INT NULL,
+  periodo_dias INT NULL,
   direccion_envio TEXT NULL,
-  metodo_pago VARCHAR(50) NULL,
-  numero_referencia VARCHAR(100) NULL,
   tasa_dolar_usada DECIMAL(10,4) NULL,
   PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE deudas_cobros (
+  id INT NOT NULL AUTO_INCREMENT,
+  pedido_id INT NOT NULL,
+  cliente_id INT NOT NULL,
+  tipo_pago VARCHAR(20) NOT NULL DEFAULT 'credito',
+  cuota_id INT NULL,
+  numero_cuota INT NULL,
+  monto DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  monto_pagado DECIMAL(18,2) NOT NULL DEFAULT 0.00,
+  fecha_vencimiento DATE NULL,
+  fecha_pago DATE NULL,
+  estado VARCHAR(20) NOT NULL DEFAULT 'pendiente',
+  forma_pago VARCHAR(50) NULL,
+  banco VARCHAR(100) NULL,
+  cedula VARCHAR(30) NULL,
+  titular VARCHAR(150) NULL,
+  referencia VARCHAR(100) NULL,
+  notas TEXT NULL,
+  moneda VARCHAR(10) NOT NULL DEFAULT 'USD',
+  tasa_cambio DECIMAL(18,6) NOT NULL DEFAULT 1.000000,
+  registrado_por INT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_dc_pedido (pedido_id),
+  KEY idx_dc_cliente (cliente_id),
+  KEY idx_dc_estado (estado),
+  KEY idx_dc_tipo (tipo_pago),
+  KEY idx_dc_vencimiento (fecha_vencimiento)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE items_pedido (

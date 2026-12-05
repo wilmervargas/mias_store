@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../helpers/response.php';
 require_once __DIR__ . '/../models/Ubicacion.php';
+require_once __DIR__ . '/../core/Authz.php';
 
 class UbicacionController
 {
@@ -64,6 +65,7 @@ class UbicacionController
     public function crear(): void
     {
         try {
+            Authz::requiere('ubicaciones.crear');
             $datos = json_decode(file_get_contents('php://input'), true);
             if (!is_array($datos)) {
                 responder(false, 'Cuerpo de peticion invalido. Se espera JSON', 400);
@@ -86,6 +88,7 @@ class UbicacionController
     public function actualizar(int $id): void
     {
         try {
+            Authz::requiere('ubicaciones.editar');
             $actual = Ubicacion::obtenerPorId($id);
             if (!$actual) {
                 responder(false, "Ubicacion con ID #{$id} no encontrada", 404);
@@ -113,6 +116,7 @@ class UbicacionController
     public function eliminar(int $id): void
     {
         try {
+            Authz::requiere('ubicaciones.eliminar');
             $fisico = isset($_GET['fisico']) && (int) $_GET['fisico'] === 1;
 
             if ($fisico) {

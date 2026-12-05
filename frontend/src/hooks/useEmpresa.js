@@ -1,26 +1,33 @@
 import { useEffect, useState } from 'react';
+import { API_URL } from '../utils/api';
 
 let cache = null;
 let inflight = null;
 
-const API = `http://${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}:8000/index.php?url=empresa`;
+const URL_EMPRESA = `${API_URL}empresa`;
+
+function cargarEmpresa() {
+  if (cache) return Promise.resolve(cache);
+  if (!inflight) {
+    inflight = fetch(URL_EMPRESA)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success && d.datos) cache = d.datos;
+        return cache;
+      })
+      .catch(() => null)
+      .finally(() => { inflight = null; });
+  }
+  return inflight;
+}
 
 export function useEmpresa() {
   const [empresa, setEmpresa] = useState(cache);
 
   useEffect(() => {
-    if (cache) { setEmpresa(cache); return; }
-    if (!inflight) {
-      inflight = fetch(API)
-        .then((r) => r.json())
-        .then((d) => {
-          cache = d?.success ? d.datos : null;
-          return cache;
-        })
-        .catch(() => null)
-        .finally(() => { inflight = null; });
-    }
-    inflight.then((d) => { if (d) setEmpresa(d); });
+    let vivo = true;
+    cargarEmpresa().then((d) => { if (vivo && d) setEmpresa(d); });
+    return () => { vivo = false; };
   }, []);
 
   return empresa;

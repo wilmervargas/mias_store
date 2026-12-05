@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/MigracionDeudasCobros.php';
 
 /**
  * Verifica y repara la base de datos/tablas al entrar al sistema.
@@ -39,9 +40,12 @@ class DbBootstrap
 
         self::aplicarSchema($serverPdo);
         self::asegurarUbicaciones($serverPdo);
+        MigracionDeudasCobros::ejecutar($serverPdo);
         self::asegurarUsuarioDefault($serverPdo);
         self::asegurarPermisosEmpresa($serverPdo);
         self::asegurarPermisosCombos($serverPdo);
+        self::asegurarComprasProveedores($serverPdo);
+        self::asegurarProductoDetalles($serverPdo);
         self::marcarListo($dbName);
 
         return $serverPdo;
@@ -52,6 +56,9 @@ class DbBootstrap
     {
         // Migraciones ligeras e idempotentes que deben correr aunque el flag esté vigente.
         self::asegurarUbicaciones($db);
+        self::asegurarComprasProveedores($db);
+        self::asegurarProductoDetalles($db);
+        MigracionDeudasCobros::ejecutar($db);
 
         if (self::estaListo($dbName)) return;
 
@@ -80,6 +87,8 @@ class DbBootstrap
         self::asegurarUsuarioDefault($db);
         self::asegurarPermisosEmpresa($db);
         self::asegurarPermisosCombos($db);
+        self::asegurarComprasProveedores($db);
+        self::asegurarProductoDetalles($db);
         self::marcarListo($dbName);
     }
 
@@ -87,8 +96,9 @@ class DbBootstrap
 
     /**
      * Migracion ligera e idempotente del modulo de ubicaciones.
-     * Convierte el antiguo arbol (padre_id) en campos planos por nivel y deja
-     * una ubicacion General por almacen.
+     * Convierte el antiguo arbol (padre_id) en campos planos por nivel. La
+     * ubicacion General de cada almacen se normaliza si existe, pero no se
+     * crea automaticamente: eso lo decide el usuario.
      */
     private static function asegurarUbicaciones(PDO $db): void
     {
@@ -348,7 +358,7 @@ class DbBootstrap
         }
     }
 
-    /** Garantiza una ubicacion General por almacen y normaliza es_default. */
+    /** Normaliza la ubicacion General existente de cada almacen (no la crea). */
     private static function asegurarGenerales(PDO $db): void
     {
         $tipoGen = $db->query(
@@ -411,22 +421,8 @@ class DbBootstrap
                 continue;
             }
 
-            $codigo = 'GEN';
-            $n = 2;
-            while (self::codigoExiste($db, $almacen, $codigo)) {
-                $codigo = 'GEN-' . str_pad((string) $n, 2, '0', STR_PAD_LEFT);
-                $n++;
-            }
-
-            $db->prepare(
-                "INSERT INTO `ubicaciones`
-                    (almacen_id, general, area, zona, sector, pasillo, estante, nivel,
-                     posicion, caja, vitrina, idtipo_ubicacion, codigo, nombre, ruta,
-                     ruta_nombre, profundidad, es_default, idestatus)
-                 VALUES
-                    (:a, 'General', '', '', '', '', '', '', '', '', '', :t, :c, 'General',
-                     'General', 'General', 0, 1, 1)"
-            )->execute([':a' => $almacen, ':t' => $tipoGenId, ':c' => $codigo]);
+            // Si el almacen no tiene ubicacion General se deja asi: crearla
+            // (o borrarla) es una decision manual del usuario.
         }
 
         // Solo la General es predeterminada.
@@ -664,6 +660,220 @@ class DbBootstrap
         } catch (Throwable $e) {
             // ignorar
         }
+    }
+
+    /** Asegura tablas y permisos para compras y proveedores. */
+    private static function asegurarProductoDetalles(PDO $db): void
+    {
+        try {
+            $db->exec("CREATE TABLE IF NOT EXISTS `producto_detalles` (
+              `id` int(11) NOT NULL AUTO_INCREMENT,
+              `producto_id` int(11) NOT NULL,
+              `sku` varchar(64) DEFAULT NULL,
+              `codigo_detalle` varchar(64) DEFAULT NULL,
+              `codigo_barras` varchar(64) DEFAULT NULL,
+              `idcolor` int(11) DEFAULT 1,
+              `idtalla` int(11) DEFAULT 1,
+              `costo` decimal(12,2) NOT NULL DEFAULT 0.00,
+              `precio` decimal(12,2) NOT NULL DEFAULT 0.00,
+              `preciofull` decimal(12,2) NOT NULL DEFAULT 0.00,
+              `stock` int(11) NOT NULL DEFAULT 0,
+              `stock_inicial` int(11) NOT NULL DEFAULT 0,
+              `stock_minimo` int(11) NOT NULL DEFAULT 0,
+              `stock_maximo` int(11) DEFAULT NULL,
+              `idestatus` int(11) NOT NULL DEFAULT 1,
+              `legacy_producto_id` int(11) DEFAULT NULL,
+              `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+              `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+              PRIMARY KEY (`id`),
+              KEY `idx_pd_producto` (`producto_id`),
+              KEY `idx_pd_sku` (`sku`),
+              KEY `idx_pd_estatus` (`idestatus`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+        } catch (Throwable $e) {
+            error_log('[DbBootstrap] asegurarProductoDetalles: ' . $e->getMessage());
+        }
+    }
+
+    private static function asegurarComprasProveedores(PDO $db): void
+    {
+        try {
+            $db->query("SHOW TABLES LIKE 'permissions'")->fetchColumn();
+        } catch (Throwable $e) {
+            return;
+        }
+
+        try {
+            $tieneProveedores = (bool) $db->query("SHOW TABLES LIKE 'proveedores'")->fetchColumn();
+            if (!$tieneProveedores) {
+                $db->exec("CREATE TABLE IF NOT EXISTS `proveedores` (
+                  `id` int(11) NOT NULL AUTO_INCREMENT,
+                  `codigo` varchar(30) DEFAULT NULL,
+                  `nombre` varchar(150) NOT NULL,
+                  `rif` varchar(30) DEFAULT NULL,
+                  `telefono` varchar(30) DEFAULT NULL,
+                  `email` varchar(120) DEFAULT NULL,
+                  `direccion` text DEFAULT NULL,
+                  `contacto` varchar(120) DEFAULT NULL,
+                  `observaciones` text DEFAULT NULL,
+                  `idestatus` tinyint(1) NOT NULL DEFAULT 1,
+                  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+                  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+                  PRIMARY KEY (`id`),
+                  UNIQUE KEY `uq_proveedor_codigo` (`codigo`),
+                  KEY `idx_proveedor_nombre` (`nombre`),
+                  KEY `idx_proveedor_rif` (`rif`),
+                  KEY `idx_proveedor_estatus` (`idestatus`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+            }
+
+            $tieneCompras = (bool) $db->query("SHOW TABLES LIKE 'compras'")->fetchColumn();
+            if (!$tieneCompras) {
+                $db->exec("CREATE TABLE IF NOT EXISTS `compras` (
+                  `id` int(11) NOT NULL AUTO_INCREMENT,
+                  `numero_compra` varchar(30) NOT NULL,
+                  `proveedor_id` int(11) NOT NULL,
+                  `factura_numero` varchar(60) DEFAULT NULL,
+                  `fecha_compra` date NOT NULL,
+                  `fecha_recepcion` datetime DEFAULT NULL,
+                  `almacen_id` int(11) NOT NULL,
+                  `ubicacion_id` int(11) DEFAULT NULL,
+                  `subtotal` decimal(18,2) NOT NULL DEFAULT 0.00,
+                  `descuento` decimal(18,2) NOT NULL DEFAULT 0.00,
+                  `iva_tasa` decimal(5,2) NOT NULL DEFAULT 0.00,
+                  `iva_monto` decimal(18,2) NOT NULL DEFAULT 0.00,
+                  `igtf_tasa` decimal(5,2) NOT NULL DEFAULT 0.00,
+                  `igtf_monto` decimal(18,2) NOT NULL DEFAULT 0.00,
+                  `total` decimal(18,2) NOT NULL DEFAULT 0.00,
+                  `estado` enum('borrador','procesada','anulada') NOT NULL DEFAULT 'borrador',
+                  `observaciones` text DEFAULT NULL,
+                  `motivo_anulacion` text DEFAULT NULL,
+                  `usuario_id` int(10) unsigned DEFAULT NULL,
+                  `procesado_por` int(10) unsigned DEFAULT NULL,
+                  `procesado_at` datetime DEFAULT NULL,
+                  `anulado_por` int(10) unsigned DEFAULT NULL,
+                  `anulado_at` datetime DEFAULT NULL,
+                  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+                  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+                  PRIMARY KEY (`id`),
+                  UNIQUE KEY `uq_compra_numero` (`numero_compra`),
+                  KEY `idx_compra_proveedor` (`proveedor_id`),
+                  KEY `idx_compra_almacen` (`almacen_id`),
+                  KEY `idx_compra_ubicacion` (`ubicacion_id`),
+                  KEY `idx_compra_estado` (`estado`),
+                  KEY `idx_compra_fecha` (`fecha_compra`),
+                  KEY `idx_compra_usuario` (`usuario_id`),
+                  CONSTRAINT `fk_compra_proveedor` FOREIGN KEY (`proveedor_id`) REFERENCES `proveedores` (`id`),
+                  CONSTRAINT `fk_compra_almacen` FOREIGN KEY (`almacen_id`) REFERENCES `almacenes` (`id`),
+                  CONSTRAINT `fk_compra_ubicacion` FOREIGN KEY (`ubicacion_id`) REFERENCES `ubicaciones` (`id`) ON DELETE SET NULL,
+                  CONSTRAINT `fk_compra_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+                  CONSTRAINT `fk_compra_procesado_por` FOREIGN KEY (`procesado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+                  CONSTRAINT `fk_compra_anulado_por` FOREIGN KEY (`anulado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+            }
+
+            $tieneDetalle = (bool) $db->query("SHOW TABLES LIKE 'compra_detalle'")->fetchColumn();
+            if (!$tieneDetalle) {
+                $db->exec("CREATE TABLE IF NOT EXISTS `compra_detalle` (
+                  `id` int(11) NOT NULL AUTO_INCREMENT,
+                  `compra_id` int(11) NOT NULL,
+                  `producto_id` int(11) NOT NULL,
+                  `cantidad` int(11) NOT NULL,
+                  `costo_unitario` decimal(18,2) NOT NULL DEFAULT 0.00,
+                  `descuento` decimal(18,2) NOT NULL DEFAULT 0.00,
+                  `importe` decimal(18,2) NOT NULL DEFAULT 0.00,
+                  `lote` varchar(60) DEFAULT NULL,
+                  `fecha_vencimiento` date DEFAULT NULL,
+                  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+                  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+                  PRIMARY KEY (`id`),
+                  KEY `idx_compra_detalle_compra` (`compra_id`),
+                  KEY `idx_compra_detalle_producto` (`producto_id`),
+                  CONSTRAINT `fk_compra_detalle_compra` FOREIGN KEY (`compra_id`) REFERENCES `compras` (`id`) ON DELETE CASCADE,
+                  CONSTRAINT `fk_compra_detalle_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+            }
+        } catch (Throwable $e) {
+            error_log('[DbBootstrap] asegurarComprasProveedores tablas: ' . $e->getMessage());
+        }
+
+        try {
+            if (self::existeColumna($db, 'compras', 'id') && !self::existeColumna($db, 'compras', 'iva_tasa')) {
+                $db->exec("ALTER TABLE `compras`
+                    ADD COLUMN `iva_tasa` decimal(5,2) NOT NULL DEFAULT 0.00 AFTER `descuento`,
+                    ADD COLUMN `iva_monto` decimal(18,2) NOT NULL DEFAULT 0.00 AFTER `iva_tasa`,
+                    ADD COLUMN `igtf_tasa` decimal(5,2) NOT NULL DEFAULT 0.00 AFTER `iva_monto`,
+                    ADD COLUMN `igtf_monto` decimal(18,2) NOT NULL DEFAULT 0.00 AFTER `igtf_tasa`");
+            }
+        } catch (Throwable $e) {
+            error_log('[DbBootstrap] asegurarComprasProveedores iva: ' . $e->getMessage());
+        }
+
+        // Reparar FKs de usuario en compras para apuntar a users (mismo tipo int unsigned)
+        try {
+            if ($db->query("SHOW TABLES LIKE 'compras'")->fetchColumn()) {
+                $fkStmt = $db->prepare("SELECT CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE
+                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'compras' AND COLUMN_NAME = :col AND REFERENCED_TABLE_NAME IS NOT NULL");
+                foreach (['usuario_id' => 'fk_compra_usuario', 'procesado_por' => 'fk_compra_procesado_por', 'anulado_por' => 'fk_compra_anulado_por'] as $col => $fk) {
+                    $fkStmt->execute([':col' => $col]);
+                    $row = $fkStmt->fetch(PDO::FETCH_ASSOC);
+                    if ($row && strtolower((string)$row['REFERENCED_TABLE_NAME']) !== 'users') {
+                        $db->exec("ALTER TABLE compras DROP FOREIGN KEY `{$row['CONSTRAINT_NAME']}`");
+                        $db->exec("ALTER TABLE compras MODIFY `$col` int(10) unsigned NULL");
+                        $db->exec("ALTER TABLE compras ADD CONSTRAINT `$fk` FOREIGN KEY (`$col`) REFERENCES `users`(`id`) ON DELETE SET NULL");
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('[DbBootstrap] asegurarComprasProveedores fk users: ' . $e->getMessage());
+        }
+
+        try {
+            if (!self::existeColumna($db, 'movimientos_inventario', 'origen_tipo')) {
+                $db->exec("ALTER TABLE `movimientos_inventario` ADD COLUMN `origen_tipo` varchar(30) DEFAULT NULL");
+            }
+            if (!self::existeColumna($db, 'movimientos_inventario', 'origen_id')) {
+                $db->exec("ALTER TABLE `movimientos_inventario` ADD COLUMN `origen_id` int(11) DEFAULT NULL");
+            }
+            $idx = $db->query("SHOW INDEX FROM `movimientos_inventario` WHERE Key_name = 'idx_mov_origen'")->fetch();
+            if (!$idx) {
+                $db->exec("ALTER TABLE `movimientos_inventario` ADD KEY `idx_mov_origen` (`origen_tipo`, `origen_id`)");
+            }
+        } catch (Throwable $e) {
+            error_log('[DbBootstrap] asegurarComprasProveedores origen: ' . $e->getMessage());
+        }
+
+        $permisos = [
+            ['proveedores.ver', 'proveedores', 'Ver proveedores'],
+            ['proveedores.crear', 'proveedores', 'Crear proveedores'],
+            ['proveedores.editar', 'proveedores', 'Editar proveedores'],
+            ['proveedores.eliminar', 'proveedores', 'Eliminar o desactivar proveedores'],
+            ['compras.ver', 'compras', 'Ver compras'],
+            ['compras.crear', 'compras', 'Crear compras en borrador'],
+            ['compras.editar', 'compras', 'Editar compras en borrador'],
+            ['compras.eliminar', 'compras', 'Eliminar compras en borrador'],
+            ['compras.procesar', 'compras', 'Procesar compras y afectar inventario'],
+            ['compras.revertir', 'compras', 'Revertir compras en borrador o procesadas'],
+        ];
+        $stmtPerm = $db->prepare('INSERT IGNORE INTO permissions (code, module, description) VALUES (:code, :module, :description)');
+        foreach ($permisos as [$code, $module, $desc]) {
+            try { $stmtPerm->execute([':code' => $code, ':module' => $module, ':description' => $desc]); } catch (Throwable $e) {}
+        }
+        try {
+            $db->exec("INSERT IGNORE INTO role_permissions (role_id, permission_id)
+                SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
+                    'proveedores.ver','proveedores.crear','proveedores.editar','proveedores.eliminar',
+                    'compras.ver','compras.crear','compras.editar','compras.eliminar','compras.procesar','compras.revertir'
+                ) WHERE r.name = 'ADMIN'");
+            $db->exec("INSERT IGNORE INTO role_permissions (role_id, permission_id)
+                SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
+                    'proveedores.ver','proveedores.crear','proveedores.editar',
+                    'compras.ver','compras.crear','compras.editar','compras.procesar','compras.revertir'
+                ) WHERE r.name = 'OPERADOR'");
+            $db->exec("INSERT IGNORE INTO role_permissions (role_id, permission_id)
+                SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN ('proveedores.ver','compras.ver')
+                WHERE r.name IN ('VENTAS','LECTOR')");
+        } catch (Throwable $e) {}
     }
 
     private static function tablasDelSchema(string $schemaPath): array

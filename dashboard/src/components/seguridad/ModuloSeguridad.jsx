@@ -68,7 +68,7 @@ const ModuloSeguridad = () => {
         title="Seguridad y Accesos"
         description="Administra quién entra al panel, qué puede hacer y cómo se protegen las claves del equipo."
         actions={
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-3 py-2 text-[10px] font-bold text-purple-700 dark:border-purple-500/30 dark:bg-purple-500/10 dark:text-purple-300">
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-[10px] font-bold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300">
             <Icono nombre={esSuperusuario ? 'escudo' : 'usuario'} className="h-3.5 w-3.5" />
             {esSuperusuario ? 'Acceso de superusuario' : (usuario?.role_label || 'Acceso restringido')}
           </span>

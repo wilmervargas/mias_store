@@ -1,0 +1,279 @@
+Contrato funcional/técnico — Módulo Compras y Proveedores
+1. Objetivo
+Agregar al sistema el flujo de Compras dentro del menú OPERACIÓN, ubicado debajo de Productos y operaciones, para registrar compras a proveedores con manejo de borrador, procesado definitivo y reversión. Al procesar una compra, el inventario debe aumentar. Además, crear el módulo de Proveedores dentro de la misma pantalla, con estructura y estilo equivalentes a los tabs de Productos / Combos.
+2. Alcance
+Incluye
+Nuevo ítem de menú en OPERACIÓN: Compras.
+Nuevo módulo ModuloCompras con pestañas:
+Compras
+Proveedores
+CRUD de proveedores.
+Gestión de compras con encabezado + detalle (sub-archivo) de productos.
+Estados de compra: borrador, procesada, anulada/revertida.
+Procesamiento definitivo de compra con impacto en inventario.
+Reversión permitida en borrador y en definitivo.
+Permisos, rutas API, modelos/controladores, validaciones y auditoría básica.
+No incluye (salvo confirmación)
+Cuentas por pagar, pagos parciales, caja/bancos.
+Impuestos avanzados, retenciones, libros fiscales.
+Recepción parcial / múltiples recepciones por orden.
+Devolución a proveedor como documento separado (la reversión solicitada se cubre con el flujo de anulación/reversión).
+Importación masiva.
+3. Ubicación en UI / Navegación
+Menú principal
+En dashboard/src/config/navegacion.js, grupo Operación:
+Productos y operaciones (existente)
+Compras (nuevo, debajo)
+Propuesta de ítem:
+{ id: 'compras', label: 'Compras', icono: 'compra'|'carrito'|'bolsa', hint: 'Compras a proveedores, borradores y recepción a inventario' }
+Dashboard
+En dashboard/src/components/dashboard/Dashboard.jsx:
+Registrar compras en MODULOS con componente: ModuloCompras, grupo Operación.
+Agregar acceso en ACCESO_MODULO: compras: ['compras.ver', 'proveedores.ver'] (o regla equivalente).
+Estructura interna del módulo
+ModuloCompras.jsx, mismo patrón visual/estructural que ModuloProductos.jsx:
+Tabs con permisos:
+compras → compras.ver
+proveedores → proveedores.ver
+Botones/tabs en la misma pantalla, mismo estilo de tabs, misma disposición.
+4. Modelo de datos (propuesta)
+4.1 Proveedores
+Nueva tabla proveedores:
+Campo	Tipo	Req.	Descripción
+id	INT PK AI	Sí	Identificador
+codigo	VARCHAR(30) UNIQUE	No/Sí	Código interno opcional autogenerado
+nombre	VARCHAR(150)	Sí	Razón social / nombre
+rif	VARCHAR(30)	No	Documento fiscal
+telefono	VARCHAR(30)	No	Teléfono
+email	VARCHAR(120)	No	Correo
+direccion	TEXT	No	Dirección
+contacto	VARCHAR(120)	No	Persona de contacto
+observaciones	TEXT	No	Notas
+idestatus	TINYINT	Sí	1 activo, 2 inactivo
+created_at	DATETIME	Sí	Auditoría
+updated_at	DATETIME	Sí	Auditoría
+Índices: nombre, rif, idestatus.
+4.2 Compras (encabezado)
+Nueva tabla compras:
+Campo	Tipo	Req.	Descripción
+id	INT PK AI	Sí	ID interno
+numero_compra	VARCHAR(30) UNIQUE	Sí	Correlativo interno, ej. COM-000001
+proveedor_id	INT FK	Sí	Referencia a proveedores.id
+factura_numero	VARCHAR(60)	No/Sí	Número de factura del proveedor; validar duplicado por proveedor opcional
+fecha_compra	DATE	Sí	Fecha de compra
+fecha_recepcion	DATE/DATETIME	No	Se llena al procesar
+almacen_id	INT FK	Sí	Almacén donde ingresará la mercancía
+ubicacion_id	INT FK	No	Ubicación destino; si null, usar ubicación default del almacén al procesar
+moneda	VARCHAR(10)	No	Default VES/configurable; si no aplica, omitir
+tasa_cambio	DECIMAL(18,6)	No	Opcional
+subtotal	DECIMAL(18,2)	Sí	Calculado desde detalle
+descuento	DECIMAL(18,2)	No	Default 0
+total	DECIMAL(18,2)	Sí	Calculado
+estado	ENUM/VARCHAR	Sí	borrador, procesada, anulada
+observaciones	TEXT	No	Notas
+motivo_anulacion	TEXT	No	Obligatorio al revertir procesada/anular
+usuario_id	INT FK	No	Usuario creador
+procesado_por	INT FK	No	Usuario que procesa
+procesado_at	DATETIME	No	Fecha/hora proceso
+anulado_por	INT FK	No	Usuario que revierte/anula
+anulado_at	DATETIME	No	Fecha/hora reversión
+created_at/updated_at	DATETIME	Sí	Auditoría
+FKs: proveedor_id -> proveedores, almacen_id -> almacenes, ubicacion_id -> ubicaciones, usuarios si aplica al esquema actual.
+4.3 Detalle de compra (sub-archivo)
+Nueva tabla compra_detalle:
+Campo	Tipo	Req.	Descripción
+id	INT PK AI	Sí	ID
+compra_id	INT FK	Sí	Encabezado
+producto_id	INT FK	Sí	Producto/presentación comprada (productos.id, es_base=0)
+cantidad	DECIMAL/INT	Sí	Cantidad a comprar; recomendado INT por compatibilidad con inventario/movimientos actuales
+costo_unitario	DECIMAL(18,2)	Sí	Costo de compra
+descuento	DECIMAL(18,2)	No	Default 0
+importe	DECIMAL(18,2)	Sí	cantidad * costo_unitario - descuento
+lote	VARCHAR(60)	No	Opcional
+fecha_vencimiento	DATE	No	Opcional
+created_at/updated_at	DATETIME	Sí	Auditoría
+Restricciones:
+UNIQUE(compra_id, producto_id, lote, fecha_vencimiento) o manejo en app para evitar duplicados accidentales; decisión final de implementación.
+cantidad > 0, costo_unitario >= 0.
+4.4 Auditoría / vínculo con inventario (recomendado)
+Para trazabilidad de reversión, agregar una de estas opciones:
+Opción A (recomendada, simple y trazable): agregar columnas opcionales a movimientos_inventario:
+origen_tipo VARCHAR(30) NULL (compra, compra_reversion, etc.)
+origen_id INT NULL
+Esto permite identificar qué movimientos generó una compra y revertirlos con precisión.
+Opción B: tabla puente compra_movimientos (compra_id, movimiento_id, tipo).
+El contrato recomienda Opción A por menor fricción con el modelo actual.
+5. Estados y flujo
+5.1 Estados
+Borrador: editable, no afecta inventario.
+Procesada: definitiva, ya impactó inventario. No editable en contenido; solo reversible/anulable.
+Anulada: compra revertida. No editable; conserva historial.
+5.2 Flujo principal
+Usuario crea compra en borrador.
+Captura encabezado: proveedor, factura, fecha compra, almacén, ubicación, observaciones.
+Captura sub-archivo: productos, cantidad, costo, etc.
+Guarda borrador (puede salir y volver).
+Usuario presiona Procesar orden.
+Sistema valida, ejecuta transacción, genera movimientos de entrada/compra, aumenta inventario, marca compra como procesada.
+Si se requiere revertir:
+Borrador: puede eliminarse o anularse sin impacto de inventario.
+Procesada: genera movimientos inversos y marca como anulada.
+5.3 Reversión
+Borrador: acción “Revertir/Eliminar borrador”. Sin movimientos de inventario. Confirmación UI.
+Procesada: acción “Revertir compra procesada”. Requiere confirmación y motivo.
+Valida stock disponible suficiente en la misma ubicación/almacén para restar lo ingresado por esa compra.
+Si no hay stock suficiente, bloquear y mostrar detalle de faltantes.
+En transacción: crear movimientos compensatorios (salida o ajuste negativo no aplica; usar tipo permitido por negocio, preferible salida con concepto/referencia/origen de reversión de compra), actualizar estado a anulada.
+6. Reglas de negocio
+Proveedor activo: solo proveedores idestatus=1 seleccionables en nuevas compras.
+Detalle mínimo: no se puede procesar compra sin al menos una línea.
+Productos válidos: solo presentaciones vendibles/comprables (es_base=0), preferiblemente activas; definir si se permite inactivo ya existente.
+Cantidades/costos: cantidad > 0; costo >= 0. Cantidad entera si se mantiene compatibilidad con movimientos_inventario.cantidad INT.
+Almacén/ubicación: almacén obligatorio. Ubicación debe pertenecer al almacén. Si vacía, resolver a ubicación default al procesar.
+Procesar es idempotente por estado: solo borrador puede procesarse.
+Impacto inventario solo al procesar: guardar borrador nunca toca inventario.
+Revertir procesada: solo procesada puede revertirse; debe restaurar inventario con trazabilidad.
+Revertir borrador: permitido; no genera movimientos. Resultado esperado: anulada o eliminado, según decisión UX; recomendar anulada para auditoría, o eliminación física solo si no procesada y sin referencias. Contrato propuesto: borrador puede anularse/revertirse a estado anulado y opcionalmente eliminarse si se desea; mínimo requerido por usuario: “puede revertir... en borrador”.
+Cálculos: totales se recalculan en backend; el frontend no es fuente de verdad.
+Concurrencia: usar transacciones DB y bloqueos/validaciones para evitar doble procesamiento.
+Permisos: toda acción valida Authz en backend.
+7. Impacto en inventario
+7.1 Al procesar
+Por cada línea del detalle:
+Registrar movimiento con tipo = 'compra' (ya soportado por Inventario::registrar).
+producto_id, cantidad, almacen_destino_id, ubicacion_destino_id.
+costo_unitario desde detalle.
+referencia = numero_compra / factura.
+motivo/concepto = 'Procesamiento de compra'.
+usuario_id = usuario actual.
+Efecto esperado: aumenta inventario.cantidad, y el modelo actual ya sincroniza productos.stock.
+7.2 Al revertir compra procesada
+Por cada línea (o por movimiento origen):
+Crear movimiento compensatorio. Propuesta: tipo = 'salida', concepto = 'reversion_compra', referencia a la compra.
+Validar stock disponible antes de aplicar.
+Ejecutar en transacción; si alguna línea falla, no revertir nada.
+8. API propuesta (backend)
+Base: mismas convenciones index.php?url=..., JSON, respuestas con responder().
+Proveedores
+GET /proveedores?q=&idestatus= — listar.
+GET /proveedores/{id} — detalle.
+POST /proveedores — crear.
+PUT /proveedores/{id} — actualizar.
+DELETE /proveedores/{id} — eliminar/desactivar.
+Compras
+GET /compras?q=&estado=&proveedor=&desde=&hasta= — listar.
+GET /compras/{id} — encabezado + detalle.
+POST /compras — crear borrador.
+PUT /compras/{id} — actualizar borrador (encabezado + detalle).
+POST /compras/{id}/procesar — procesar definitivo.
+POST /compras/{id}/revertir — revertir borrador o procesada (body: motivo).
+DELETE /compras/{id} — opcional; solo borrador/anulada según política.
+Contratos de payload (resumen)
+Crear/actualizar borrador
+{
+  "proveedor_id": 1,
+  "factura_numero": "F-001",
+  "fecha_compra": "2026-12-01",
+  "almacen_id": 1,
+  "ubicacion_id": 10,
+  "observaciones": "...",
+  "detalle": [
+    { "producto_id": 100, "cantidad": 5, "costo_unitario": 12.50, "lote": "", "fecha_vencimiento": null }
+  ]
+}
+Procesar
+{ "confirmar": true }
+Revertir
+{ "motivo": "Factura cargada por error" }
+9. Permisos
+Agregar módulo/permisos:
+proveedores.ver|crear|editar|eliminar
+compras.ver|crear|editar|eliminar|procesar|revertir (o mapear a acciones existentes; recomendado acciones explícitas para claridad)
+Propuesta mínima compatible con matriz actual:
+proveedores.ver, proveedores.crear, proveedores.editar, proveedores.eliminar
+compras.ver, compras.crear, compras.editar, compras.eliminar, compras.procesar, compras.revertir
+Si se desea ajustar a la matriz estándar ver/crear/editar/eliminar/gestionar, se puede mapear procesar/revertir a gestionar, pero es menos claro. Recomendado: permisos explícitos y exponerlos en la matriz.
+Actualizar:
+backend/models/Permiso.php (MODULOS, orden visual).
+DbBootstrap asegurar permisos y asignarlos a ADMIN.
+database/seed_auth.sql y migración SQL.
+Asignación por roles: ADMIN todos; OPERADOR según política; LECTOR solo .ver.
+10. Componentes frontend propuestos
+dashboard/src/components/dashboard/
+  ModuloCompras.jsx          # tabs Compras / Proveedores
+  CrudCompras.jsx            # listado, filtros, acciones, exportar
+  ModalCompra.jsx            # encabezado + sub-archivo detalle, borrador/procesar/revertir
+  CrudProveedores.jsx        # CRUD estilo CrudCombos/CrudProductos
+  ModalProveedor.jsx         # formulario proveedor (o inline según patrón)
+Comportamiento UI Compras
+Listado con columnas: Nº compra, fecha, proveedor, factura, almacén, total, estado, acciones.
+Filtros: búsqueda, estado, proveedor, rango fechas.
+Acciones por estado:
+Borrador: editar, guardar, procesar, revertir/anular, eliminar (si se permite).
+Procesada: ver, revertir.
+Anulada: ver.
+Botón principal visible: Procesar orden (solo borrador válido).
+Confirmaciones con useConfirm; feedback con useToast.
+Sub-archivo de detalle
+Tabla editable dentro del modal/pantalla.
+Agregar producto por buscador/selector de productos activos.
+Columnas: producto/SKU, cantidad, costo unitario, importe, quitar.
+Totales recalculados en UI, confirmados por backend.
+11. Validaciones
+Backend
+Proveedor existe y activo.
+Almacén existe y activo.
+Ubicación pertenece a almacén.
+Detalle no vacío al procesar.
+Producto existe, no base, cantidad/costo válidos.
+Estado permite la acción solicitada.
+Reversión procesada: stock suficiente por producto/ubicación afectada.
+Frontend
+Campos obligatorios marcados.
+No permitir procesar con detalle vacío.
+Confirmar proceso: “Al procesar, el inventario aumentará”.
+Confirmar reversión: indicar si es borrador o procesada; en procesada pedir motivo.
+12. Auditoría y trazabilidad
+Guardar usuario_id, procesado_por/at, anulado_por/at, motivo_anulacion.
+Movimientos de inventario con referencia, motivo, concepto.
+Recomendado origen_tipo/origen_id para enlazar compra ↔ movimientos.
+Kardex/movimientos debe permitir identificar origen compra/reversión.
+13. Cambios técnicos esperados
+Backend
+controllers/ProveedorController.php
+controllers/CompraController.php
+models/Proveedor.php
+models/Compra.php
+routes/api.php (rutas proveedores/compras)
+models/Permiso.php (módulos)
+core/DbBootstrap.php (permisos/migración ligera)
+database/schema_completo.sql, database/seed_auth.sql, migración database/migracion_compras_proveedores.sql
+Frontend
+dashboard/src/config/navegacion.js
+dashboard/src/components/dashboard/Dashboard.jsx
+dashboard/src/components/dashboard/ModuloCompras.jsx
+dashboard/src/components/dashboard/CrudCompras.jsx
+dashboard/src/components/dashboard/CrudProveedores.jsx
+dashboard/src/components/dashboard/ModalCompra.jsx
+dashboard/src/components/dashboard/ModalProveedor.jsx (si se separa)
+dashboard/src/services/api.js solo si se requieren helpers; el cliente actual ya soporta GET/POST/PUT/DELETE.
+14. Criterios de aceptación
+En OPERACIÓN, aparece Compras debajo de Productos y operaciones.
+Al entrar a Compras, se ven tabs Compras y Proveedores con estilo igual al módulo de Productos/Combos.
+Se pueden crear/editar/listar/eliminar proveedores.
+Se puede crear compra en borrador con encabezado y detalle de productos.
+La compra en borrador no modifica inventario.
+El botón Procesar orden cambia la compra a procesada y aumenta inventario por las cantidades del detalle.
+Se puede revertir una compra en borrador sin afectar inventario.
+Se puede revertir una compra procesada; el inventario se revierte y la compra queda anulada/revertida con motivo.
+No se permite doble procesamiento ni reversión inválida.
+Permisos backend/frontend bloquean acciones no autorizadas.
+15. Supuestos y puntos a confirmar
+Cantidad entera vs decimal: movimientos_inventario.cantidad e inventario.cantidad son INT hoy; se propone cantidad entera en compras para compatibilidad. ¿Confirmas?
+Reversión de borrador: ¿debe quedar como anulada (auditable) o eliminarse? El contrato propone permitir anular/revertir; eliminar opcional solo en borrador.
+Factura duplicada: ¿se bloquea misma factura para mismo proveedor?
+Edición de procesada: se asume no editable; solo revertir.
+Ubicación: si el usuario no selecciona ubicación, se usará la ubicación default del almacén al procesar.
+Costo del producto: al procesar compra, ¿se actualiza productos.costo con el último costo / costo promedio? No solicitado; por defecto no se modifica, solo se guarda costo_unitario en movimiento/detalle.
+Permisos granulares: se recomienda compras.procesar y compras.revertir; si prefieres, se pueden mapear a compras.editar/gestionar.
+Si este contrato te parece bien, en el siguiente paso (cuando cambies de modo Plan a implementación) lo convierto en plan de ejecución por fases y luego lo implemento.

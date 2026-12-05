@@ -24,6 +24,11 @@ require_once __DIR__ . '/../controllers/SeguridadController.php';
 require_once __DIR__ . '/../controllers/TasaCambioController.php';
 require_once __DIR__ . '/../controllers/EmpresaController.php';
 require_once __DIR__ . '/../controllers/ComboController.php';
+require_once __DIR__ . '/../controllers/ProveedorController.php';
+require_once __DIR__ . '/../controllers/ClienteController.php';
+require_once __DIR__ . '/../controllers/CompraController.php';
+require_once __DIR__ . '/../controllers/PedidoController.php';
+require_once __DIR__ . '/../controllers/DeudaCobroController.php';
 
 $ctrlProd  = new ProductoController();
 $ctrlCat   = new CategoriaController();
@@ -43,6 +48,11 @@ $ctrlSeg   = new SeguridadController();
 $ctrlTasa  = new TasaCambioController();
 $ctrlEmp   = new EmpresaController();
 $ctrlCombo = new ComboController();
+$ctrlProv  = new ProveedorController();
+$ctrlCli   = new ClienteController();
+$ctrlComp  = new CompraController();
+$ctrlPed   = new PedidoController();
+$ctrlDeuda = new DeudaCobroController();
 
 // ==============================================================
 // 0. AUTENTICACION Y CONTROL DE ACCESOS
@@ -115,6 +125,10 @@ if ($metodo === 'POST' && ($url === 'seguridad/cambiar-password' || $url === 'ap
 }
 if ($metodo === 'POST' && ($url === 'seguridad/restablecer-password' || $url === 'api/seguridad/restablecer-password')) {
     $ctrlSeg->restablecerPassword();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'seguridad/limpiar-datos' || $url === 'api/seguridad/limpiar-datos')) {
+    $ctrlSeg->limpiarDatos();
     exit;
 }
 
@@ -521,6 +535,162 @@ if ($metodo === 'POST' && ($url === 'empresa/documentos-rif' || $url === 'api/em
 }
 if ($metodo === 'DELETE' && preg_match('#^(?:api/)?empresa/documentos/([0-9]+)$#', $url, $m)) {
     $ctrlEmp->eliminarDocumento((int) $m[1]);
+    exit;
+}
+
+// ==============================================================
+// 13. PROVEEDORES
+// ==============================================================
+if ($metodo === 'GET' && preg_match('#^(?:api/)?proveedores/([0-9]+)$#', $url, $m)) {
+    $ctrlProv->mostrar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'proveedores' || $url === 'api/proveedores')) {
+    $ctrlProv->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'proveedores' || $url === 'api/proveedores')) {
+    $ctrlProv->crear();
+    exit;
+}
+if ($metodo === 'PUT' && preg_match('#^(?:api/)?proveedores/([0-9]+)$#', $url, $m)) {
+    $ctrlProv->actualizar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?proveedores/([0-9]+)$#', $url, $m)) {
+    $ctrlProv->eliminar((int) $m[1]);
+    exit;
+}
+
+// ==============================================================
+ // 13b. CLIENTES
+ // ==============================================================
+ if ($metodo === 'GET' && preg_match('#^(?:api/)?clientes/([0-9]+)$#', $url, $m)) {
+     $ctrlCli->mostrar((int) $m[1]);
+     exit;
+ }
+ if ($metodo === 'GET' && ($url === 'clientes' || $url === 'api/clientes')) {
+     $ctrlCli->listar();
+     exit;
+ }
+ if ($metodo === 'POST' && ($url === 'clientes' || $url === 'api/clientes')) {
+     $ctrlCli->crear();
+     exit;
+ }
+ if ($metodo === 'PUT' && preg_match('#^(?:api/)?clientes/([0-9]+)$#', $url, $m)) {
+     $ctrlCli->actualizar((int) $m[1]);
+     exit;
+ }
+ if ($metodo === 'DELETE' && preg_match('#^(?:api/)?clientes/([0-9]+)$#', $url, $m)) {
+     $ctrlCli->eliminar((int) $m[1]);
+     exit;
+ }
+
+// ==============================================================
+// 14. COMPRAS
+// ==============================================================
+if ($metodo === 'POST' && preg_match('#^(?:api/)?compras/([0-9]+)/procesar$#', $url, $m)) {
+    $ctrlComp->procesar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?compras/([0-9]+)/revertir$#', $url, $m)) {
+    $ctrlComp->revertir((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && preg_match('#^(?:api/)?compras/([0-9]+)$#', $url, $m)) {
+    $ctrlComp->mostrar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'compras' || $url === 'api/compras')) {
+    $ctrlComp->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'compras' || $url === 'api/compras')) {
+    $ctrlComp->crear();
+    exit;
+}
+if ($metodo === 'PUT' && preg_match('#^(?:api/)?compras/([0-9]+)$#', $url, $m)) {
+    $ctrlComp->actualizar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?compras/([0-9]+)$#', $url, $m)) {
+    $ctrlComp->eliminar((int) $m[1]);
+    exit;
+}
+
+// ==============================================================
+// 14b. PEDIDOS
+// ==============================================================
+if ($metodo === 'POST' && preg_match('#^(?:api/)?pedidos/([0-9]+)/procesar$#', $url, $m)) {
+    $ctrlPed->procesar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?pedidos/([0-9]+)/revertir$#', $url, $m)) {
+    $ctrlPed->revertir((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && preg_match('#^(?:api/)?pedidos/([0-9]+)/cuotas$#', $url, $m)) {
+    $ctrlPed->cuotas((int) $m[1]);
+    exit;
+}
+if (($metodo === 'PUT' || $metodo === 'POST') && preg_match('#^(?:api/)?pedidos/([0-9]+)/cuotas$#', $url, $m)) {
+    $ctrlPed->guardarCuotas((int) $m[1]);
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?pedidos/([0-9]+)/cuotas/([0-9]+)/pagar$#', $url, $m)) {
+    $ctrlPed->pagarCuota((int) $m[1], (int) $m[2]);
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?pedidos/([0-9]+)/pago$#', $url, $m)) {
+    $ctrlPed->registrarPago((int) $m[1]);
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?pedidos/([0-9]+)/entregar$#', $url, $m)) {
+    $ctrlPed->entregar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && preg_match('#^(?:api/)?pedidos/([0-9]+)$#', $url, $m)) {
+    $ctrlPed->mostrar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'pedidos' || $url === 'api/pedidos')) {
+    $ctrlPed->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'pedidos' || $url === 'api/pedidos')) {
+    $ctrlPed->crear();
+    exit;
+}
+if ($metodo === 'PUT' && preg_match('#^(?:api/)?pedidos/([0-9]+)$#', $url, $m)) {
+    $ctrlPed->actualizar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?pedidos/([0-9]+)$#', $url, $m)) {
+    $ctrlPed->eliminar((int) $m[1]);
+    exit;
+}
+
+// ==============================================================
+// 9.x DEUDAS Y COBROS
+// ==============================================================
+if ($metodo === 'GET' && ($url === 'deudas-cobros' || $url === 'api/deudas-cobros')) {
+    $ctrlDeuda->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'deudas-cobros/sincronizar' || $url === 'api/deudas-cobros/sincronizar')) {
+    $ctrlDeuda->sincronizar();
+    exit;
+}
+if ($metodo === 'GET' && preg_match('#^(?:api/)?deudas-cobros/pedido/([0-9]+)/cuotas$#', $url, $m)) {
+    $ctrlDeuda->cuotas((int) $m[1]);
+    exit;
+}
+if (($metodo === 'PUT' || $metodo === 'POST') && preg_match('#^(?:api/)?deudas-cobros/pedido/([0-9]+)/cuotas$#', $url, $m)) {
+    $ctrlDeuda->guardarCuotas((int) $m[1]);
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?deudas-cobros/([0-9]+)/pago$#', $url, $m)) {
+    $ctrlDeuda->registrarPago((int) $m[1]);
     exit;
 }
 

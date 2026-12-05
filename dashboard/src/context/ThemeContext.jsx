@@ -4,7 +4,7 @@ const ThemeContext = createContext(null);
 
 export const ThemeProvider = ({ children }) => {
   const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('mias_store_dashboard_theme') || localStorage.getItem('mias_store_theme') || 'dark';
+    return localStorage.getItem('mias_store_dashboard_theme') || localStorage.getItem('mias_store_theme') || 'light';
   });
 
   useEffect(() => {

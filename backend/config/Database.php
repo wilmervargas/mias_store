@@ -23,7 +23,7 @@ class Database
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES   => false,
-                PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_general_ci",
+                PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci",
             ];
 
             try {
@@ -37,15 +37,51 @@ class Database
 
         if (!self::$bootstrapped) {
             self::$bootstrapped = true;
-            try {
-                require_once __DIR__ . '/../core/DbBootstrap.php';
-                DbBootstrap::verificarTablas(self::$conexion, self::$db);
-            } catch (Throwable $e) {
-                error_log('[Database] Bootstrap verificacion: ' . $e->getMessage());
-            }
+            self::bootstrapUnaVez();
         }
 
         return self::$conexion;
+    }
+
+    /**
+     * Ruta del marcador que indica que el esquema ya fue verificado.
+     * Vive fuera de la BD para no gastar consultas en cada peticion.
+     */
+    private static function marcadorBootstrap(): string
+    {
+        $dir = __DIR__ . '/../storage';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        return $dir . '/db_bootstrap.lock';
+    }
+
+    /** True si aun no se ha ejecutado el bootstrap/migraciones en este equipo. */
+    public static function bootstrapPendiente(): bool
+    {
+        if (getenv('MIAS_DB_BOOTSTRAP') === '1') {
+            return true;
+        }
+        return !is_file(self::marcadorBootstrap());
+    }
+
+    /**
+     * Ejecuta el bootstrap/migraciones una sola vez por instalacion.
+     * Para forzarlo: definir MIAS_DB_BOOTSTRAP=1 o borrar backend/storage/db_bootstrap.lock.
+     */
+    private static function bootstrapUnaVez(): void
+    {
+        if (!self::bootstrapPendiente()) {
+            return;
+        }
+
+        try {
+            require_once __DIR__ . '/../core/DbBootstrap.php';
+            DbBootstrap::verificarTablas(self::$conexion, self::$db);
+            @file_put_contents(self::marcadorBootstrap(), date('c'));
+        } catch (Throwable $e) {
+            error_log('[Database] Bootstrap verificacion: ' . $e->getMessage());
+        }
     }
 
     private static function intentarBootstrap(array $opciones, PDOException $original): PDO

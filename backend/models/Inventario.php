@@ -78,7 +78,7 @@ class Inventario
      * Aplica un delta de cantidad sobre una ubicacion.
      * Crea la fila de inventario si no existe y el delta es positivo.
      */
-    public static function aplicar(int $productoId, int $ubicacionId, int $delta): int
+    public static function aplicar(int $productoId, int $ubicacionId, int $delta, bool $permitirCrear = true): int
     {
         $db = Database::conectar();
 
@@ -102,6 +102,9 @@ class Inventario
 
         if ($delta < 0) {
             throw new RuntimeException('No hay inventario registrado en la ubicacion seleccionada');
+        }
+        if (!$permitirCrear) {
+            throw new RuntimeException('No existe un registro de inventario para este producto en la ubicación seleccionada. Solo se pueden modificar registros existentes.');
         }
 
         $ins = $db->prepare(
@@ -257,14 +260,24 @@ class Inventario
     {
         $db = Database::conectar();
         $sql = "SELECT i.id, i.producto_id, i.ubicacion_id, i.cantidad, i.lote, i.fecha_vencimiento,
-                       p.nombre AS producto, p.sku_base, p.codigo_producto, p.descripcion,
-                       p.stock AS stock_total, p.costo, p.precio,
+                       p.id AS producto_cabecera_id,
+                       p.nombre AS producto,
+                       COALESCE(NULLIF(pd.sku, ''), p.sku_base) AS sku_base,
+                       COALESCE(NULLIF(p.codigo_producto, ''), NULLIF(pd.codigo_detalle, ''), pd.sku) AS codigo_producto,
+                       p.descripcion, p.imagen,
+                       p.stock AS stock_total,
+                       COALESCE(NULLIF(pd.costo, 0), p.costo, 0) AS costo,
+                       COALESCE(NULLIF(pd.precio, 0), p.precio, 0) AS precio,
                        c.nombre AS categoria, ma.nombre AS marca, um.abreviatura AS unidad,
+                       col.nombre AS color_nombre, col.codigo_hex AS color_hex, ta.nombre AS talla_nombre,
                        a.id AS almacen_id, a.codigo AS almacen_codigo, a.nombre AS almacen,
                        u.codigo AS ubicacion_codigo, u.ruta, u.ruta_nombre, u.profundidad,
                        t.nombre AS tipo_ubicacion
                 FROM inventario i
-                JOIN productos p ON p.id = i.producto_id
+                LEFT JOIN producto_detalles pd ON pd.id = i.producto_id
+                LEFT JOIN productos p ON p.id = COALESCE(pd.producto_id, i.producto_id)
+                LEFT JOIN colores col ON col.id = pd.idcolor
+                LEFT JOIN tallas ta ON ta.id = pd.idtalla
                 LEFT JOIN categorias c ON c.id = p.idcategoria
                 LEFT JOIN marcas ma ON ma.id = p.idmarca
                 LEFT JOIN unidades um ON um.id = p.idunidad
@@ -279,7 +292,6 @@ class Inventario
             $params[':alm'] = (int) $f['almacen'];
         }
         if (!empty($f['ubicacion'])) {
-            // Incluye la ubicacion elegida y las rutas mas especificas que empiezan por ella.
             $ubiId = (int) $f['ubicacion'];
             $stmtUbi = $db->prepare("SELECT ruta FROM ubicaciones WHERE id = :id LIMIT 1");
             $stmtUbi->execute([':id' => $ubiId]);
@@ -294,13 +306,27 @@ class Inventario
             }
         }
         if (!empty($f['producto'])) {
-            $sql .= " AND p.id = :prod";
-            $params[':prod'] = (int) $f['producto'];
+            $prod = (int) $f['producto'];
+            $sql .= " AND (i.producto_id = :prod OR pd.producto_id = :prod2 OR p.id = :prod3)";
+            $params[':prod'] = $prod;
+            $params[':prod2'] = $prod;
+            $params[':prod3'] = $prod;
         }
         if (!empty($f['q'])) {
-            $sql .= " AND (p.nombre LIKE :q1 OR p.sku_base LIKE :q2)";
-            $params[':q1'] = '%' . $f['q'] . '%';
-            $params[':q2'] = '%' . $f['q'] . '%';
+            $busqueda = '%' . trim((string) $f['q']) . '%';
+            $sql .= " AND (p.nombre LIKE :q1 OR p.sku_base LIKE :q2 OR p.codigo_producto LIKE :q3
+                        OR pd.sku LIKE :q4 OR pd.codigo_detalle LIKE :q5 OR pd.codigo_barras LIKE :q6
+                        OR c.nombre LIKE :q7 OR ma.nombre LIKE :q8 OR col.nombre LIKE :q9 OR ta.nombre LIKE :q10)";
+            $params[':q1'] = $busqueda;
+            $params[':q2'] = $busqueda;
+            $params[':q3'] = $busqueda;
+            $params[':q4'] = $busqueda;
+            $params[':q5'] = $busqueda;
+            $params[':q6'] = $busqueda;
+            $params[':q7'] = $busqueda;
+            $params[':q8'] = $busqueda;
+            $params[':q9'] = $busqueda;
+            $params[':q10'] = $busqueda;
         }
         if (isset($f['solo_con_stock']) && (int) $f['solo_con_stock'] === 1) {
             $sql .= " AND i.cantidad > 0";
@@ -316,12 +342,29 @@ class Inventario
     public static function movimientos(array $f = []): array
     {
         $db = Database::conectar();
-        $sql = "SELECT mi.*, p.nombre AS producto, p.sku_base, p.codigo_producto, p.descripcion,
+        $sql = "SELECT mi.*,
+                       p.id AS producto_cabecera_id,
+                       p.nombre AS producto,
+                       COALESCE(NULLIF(pd.sku, ''), p.sku_base) AS sku_base,
+                       COALESCE(NULLIF(p.codigo_producto, ''), NULLIF(pd.codigo_detalle, ''), pd.sku) AS codigo_producto,
+                       p.codigo_producto AS codigo_cabecera,
+                       p.sku_base AS sku_base_cabecera,
+                       p.descripcion,
+                       COALESCE(NULLIF(pd.precio, 0), p.precio, 0) AS precio,
+                       pd.sku AS detalle_sku,
+                       pd.codigo_detalle,
+                       pd.codigo_barras,
+                       c.nombre AS color_nombre,
+                       c.codigo_hex AS color_hex,
+                       t.nombre AS talla_nombre,
                        ao.codigo AS almacen_origen, ad.codigo AS almacen_destino,
                        uo.codigo AS ubicacion_origen, uo.ruta_nombre AS ubicacion_origen_nombre,
                        ud.codigo AS ubicacion_destino, ud.ruta_nombre AS ubicacion_destino_nombre
                 FROM movimientos_inventario mi
-                JOIN productos p ON p.id = mi.producto_id
+                LEFT JOIN producto_detalles pd ON pd.id = mi.producto_id
+                LEFT JOIN productos p ON p.id = COALESCE(pd.producto_id, mi.producto_id)
+                LEFT JOIN colores c ON c.id = pd.idcolor
+                LEFT JOIN tallas t ON t.id = pd.idtalla
                 LEFT JOIN almacenes ao ON ao.id = mi.almacen_origen_id
                 LEFT JOIN almacenes ad ON ad.id = mi.almacen_destino_id
                 LEFT JOIN ubicaciones uo ON uo.id = mi.ubicacion_origen_id
@@ -330,12 +373,40 @@ class Inventario
         $params = [];
 
         if (!empty($f['producto'])) {
-            $sql .= " AND mi.producto_id = :prod";
-            $params[':prod'] = (int) $f['producto'];
+            $prod = (int) $f['producto'];
+            // Acepta ID de cabecera (productos.id) o ID de detalle (producto_detalles.id)
+            $sql .= " AND (mi.producto_id = :prod OR pd.producto_id = :prod2 OR p.id = :prod3)";
+            $params[':prod'] = $prod;
+            $params[':prod2'] = $prod;
+            $params[':prod3'] = $prod;
         }
         if (!empty($f['tipo'])) {
-            $sql .= " AND mi.tipo = :tipo";
-            $params[':tipo'] = $f['tipo'];
+            $tipoFiltro = strtolower(trim((string) $f['tipo']));
+            $mapTipos = [
+                'entrada' => ['entrada', 'compra', 'devolucion'],
+                'salida'  => ['salida', 'venta', 'merma', 'transferencia', 'migracion'],
+                'ajuste'  => ['ajuste'],
+            ];
+            $tipos = $mapTipos[$tipoFiltro] ?? [$tipoFiltro];
+            $in = [];
+            foreach ($tipos as $i => $t) {
+                $k = ":tipo{$i}";
+                $in[] = $k;
+                $params[$k] = $t;
+            }
+            $sql .= " AND mi.tipo IN (" . implode(',', $in) . ")";
+        }
+        if (!empty($f['concepto'])) {
+            $conceptoFiltro = strtolower(trim((string) $f['concepto']));
+            // Compatibilidad con registros legacy donde el tipo llevaba el concepto.
+            if (in_array($conceptoFiltro, ['merma', 'devolucion', 'compra', 'venta', 'transferencia', 'migracion'], true)) {
+                $sql .= " AND (mi.concepto = :concepto OR mi.tipo = :concepto_tipo)";
+                $params[':concepto'] = $conceptoFiltro;
+                $params[':concepto_tipo'] = $conceptoFiltro;
+            } else {
+                $sql .= " AND mi.concepto = :concepto";
+                $params[':concepto'] = $conceptoFiltro;
+            }
         }
         if (!empty($f['almacen'])) {
             $sql .= " AND (mi.almacen_origen_id = :alm1 OR mi.almacen_destino_id = :alm2)";
@@ -351,17 +422,26 @@ class Inventario
             $params[':hasta'] = $f['hasta'] . ' 23:59:59';
         }
         if (!empty($f['q'])) {
+            $busqueda = '%' . trim((string) $f['q']) . '%';
             $sql .= " AND (p.nombre LIKE :q1 OR p.sku_base LIKE :q2
-                        OR mi.referencia LIKE :q3 OR mi.motivo LIKE :q4)";
-            $busqueda      = '%' . trim((string) $f['q']) . '%';
+                        OR mi.referencia LIKE :q3 OR mi.motivo LIKE :q4
+                        OR pd.sku LIKE :q5 OR pd.codigo_detalle LIKE :q6
+                        OR pd.codigo_barras LIKE :q7 OR p.codigo_producto LIKE :q8
+                        OR c.nombre LIKE :q9 OR t.nombre LIKE :q10)";
             $params[':q1'] = $busqueda;
             $params[':q2'] = $busqueda;
             $params[':q3'] = $busqueda;
             $params[':q4'] = $busqueda;
+            $params[':q5'] = $busqueda;
+            $params[':q6'] = $busqueda;
+            $params[':q7'] = $busqueda;
+            $params[':q8'] = $busqueda;
+            $params[':q9'] = $busqueda;
+            $params[':q10'] = $busqueda;
         }
 
-        $limite = isset($f['limite']) ? max(1, min(1000, (int) $f['limite'])) : 300;
-        $sql .= " ORDER BY mi.id DESC LIMIT {$limite}";
+        $limite = isset($f['limite']) ? max(1, min(5000, (int) $f['limite'])) : 500;
+        $sql .= " ORDER BY mi.id DESC, mi.created_at DESC LIMIT {$limite}";
 
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
@@ -390,6 +470,8 @@ class Inventario
         if ($cantidad <= 0) {
             throw new InvalidArgumentException('La cantidad debe ser mayor a 0');
         }
+        $soloExistentes = !empty($m['solo_existentes']);
+        $permitirCrear = !$soloExistentes;
 
         $db = Database::conectar();
         $propia = !$db->inTransaction();
@@ -479,12 +561,12 @@ class Inventario
                 case 'entrada':
                 case 'compra':
                 case 'devolucion':
-                    self::aplicar($productoId, (int) $ubicacionDestino, $cantidad);
+                    self::aplicar($productoId, (int) $ubicacionDestino, $cantidad, $permitirCrear);
                     break;
                 case 'salida':
                 case 'venta':
                 case 'merma':
-                    self::aplicar($productoId, (int) $ubicacionOrigen, -$cantidad);
+                    self::aplicar($productoId, (int) $ubicacionOrigen, -$cantidad, $permitirCrear);
                     break;
                 case 'ajuste':
                     $stmt = $db->prepare(
@@ -494,15 +576,12 @@ class Inventario
                     $actual = $stmt->fetchColumn();
                     $actual = $actual === false ? 0 : (int) $actual;
                     $deltaRegistrado = $cantidad - $actual;
-                    self::aplicar($productoId, (int) $ubicacionDestino, $deltaRegistrado);
+                    self::aplicar($productoId, (int) $ubicacionDestino, $deltaRegistrado, $permitirCrear);
                     break;
                 case 'transferencia':
-                    self::aplicar($productoId, (int) $ubicacionOrigen, -$cantidad);
-                    self::aplicar($productoId, (int) $ubicacionDestino, $cantidad);
-                    break;
                 case 'migracion':
-                    self::aplicar($productoId, (int) $ubicacionOrigen, -$cantidad);
-                    self::aplicar($productoId, (int) $ubicacionDestino, $cantidad);
+                    self::aplicar($productoId, (int) $ubicacionOrigen, -$cantidad, $permitirCrear);
+                    self::aplicar($productoId, (int) $ubicacionDestino, $cantidad, $permitirCrear);
                     break;
             }
 
@@ -510,30 +589,33 @@ class Inventario
                 "INSERT INTO movimientos_inventario
                     (tipo, producto_id, almacen_origen_id, almacen_destino_id,
                      ubicacion_origen_id, ubicacion_destino_id, cantidad,
-                     costo_unitario, referencia, motivo, concepto, usuario_id)
+                     costo_unitario, referencia, motivo, concepto, usuario_id, origen_tipo, origen_id)
                  VALUES
                     (:tipo, :prod, :ao, :ad, :uo, :ud, :cant,
-                     :costo, :ref, :motivo, :concepto, :usuario)"
+                     :costo, :ref, :motivo, :concepto, :usuario, :origen_tipo, :origen_id)"
             );
             $stmt->execute([
-                ':tipo'     => $tipo,
-                ':prod'     => $productoId,
-                ':ao'       => $almacenOrigen,
-                ':ad'       => $almacenDestino,
-                ':uo'       => $ubicacionOrigen,
-                ':ud'       => $ubicacionDestino,
-                ':cant'     => abs($deltaRegistrado) > 0 ? abs($deltaRegistrado) : $cantidad,
-                ':costo'    => isset($m['costo_unitario']) && $m['costo_unitario'] !== '' ? (float) $m['costo_unitario'] : null,
-                ':ref'      => $m['referencia'] ?? null,
-                ':motivo'   => $m['motivo'] ?? null,
-                ':concepto' => !empty($m['concepto']) ? trim((string) $m['concepto']) : null,
-                ':usuario'  => !empty($m['usuario_id']) ? (int) $m['usuario_id'] : null,
+                ':tipo'        => $tipo,
+                ':prod'        => $productoId,
+                ':ao'          => $almacenOrigen,
+                ':ad'          => $almacenDestino,
+                ':uo'          => $ubicacionOrigen,
+                ':ud'          => $ubicacionDestino,
+                ':cant'        => abs($deltaRegistrado) > 0 ? abs($deltaRegistrado) : $cantidad,
+                ':costo'       => isset($m['costo_unitario']) && $m['costo_unitario'] !== '' ? (float) $m['costo_unitario'] : null,
+                ':ref'         => $m['referencia'] ?? null,
+                ':motivo'      => $m['motivo'] ?? null,
+                ':concepto'    => !empty($m['concepto']) ? trim((string) $m['concepto']) : null,
+                ':usuario'     => !empty($m['usuario_id']) ? (int) $m['usuario_id'] : null,
+                ':origen_tipo' => !empty($m['origen_tipo']) ? trim((string) $m['origen_tipo']) : null,
+                ':origen_id'   => !empty($m['origen_id']) ? (int) $m['origen_id'] : null,
             ]);
             $movId = (int) $db->lastInsertId();
 
-            // Mantener productos.stock sincronizado con inventario
+            // Mantener stock sincronizado (producto_detalles si existe, sino productos)
+            $tablaStock = $db->query("SHOW TABLES LIKE 'producto_detalles'")->fetchColumn() ? 'producto_detalles' : 'productos';
             $sync = $db->prepare(
-                "UPDATE productos p SET p.stock = (
+                "UPDATE {$tablaStock} p SET p.stock = (
                     SELECT COALESCE(SUM(i.cantidad), 0) FROM inventario i WHERE i.producto_id = p.id
                  ) WHERE p.id = :id"
             );

@@ -2,9 +2,10 @@
 // El modulo "seguridad" se evalua con la regla especial puedeSeguridad.
 export const ACCESO_MODULO = {
   divisas: null,
-  productos: ['productos.ver', 'combos.ver'],
-  inventario: 'inventario.ver',
-  movimientos: 'movimientos.ver',
+  productos: ['productos.ver', 'combos.ver', 'inventario.ver', 'movimientos.ver'],
+  compras: ['compras.ver', 'proveedores.ver'],
+  pedidos: ['pedidos.ver', 'clientes.ver'],
+  deudas: ['pedidos.ver', 'clientes.ver'],
   almacenes: 'almacenes.ver',
   ubicaciones: 'ubicaciones.ver',
   categorias: 'categorias.ver',
@@ -16,6 +17,7 @@ export const ACCESO_MODULO = {
   reportes: 'reportes.ver',
   whatsapp: 'whatsapp.ver',
   empresa: 'empresa.ver',
+  limpieza: null,
   seguridad: null,
 };
 
@@ -29,9 +31,10 @@ export const GRUPOS_MENU = [
   {
     title: 'Operación',
     items: [
-      { id: 'productos', label: 'Productos y combos', icono: 'producto', hint: 'SKUs, variantes y combos' },
-      { id: 'inventario', label: 'Inventario', icono: 'inventario', hint: 'Stock por ubicación' },
-      { id: 'movimientos', label: 'Movimientos / Kardex', icono: 'movimiento', hint: 'Entradas, salidas y ajustes' },
+      { id: 'productos', label: 'Productos y operaciones', icono: 'producto', hint: 'Productos, combos, inventario y movimientos/kardex' },
+      { id: 'compras', label: 'Compras', icono: 'compra', hint: 'Compras a proveedores, borradores y recepción a inventario' },
+      { id: 'pedidos', label: 'Pedidos', icono: 'pedido', hint: 'Pedidos de clientes, borradores y salida de inventario' },
+      { id: 'deudas', label: 'Deudas y Cobros', icono: 'dinero', hint: 'Control de pagos a crédito, contado y cobranzas' },
     ],
   },
   {
@@ -60,6 +63,7 @@ export const GRUPOS_MENU = [
     items: [
       { id: 'empresa', label: 'Empresa', icono: 'ajustes', hint: 'Datos fiscales, contacto y logo' },
       { id: 'whatsapp', label: 'WhatsApp', icono: 'whatsapp', hint: 'Conexión y envío de mensajes' },
+      { id: 'limpieza', label: 'Limpiar datos', icono: 'alerta', hint: 'Eliminar datos operativos y conservar catálogos base', soloSuperusuario: true },
     ],
   },
   {

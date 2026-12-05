@@ -6,16 +6,17 @@ require_once __DIR__ . '/Inventario.php';
 
 class Producto
 {
-    /** Columnas comunes de listado (una fila de productos = una combinacion/SKU). */
+    /** Listado de presentaciones/SKUs normalizados (producto_detalles + cabecera productos). */
     private static function selectBase(): string
     {
         return "SELECT
-                    p.id, p.producto_base_id, p.es_base, p.nombre, p.descripcion,
-                    p.precio, p.preciofull, p.costo, p.stock, p.stock_inicial, p.stock_minimo, p.stock_maximo, p.imagen,
-                    p.estrellas, p.idestatus, p.idcategoria, p.idsubcategoria,
-                    p.idmarca, p.idmodelo, p.idcolor, p.idtalla, p.idunidad,
-                    p.sku_base, p.codigo_producto, p.codigo_detalle, p.codigo_barras, p.unidad_medida,
-                    p.created_at, p.updated_at,
+                    d.id, p.id AS producto_base_id, 0 AS es_base, p.nombre, p.descripcion,
+                    d.precio, d.preciofull, d.costo, d.stock, d.stock_inicial, d.stock_minimo, d.stock_maximo,
+                    COALESCE(NULLIF(NULLIF(p.imagen,''),'sin-foto.png'), p.imagen) AS imagen,
+                    p.estrellas, d.idestatus, p.idcategoria, p.idsubcategoria,
+                    p.idmarca, p.idmodelo, d.idcolor, d.idtalla, p.idunidad,
+                    d.sku AS sku_base, p.codigo_producto, d.codigo_detalle, d.codigo_barras, p.unidad_medida,
+                    d.created_at, d.updated_at,
                     c.id AS idcategoria_ref, c.nombre AS categoria,
                     sc.nombre AS subcategoria,
                     m.id AS idmarca_ref, m.nombre AS marca,
@@ -24,66 +25,84 @@ class Producto
                     t.nombre AS talla,
                     un.nombre AS unidad, un.abreviatura AS unidad_abreviatura,
                     (SELECT GROUP_CONCAT(pa.sku_almacen ORDER BY pa.almacen_id SEPARATOR ', ')
-                       FROM producto_almacen pa WHERE pa.producto_id = p.id) AS sku_almacen,
+                       FROM producto_almacen pa WHERE pa.producto_id = d.id) AS sku_almacen,
                     (SELECT GROUP_CONCAT(a.codigo ORDER BY a.id SEPARATOR ', ')
                        FROM producto_almacen pa JOIN almacenes a ON a.id = pa.almacen_id
-                      WHERE pa.producto_id = p.id) AS almacenes_codigo
+                      WHERE pa.producto_id = d.id) AS almacenes_codigo
+                FROM producto_detalles d
+                JOIN productos p ON p.id = d.producto_id
+                LEFT JOIN categorias c ON c.id = p.idcategoria
+                LEFT JOIN subcategorias sc ON sc.id = p.idsubcategoria
+                LEFT JOIN marcas m     ON m.id = p.idmarca
+                LEFT JOIN modelos mo   ON mo.id = p.idmodelo
+                LEFT JOIN colores co   ON co.id = d.idcolor
+                LEFT JOIN tallas t     ON t.id = d.idtalla
+                LEFT JOIN unidades un  ON un.id = p.idunidad";
+    }
+
+    private static function selectCabecera(): string
+    {
+        return "SELECT
+                    p.id, NULL AS producto_base_id, 1 AS es_base, p.nombre, p.descripcion,
+                    p.precio, p.preciofull, p.costo,
+                    (SELECT COALESCE(SUM(d.stock),0) FROM producto_detalles d WHERE d.producto_id=p.id) AS stock,
+                    p.stock_inicial, p.stock_minimo, p.stock_maximo,
+                    p.imagen, p.estrellas, p.idestatus, p.idcategoria, p.idsubcategoria,
+                    p.idmarca, p.idmodelo, 1 AS idcolor, 1 AS idtalla, p.idunidad,
+                    p.sku_base, p.codigo_producto, NULL AS codigo_detalle, NULL AS codigo_barras, p.unidad_medida,
+                    p.created_at, p.updated_at,
+                    c.id AS idcategoria_ref, c.nombre AS categoria,
+                    sc.nombre AS subcategoria,
+                    m.id AS idmarca_ref, m.nombre AS marca,
+                    mo.nombre AS modelo,
+                    NULL AS color, NULL AS color_hex, NULL AS talla,
+                    un.nombre AS unidad, un.abreviatura AS unidad_abreviatura,
+                    '' AS sku_almacen, '' AS almacenes_codigo
                 FROM productos p
                 LEFT JOIN categorias c ON c.id = p.idcategoria
                 LEFT JOIN subcategorias sc ON sc.id = p.idsubcategoria
                 LEFT JOIN marcas m     ON m.id = p.idmarca
                 LEFT JOIN modelos mo   ON mo.id = p.idmodelo
-                LEFT JOIN colores co   ON co.id = p.idcolor
-                LEFT JOIN tallas t     ON t.id = p.idtalla
                 LEFT JOIN unidades un  ON un.id = p.idunidad";
     }
 
     public static function obtenerTodos(bool $soloActivos = true): array
     {
         $db  = Database::conectar();
-        $where = $soloActivos ? "WHERE p.idestatus = 1 AND p.es_base = 0" : "WHERE p.es_base = 0";
-        $sql = self::selectBase() . " {$where} ORDER BY p.id DESC";
+        $where = $soloActivos ? "WHERE d.idestatus = 1" : "WHERE 1=1";
+        $sql = self::selectBase() . " {$where} ORDER BY d.id DESC";
         return $db->query($sql)->fetchAll();
     }
 
-    /** Obtener un producto por su ID. Si es base o hijo, devuelve cabecera + filas. */
+    /** Obtener producto cabecera por ID (o resolver desde detalle). Devuelve cabecera + filas. */
     public static function obtenerPorId(int $id): ?array
     {
-        $db  = Database::conectar();
-        $sql = self::selectBase() . " WHERE p.id = :id LIMIT 1";
-        $stmt = $db->prepare($sql);
+        $db = Database::conectar();
+        // Si es id de cabecera
+        $stmt = $db->prepare(self::selectCabecera() . " WHERE p.id = :id LIMIT 1");
         $stmt->execute([':id' => $id]);
-        $fila = $stmt->fetch();
-        if (!$fila) {
-            return null;
+        $base = $stmt->fetch();
+        if (!$base) {
+            // Tal vez sea id de detalle
+            $s2 = $db->prepare("SELECT producto_id FROM producto_detalles WHERE id = :id LIMIT 1");
+            $s2->execute([':id' => $id]);
+            $pid = $s2->fetchColumn();
+            if (!$pid) return null;
+            $stmt->execute([':id' => (int)$pid]);
+            $base = $stmt->fetch();
+            if (!$base) return null;
         }
-
-        $fila['stock_por_almacen'] = Inventario::stockPorAlmacen($id);
-        $fila['ubicaciones'] = self::inventarioPorUbicacion($id);
-
-        $baseId = ((int) ($fila['es_base'] ?? 0) === 1)
-            ? (int) $fila['id']
-            : (!empty($fila['producto_base_id']) ? (int) $fila['producto_base_id'] : null);
-
-        if ($baseId !== null) {
-            $base = self::obtenerRegistroSimple($baseId);
-            if ($base) {
-                $base['filas'] = self::obtenerFilasPorBase($baseId);
-                $base['stock_por_almacen'] = Inventario::stockPorAlmacen($baseId);
-                $base['ubicaciones'] = self::inventarioPorUbicacion($baseId);
-                return $base;
-            }
-        }
-
-        // Producto standalone (sin base): exponerlo como cabecera + una fila para el modal nuevo.
-        $fila['filas'] = [self::formatearFila($fila)];
-        return $fila;
+        $baseId = (int) $base['id'];
+        $base['filas'] = self::obtenerFilasPorBase($baseId);
+        $base['stock_por_almacen'] = [];
+        $base['ubicaciones'] = [];
+        return $base;
     }
 
     private static function obtenerRegistroSimple(int $id): ?array
     {
         $db = Database::conectar();
-        $stmt = $db->prepare(self::selectBase() . " WHERE p.id = :id LIMIT 1");
+        $stmt = $db->prepare(self::selectCabecera() . " WHERE p.id = :id LIMIT 1");
         $stmt->execute([':id' => $id]);
         $fila = $stmt->fetch();
         return $fila ?: null;
@@ -92,7 +111,7 @@ class Producto
     private static function obtenerFilasPorBase(int $baseId): array
     {
         $db = Database::conectar();
-        $stmt = $db->prepare(self::selectBase() . " WHERE p.producto_base_id = :base AND p.es_base = 0 ORDER BY p.id ASC");
+        $stmt = $db->prepare(self::selectBase() . " WHERE d.producto_id = :base ORDER BY d.id ASC");
         $stmt->execute([':base' => $baseId]);
         $hijos = $stmt->fetchAll();
         $filas = [];
@@ -102,16 +121,117 @@ class Producto
         return $filas;
     }
 
-    private static function formatearFila(array $p): array
+    /**
+     * Carga las presentaciones de varias cabeceras en bloque (evita N+1).
+     * Devuelve [productoBaseId => filas[]] usando solo 3 consultas.
+     */
+    public static function obtenerFilasPorBases(array $baseIds): array
     {
-        $stockPorAlmacen = Inventario::stockPorAlmacen((int) $p['id']);
-        $ubicaciones = self::inventarioPorUbicacion((int) $p['id']);
+        $baseIds = array_values(array_unique(array_filter(array_map('intval', $baseIds))));
+        if (!$baseIds) return [];
+
+        $db = Database::conectar();
+        $marcadores = implode(',', array_fill(0, count($baseIds), '?'));
+        $stmt = $db->prepare(
+            self::selectBase()
+            . " WHERE d.producto_id IN ({$marcadores})
+                ORDER BY d.producto_id ASC, d.id ASC"
+        );
+        $stmt->execute($baseIds);
+        $hijos = $stmt->fetchAll();
+        if (!$hijos) return [];
+
+        $detalleIds = array_map(static fn(array $h): int => (int) $h['id'], $hijos);
+        $stockMap = self::stockPorAlmacenVarios($detalleIds);
+        $ubicMap = self::inventarioPorUbicacionVarios($detalleIds);
+
+        $porBase = [];
+        foreach ($hijos as $hijo) {
+            $detalleId = (int) $hijo['id'];
+            $porBase[(int) $hijo['producto_base_id']][] = self::formatearFila(
+                $hijo,
+                $stockMap[$detalleId] ?? [],
+                $ubicMap[$detalleId] ?? []
+            );
+        }
+
+        return $porBase;
+    }
+
+    /** Stock por almacen de varios detalles en una sola consulta. */
+    private static function stockPorAlmacenVarios(array $detalleIds): array
+    {
+        if (!$detalleIds) return [];
+        $db = Database::conectar();
+        $marcadores = implode(',', array_fill(0, count($detalleIds), '?'));
+        $stmt = $db->prepare(
+            "SELECT pa.producto_id AS detalle_id, a.id AS almacen_id, a.codigo, a.nombre AS almacen,
+                    pa.id AS producto_almacen_id, pa.sku_almacen,
+                    pa.stock_minimo, pa.stock_maximo,
+                    pa.idestatus AS vinculo_estatus,
+                    pa.ubicacion_preferida_id,
+                    COALESCE(SUM(i.cantidad), 0) AS stock
+             FROM producto_almacen pa
+             JOIN almacenes a ON a.id = pa.almacen_id
+             LEFT JOIN ubicaciones u ON u.almacen_id = a.id
+             LEFT JOIN inventario i ON i.ubicacion_id = u.id AND i.producto_id = pa.producto_id
+             WHERE pa.producto_id IN ({$marcadores})
+             GROUP BY pa.producto_id, a.id, a.codigo, a.nombre, pa.id, pa.sku_almacen,
+                      pa.stock_minimo, pa.stock_maximo, pa.idestatus, pa.ubicacion_preferida_id
+             ORDER BY pa.producto_id, a.nombre"
+        );
+        $stmt->execute($detalleIds);
+
+        $mapa = [];
+        foreach ($stmt->fetchAll() as $fila) {
+            $id = (int) $fila['detalle_id'];
+            unset($fila['detalle_id']);
+            $mapa[$id][] = $fila;
+        }
+        return $mapa;
+    }
+
+    /** Inventario por ubicacion de varios detalles en una sola consulta. */
+    private static function inventarioPorUbicacionVarios(array $detalleIds): array
+    {
+        if (!$detalleIds) return [];
+        $db = Database::conectar();
+        $marcadores = implode(',', array_fill(0, count($detalleIds), '?'));
+        $stmt = $db->prepare(
+            "SELECT i.producto_id AS detalle_id, i.id, i.ubicacion_id, i.cantidad, i.lote, i.fecha_vencimiento,
+                    u.codigo AS ubicacion_codigo, u.ruta, u.ruta_nombre, u.profundidad,
+                    a.id AS almacen_id, a.codigo AS almacen_codigo, a.nombre AS almacen,
+                    t.nombre AS tipo_ubicacion
+             FROM inventario i
+             JOIN ubicaciones u ON u.id = i.ubicacion_id
+             JOIN almacenes a ON a.id = u.almacen_id
+             JOIN tipos_ubicacion t ON t.id = u.idtipo_ubicacion
+             WHERE i.producto_id IN ({$marcadores}) AND i.cantidad > 0
+             ORDER BY i.producto_id, a.nombre, u.ruta"
+        );
+        $stmt->execute($detalleIds);
+
+        $mapa = [];
+        foreach ($stmt->fetchAll() as $fila) {
+            $id = (int) $fila['detalle_id'];
+            unset($fila['detalle_id']);
+            $mapa[$id][] = $fila;
+        }
+        return $mapa;
+    }
+
+    private static function formatearFila(array $p, ?array $stockPorAlmacen = null, ?array $ubicaciones = null): array
+    {
+        $detalleId = (int) $p['id'];
+        $stockPorAlmacen = $stockPorAlmacen ?? Inventario::stockPorAlmacen($detalleId);
+        $ubicaciones = $ubicaciones ?? self::inventarioPorUbicacion($detalleId);
         $primeraUbic = $ubicaciones[0] ?? null;
         $primerAlmacen = $stockPorAlmacen[0] ?? null;
 
         return [
-            'id' => (int) $p['id'],
-            'producto_id' => (int) $p['id'],
+            'id' => $detalleId,
+            'producto_id' => $detalleId,
+            'producto_base_id' => (int) ($p['producto_base_id'] ?? 0),
             'almacen_id' => $primeraUbic['almacen_id'] ?? ($primerAlmacen['almacen_id'] ?? ''),
             'ubicacion_id' => $primeraUbic['ubicacion_id'] ?? '',
             'idcolor' => (int) ($p['idcolor'] ?? 1),
@@ -139,7 +259,7 @@ class Producto
         ];
     }
 
-    /** Detalle de inventario (ubicacion + cantidad) de un producto. */
+    /** Detalle de inventario (ubicacion + cantidad) de un producto/detalle. */
     public static function inventarioPorUbicacion(int $id): array
     {
         $db = Database::conectar();
@@ -166,17 +286,13 @@ class Producto
             return self::buscarAgrupado($f, $soloActivos);
         }
         $db  = Database::conectar();
-        $sql = self::selectBase() . " WHERE p.es_base = 0";
+        $sql = self::selectBase() . " WHERE 1=1";
         $params = [];
 
         if (!empty($f['q'])) {
-            $sql .= " AND (p.nombre LIKE :q1 OR m.nombre LIKE :q2 OR p.sku_base LIKE :q3
-                        OR p.codigo_barras LIKE :q4 OR mo.nombre LIKE :q5
-                        OR EXISTS (
-                            SELECT 1 FROM productos pb
-                            WHERE pb.id = p.producto_base_id
-                              AND (pb.nombre LIKE :q6 OR pb.sku_base LIKE :q7)
-                        ))";
+            $sql .= " AND (p.nombre LIKE :q1 OR m.nombre LIKE :q2 OR d.sku LIKE :q3
+                        OR d.codigo_barras LIKE :q4 OR mo.nombre LIKE :q5
+                        OR p.codigo_producto LIKE :q6 OR d.codigo_detalle LIKE :q7)";
             $term = '%' . $f['q'] . '%';
             $params[':q1'] = $term;
             $params[':q2'] = $term;
@@ -203,45 +319,45 @@ class Producto
             $params[':mod'] = (int) $f['idmodelo'];
         }
         if (!empty($f['idcolor'])) {
-            $sql .= " AND p.idcolor = :col";
+            $sql .= " AND d.idcolor = :col";
             $params[':col'] = (int) $f['idcolor'];
         }
         if (!empty($f['idtalla'])) {
-            $sql .= " AND p.idtalla = :tal";
+            $sql .= " AND d.idtalla = :tal";
             $params[':tal'] = (int) $f['idtalla'];
         }
         if (isset($f['precioMin']) && $f['precioMin'] !== '') {
-            $sql .= " AND p.precio >= :pmin";
+            $sql .= " AND d.precio >= :pmin";
             $params[':pmin'] = (float) $f['precioMin'];
         }
         if (isset($f['precioMax']) && $f['precioMax'] !== '') {
-            $sql .= " AND p.precio <= :pmax";
+            $sql .= " AND d.precio <= :pmax";
             $params[':pmax'] = (float) $f['precioMax'];
         }
         if (isset($f['stockMin']) && $f['stockMin'] !== '') {
-            $sql .= " AND p.stock >= :smin";
+            $sql .= " AND d.stock >= :smin";
             $params[':smin'] = (int) $f['stockMin'];
         }
         if (isset($f['stockMax']) && $f['stockMax'] !== '') {
-            $sql .= " AND p.stock <= :smax";
+            $sql .= " AND d.stock <= :smax";
             $params[':smax'] = (int) $f['stockMax'];
         }
         if (!empty($f['almacen'])) {
             $sql .= " AND EXISTS (SELECT 1 FROM producto_almacen pa
-                                  WHERE pa.producto_id = p.id AND pa.almacen_id = :alm)";
+                                  WHERE pa.producto_id = d.id AND pa.almacen_id = :alm)";
             $params[':alm'] = (int) $f['almacen'];
         }
         if (isset($f['solo_agotados']) && (int) $f['solo_agotados'] === 1) {
-            $sql .= " AND p.stock = 0";
+            $sql .= " AND d.stock = 0";
         }
         if (isset($f['estatus']) && $f['estatus'] !== '') {
-            $sql .= " AND p.idestatus = :estatus";
+            $sql .= " AND d.idestatus = :estatus";
             $params[':estatus'] = (int) $f['estatus'];
         } elseif ($soloActivos) {
-            $sql .= " AND p.idestatus = 1";
+            $sql .= " AND d.idestatus = 1";
         }
 
-        $sql .= " ORDER BY p.producto_base_id DESC, p.id DESC LIMIT 500";
+        $sql .= " ORDER BY d.producto_id DESC, d.id DESC LIMIT 500";
 
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
@@ -264,14 +380,12 @@ class Producto
         if (!empty($f['q'])) {
             $where[] = "(p.nombre LIKE :q1 OR p.sku_base LIKE :q2 OR p.codigo_producto LIKE :q3 OR p.descripcion LIKE :q4
                         OR EXISTS (
-                            SELECT 1 FROM productos h
-                            LEFT JOIN marcas mh ON mh.id = h.idmarca
-                            LEFT JOIN modelos moh ON moh.id = h.idmodelo
-                            WHERE h.producto_base_id = p.id AND h.es_base = 0
-                              AND (h.nombre LIKE :q5 OR h.codigo_detalle LIKE :q6 OR h.codigo_barras LIKE :q7 OR mh.nombre LIKE :q8 OR moh.nombre LIKE :q9)
+                            SELECT 1 FROM producto_detalles h
+                            WHERE h.producto_id = p.id
+                              AND (h.sku LIKE :q5 OR h.codigo_detalle LIKE :q6 OR h.codigo_barras LIKE :q7)
                         ))";
             $term = '%' . $f['q'] . '%';
-            foreach ([':q1',':q2',':q3',':q4',':q5',':q6',':q7',':q8',':q9'] as $k) $params[$k] = $term;
+            foreach ([':q1',':q2',':q3',':q4',':q5',':q6',':q7'] as $k) $params[$k] = $term;
         }
         if (!empty($f['idcategoria'])) { $where[] = "p.idcategoria = :cat"; $params[':cat'] = (int)$f['idcategoria']; }
         if (!empty($f['idsubcategoria'])) { $where[] = "p.idsubcategoria = :subcat"; $params[':subcat'] = (int)$f['idsubcategoria']; }
@@ -280,11 +394,11 @@ class Producto
         if (!empty($f['idunidad'])) { $where[] = "p.idunidad = :uni"; $params[':uni'] = (int)$f['idunidad']; }
 
         $having = [];
-        if (!empty($f['idcolor'])) { $where[] = "EXISTS (SELECT 1 FROM productos h2 WHERE h2.producto_base_id=p.id AND h2.es_base=0 AND h2.idcolor=:col)"; $params[':col']=(int)$f['idcolor']; }
-        if (!empty($f['idtalla'])) { $where[] = "EXISTS (SELECT 1 FROM productos h2 WHERE h2.producto_base_id=p.id AND h2.es_base=0 AND h2.idtalla=:tal)"; $params[':tal']=(int)$f['idtalla']; }
-        if (!empty($f['almacen'])) { $where[] = "EXISTS (SELECT 1 FROM productos h2 JOIN producto_almacen pa ON pa.producto_id=h2.id WHERE h2.producto_base_id=p.id AND h2.es_base=0 AND pa.almacen_id=:alm)"; $params[':alm']=(int)$f['almacen']; }
-        if (isset($f['precioMin']) && $f['precioMin'] !== '') { $having[] = "MAX(h.precio) >= :pmin"; $params[':pmin']=(float)$f['precioMin']; }
-        if (isset($f['precioMax']) && $f['precioMax'] !== '') { $having[] = "MIN(h.precio) <= :pmax"; $params[':pmax']=(float)$f['precioMax']; }
+        if (!empty($f['idcolor'])) { $where[] = "EXISTS (SELECT 1 FROM producto_detalles h2 WHERE h2.producto_id=p.id AND h2.idcolor=:col)"; $params[':col']=(int)$f['idcolor']; }
+        if (!empty($f['idtalla'])) { $where[] = "EXISTS (SELECT 1 FROM producto_detalles h2 WHERE h2.producto_id=p.id AND h2.idtalla=:tal)"; $params[':tal']=(int)$f['idtalla']; }
+        if (!empty($f['almacen'])) { $where[] = "EXISTS (SELECT 1 FROM producto_detalles h2 JOIN producto_almacen pa ON pa.producto_id=h2.id WHERE h2.producto_id=p.id AND pa.almacen_id=:alm)"; $params[':alm']=(int)$f['almacen']; }
+        if (isset($f['precioMin']) && $f['precioMin'] !== '') { $having[] = "MAX(d.precio) >= :pmin"; $params[':pmin']=(float)$f['precioMin']; }
+        if (isset($f['precioMax']) && $f['precioMax'] !== '') { $having[] = "MIN(d.precio) <= :pmax"; $params[':pmax']=(float)$f['precioMax']; }
         if (isset($f['stockMin']) && $f['stockMin'] !== '') { $having[] = "stock_total >= :smin"; $params[':smin']=(int)$f['stockMin']; }
         if (isset($f['solo_agotados']) && (int)$f['solo_agotados'] === 1) { $having[] = "stock_total = 0"; }
 
@@ -295,89 +409,47 @@ class Producto
 
         $sql = "SELECT
                     p.id, p.nombre, p.descripcion, p.sku_base, p.codigo_producto, p.imagen, p.idestatus,
-                    p.es_base, p.idcategoria, p.idmarca, p.idmodelo, p.idunidad, p.unidad_medida,
-                    c.nombre AS categoria, m.nombre AS marca, mo.nombre AS modelo,
+                    1 AS es_base, p.idcategoria, p.idsubcategoria, p.idmarca, p.idmodelo, p.idunidad, p.unidad_medida,
+                    p.costo, p.precio, p.preciofull,
+                    c.nombre AS categoria, sc.nombre AS subcategoria, m.nombre AS marca, mo.nombre AS modelo,
                     un.abreviatura AS unidad_abreviatura,
-                    COUNT(DISTINCT h.id) AS total_filas,
-                    (SELECT COALESCE(SUM(hs.stock), 0)
-                       FROM productos hs
-                      WHERE hs.producto_base_id = p.id AND hs.es_base = 0) AS stock_total,
-                    MIN(h.precio) AS precio_min,
-                    MAX(h.precio) AS precio_max,
-                    MIN(h.costo) AS costo_min,
-                    MAX(h.costo) AS costo_max,
+                    COUNT(DISTINCT d.id) AS total_filas,
+                    COALESCE(SUM(d.stock), 0) AS stock_total,
+                    MIN(d.precio) AS precio_min,
+                    MAX(d.precio) AS precio_max,
+                    MIN(d.costo) AS costo_min,
+                    MAX(d.costo) AS costo_max,
                     GROUP_CONCAT(DISTINCT co.nombre ORDER BY co.nombre SEPARATOR ', ') AS colores,
                     GROUP_CONCAT(DISTINCT CONCAT(co.nombre, '~', COALESCE(co.codigo_hex, '')) ORDER BY co.nombre SEPARATOR '||') AS colores_detalle,
                     GROUP_CONCAT(DISTINCT ta.nombre ORDER BY ta.nombre SEPARATOR ', ') AS tallas,
                     GROUP_CONCAT(DISTINCT a.codigo ORDER BY a.codigo SEPARATOR ', ') AS almacenes_codigo
                 FROM productos p
                 LEFT JOIN categorias c ON c.id = p.idcategoria
+                LEFT JOIN subcategorias sc ON sc.id = p.idsubcategoria
                 LEFT JOIN marcas m ON m.id = p.idmarca
                 LEFT JOIN modelos mo ON mo.id = p.idmodelo
                 LEFT JOIN unidades un ON un.id = p.idunidad
-                LEFT JOIN productos h ON h.producto_base_id = p.id AND h.es_base = 0
-                LEFT JOIN colores co ON co.id = h.idcolor
-                LEFT JOIN tallas ta ON ta.id = h.idtalla
-                LEFT JOIN producto_almacen pa ON pa.producto_id = h.id
+                LEFT JOIN producto_detalles d ON d.producto_id = p.id
+                LEFT JOIN colores co ON co.id = d.idcolor
+                LEFT JOIN tallas ta ON ta.id = d.idtalla
+                LEFT JOIN producto_almacen pa ON pa.producto_id = d.id
                 LEFT JOIN almacenes a ON a.id = pa.almacen_id
-                WHERE p.es_base = 1 AND " . implode(' AND ', $where) . "
+                WHERE " . implode(' AND ', $where) . "
                 GROUP BY p.id, p.nombre, p.descripcion, p.sku_base, p.codigo_producto, p.imagen, p.idestatus,
-                         p.es_base, p.idcategoria, p.idmarca, p.idmodelo, p.idunidad, p.unidad_medida,
-                         c.nombre, m.nombre, mo.nombre, un.abreviatura";
+                         p.idcategoria, p.idsubcategoria, p.idmarca, p.idmodelo, p.idunidad, p.unidad_medida, p.costo, p.precio, p.preciofull,
+                         c.nombre, sc.nombre, m.nombre, mo.nombre, un.abreviatura";
         if ($having) $sql .= " HAVING " . implode(' AND ', $having);
-        $sql .= " ORDER BY p.id DESC LIMIT 500";
+        $sql .= " ORDER BY COALESCE(NULLIF(p.codigo_producto, ''), p.sku_base, '') ASC, p.id ASC LIMIT 500";
 
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
-        $bases = $stmt->fetchAll();
-
-        // Incluir productos legacy standalone (sin base, no es_base) como filas agrupadas simples
-        $where2 = ["p.es_base = 0", "p.producto_base_id IS NULL"];
-        $params2 = [];
-        if ($soloActivos && (!isset($f['estatus']) || $f['estatus'] === '')) $where2[] = "p.idestatus = 1";
-        elseif (isset($f['estatus']) && $f['estatus'] !== '') { $where2[] = "p.idestatus = :estatus"; $params2[':estatus'] = (int)$f['estatus']; }
-        if (!empty($f['q'])) { $where2[] = "(p.nombre LIKE :q OR p.sku_base LIKE :q2 OR p.codigo_producto LIKE :q3 OR p.codigo_barras LIKE :q4)"; $term='%'.$f['q'].'%'; $params2[':q']=$term;$params2[':q2']=$term;$params2[':q3']=$term;$params2[':q4']=$term; }
-        if (!empty($f['idcategoria'])) { $where2[]="p.idcategoria=:cat"; $params2[':cat']=(int)$f['idcategoria']; }
-        if (!empty($f['idsubcategoria'])) { $where2[]="p.idsubcategoria=:subcat"; $params2[':subcat']=(int)$f['idsubcategoria']; }
-        if (!empty($f['idmarca'])) { $where2[]="p.idmarca=:mar"; $params2[':mar']=(int)$f['idmarca']; }
-        if (!empty($f['idmodelo'])) { $where2[]="p.idmodelo=:mod"; $params2[':mod']=(int)$f['idmodelo']; }
-        if (!empty($f['idunidad'])) { $where2[]="p.idunidad=:uni"; $params2[':uni']=(int)$f['idunidad']; }
-        if (!empty($f['idcolor'])) { $where2[]="p.idcolor=:col"; $params2[':col']=(int)$f['idcolor']; }
-        if (!empty($f['idtalla'])) { $where2[]="p.idtalla=:tal"; $params2[':tal']=(int)$f['idtalla']; }
-        if (!empty($f['almacen'])) { $where2[]="EXISTS (SELECT 1 FROM producto_almacen pa2 WHERE pa2.producto_id=p.id AND pa2.almacen_id=:alm)"; $params2[':alm']=(int)$f['almacen']; }
-        if (isset($f['precioMin']) && $f['precioMin']!=='') { $where2[]="p.precio>=:pmin"; $params2[':pmin']=(float)$f['precioMin']; }
-        if (isset($f['precioMax']) && $f['precioMax']!=='') { $where2[]="p.precio<=:pmax"; $params2[':pmax']=(float)$f['precioMax']; }
-        if (isset($f['stockMin']) && $f['stockMin']!=='') { $where2[]="p.stock>=:smin"; $params2[':smin']=(int)$f['stockMin']; }
-        if (isset($f['solo_agotados']) && (int)$f['solo_agotados']===1) { $where2[]="p.stock=0"; }
-        if ($stockEstado === 'con_stock') { $where2[] = "p.stock > 0"; }
-        elseif ($stockEstado === 'sin_stock') { $where2[] = "p.stock = 0"; }
-        elseif ($stockEstado === 'bajo_stock') { $where2[] = "p.stock > 0 AND p.stock < 10"; }
-
-        $sql2 = "SELECT p.id,p.nombre,p.descripcion,p.sku_base,p.codigo_producto,p.imagen,p.idestatus,p.es_base,p.idcategoria,p.idmarca,p.idmodelo,p.idunidad,p.unidad_medida,
-                        c.nombre AS categoria,m.nombre AS marca,mo.nombre AS modelo,un.abreviatura AS unidad_abreviatura,
-                        1 AS total_filas, p.stock AS stock_total, p.precio AS precio_min, p.precio AS precio_max, p.costo AS costo_min, p.costo AS costo_max,
-                        co.nombre AS colores, CONCAT(co.nombre, '~', COALESCE(co.codigo_hex, '')) AS colores_detalle, ta.nombre AS tallas,
-                        (SELECT GROUP_CONCAT(DISTINCT a2.codigo ORDER BY a2.codigo SEPARATOR ', ') FROM producto_almacen pa2 JOIN almacenes a2 ON a2.id=pa2.almacen_id WHERE pa2.producto_id=p.id) AS almacenes_codigo
-                 FROM productos p
-                 LEFT JOIN categorias c ON c.id=p.idcategoria
-                 LEFT JOIN marcas m ON m.id=p.idmarca
-                 LEFT JOIN modelos mo ON mo.id=p.idmodelo
-                 LEFT JOIN unidades un ON un.id=p.idunidad
-                 LEFT JOIN colores co ON co.id=p.idcolor
-                 LEFT JOIN tallas ta ON ta.id=p.idtalla
-                 WHERE " . implode(' AND ', $where2) . "
-                 ORDER BY p.id DESC LIMIT 500";
-        $stmt2 = $db->prepare($sql2);
-        $stmt2->execute($params2);
-        $standalone = $stmt2->fetchAll();
-
-        $all = array_merge($bases, $standalone);
-        usort($all, fn($a,$b) => ((int)$b['id']) <=> ((int)$a['id']));
+        $all = $stmt->fetchAll();
 
         $pagina = isset($f['pagina']) ? (int) $f['pagina'] : (isset($f['page']) ? (int) $f['page'] : 0);
         $porPagina = isset($f['por_pagina']) ? (int) $f['por_pagina'] : (isset($f['limit']) ? (int) $f['limit'] : 0);
         $paginado = $pagina > 0 || $porPagina > 0 || !empty($f['paginado']);
 
+        $paginacion = null;
         if ($paginado) {
             $pagina = max(1, $pagina);
             $porPagina = max(1, min(100, $porPagina > 0 ? $porPagina : 20));
@@ -385,18 +457,34 @@ class Producto
             $totalPaginas = max(1, (int) ceil($total / $porPagina));
             $pagina = min($pagina, $totalPaginas);
             $offset = ($pagina - 1) * $porPagina;
+            $visibles = array_slice($all, $offset, $porPagina);
+            $paginacion = [
+                'total' => $total,
+                'pagina' => $pagina,
+                'por_pagina' => $porPagina,
+                'total_paginas' => $totalPaginas,
+            ];
+        } else {
+            $visibles = array_slice($all, 0, 500);
+        }
+
+        // Presentaciones en bloque: una sola tanda de consultas para toda la pagina.
+        if (!empty($f['con_filas']) && $visibles) {
+            $mapa = self::obtenerFilasPorBases(array_column($visibles, 'id'));
+            foreach ($visibles as &$producto) {
+                $producto['filas'] = $mapa[(int) $producto['id']] ?? [];
+            }
+            unset($producto);
+        }
+
+        if ($paginado) {
             return [
-                'productos' => array_slice($all, $offset, $porPagina),
-                'paginacion' => [
-                    'total' => $total,
-                    'pagina' => $pagina,
-                    'por_pagina' => $porPagina,
-                    'total_paginas' => $totalPaginas,
-                ],
+                'productos' => $visibles,
+                'paginacion' => $paginacion,
             ];
         }
 
-        return array_slice($all, 0, 500);
+        return $visibles;
     }
 
     private static function resolverUnidad(PDO $db, array $datos): array
@@ -430,139 +518,144 @@ class Producto
         return $sku;
     }
 
-    private static function insertarProducto(PDO $db, array $datos, bool $esBase): int
+    /** Inserta cabecera en productos (normalizado). */
+    private static function insertarCabecera(PDO $db, array $datos): int
     {
         [$idunidad, $unidadMedida] = self::resolverUnidad($db, $datos);
-        $sku = self::generarSkuBase($db, $datos['sku_base'] ?? null, $esBase ? 'P-' : 'P-');
-        $precio = (float) ($datos['precio'] ?? 0);
-        if ($esBase && $precio <= 0) $precio = 0;
-
+        $sku = self::generarSkuBase($db, $datos['sku_base'] ?? ($datos['codigo_producto'] ?? null), 'P-');
         $codigoProducto = trim((string) ($datos['codigo_producto'] ?? ''));
-        $codigoDetalle = trim((string) ($datos['codigo_detalle'] ?? ''));
-
-        $stockInicial = max(0, (int) ($datos['stock_inicial'] ?? 0));
         $stockMinimo = max(0, (int) ($datos['stock_minimo'] ?? 0));
         $stockMaximo = ($datos['stock_maximo'] ?? '') === '' || $datos['stock_maximo'] === null ? null : max(0, (int) $datos['stock_maximo']);
+        $costo = (float) ($datos['costo'] ?? 0);
+        $precio = (float) ($datos['precio'] ?? 0);
+        $preciofull = (float) ($datos['preciofull'] ?? $precio);
         $sql = "INSERT INTO productos
                 (producto_base_id, es_base, nombre, descripcion, precio, preciofull, costo,
                  stock, stock_inicial, stock_minimo, stock_maximo, idcategoria, idsubcategoria, idmarca, idmodelo, idcolor, idtalla, idunidad,
                  sku_base, codigo_producto, codigo_detalle, codigo_barras, unidad_medida, estrellas, imagen, idestatus)
                 VALUES
-                (:producto_base_id, :es_base, :nombre, :descripcion, :precio, :preciofull, :costo,
-                 0, :stock_inicial, :stock_minimo, :stock_maximo, :idcategoria, :idsubcategoria, :idmarca, :idmodelo, :idcolor, :idtalla, :idunidad,
-                 :sku_base, :codigo_producto, :codigo_detalle, :codigo_barras, :unidad_medida, :estrellas, :imagen, :idestatus)";
+                (NULL, 1, :nombre, :descripcion, :precio, :preciofull, :costo,
+                 0, 0, :stock_minimo, :stock_maximo, :idcategoria, :idsubcategoria, :idmarca, :idmodelo, 1, 1, :idunidad,
+                 :sku_base, :codigo_producto, NULL, NULL, :unidad_medida, :estrellas, :imagen, :idestatus)";
         $stmt = $db->prepare($sql);
         $stmt->execute([
-            ':producto_base_id' => !empty($datos['producto_base_id']) ? (int) $datos['producto_base_id'] : null,
-            ':es_base'          => $esBase ? 1 : 0,
-            ':nombre'           => $datos['nombre'],
-            ':descripcion'      => $datos['descripcion'] ?? null,
-            ':precio'           => $precio,
-            ':preciofull'       => (float) ($datos['preciofull'] ?? ($precio > 0 ? $precio : 0)),
-            ':costo'            => (float) ($datos['costo'] ?? 0),
-            ':stock_inicial'    => $stockInicial,
-            ':stock_minimo'     => $stockMinimo,
-            ':stock_maximo'     => $stockMaximo,
-            ':idcategoria'      => (int) ($datos['idcategoria'] ?? 1),
-            ':idsubcategoria'   => (int) ($datos['idsubcategoria'] ?? 1),
-            ':idmarca'          => (int) ($datos['idmarca'] ?? 1),
-            ':idmodelo'         => (int) ($datos['idmodelo'] ?? 1),
-            ':idcolor'          => (int) ($datos['idcolor'] ?? 1),
-            ':idtalla'          => (int) ($datos['idtalla'] ?? 1),
-            ':idunidad'         => $idunidad,
-            ':sku_base'         => $sku,
-            ':codigo_producto'  => $codigoProducto !== '' ? $codigoProducto : null,
-            ':codigo_detalle'   => $codigoDetalle !== '' ? $codigoDetalle : null,
-            ':codigo_barras'    => !empty($datos['codigo_barras']) ? trim((string) $datos['codigo_barras']) : null,
-            ':unidad_medida'    => $unidadMedida,
-            ':estrellas'        => (string) ($datos['estrellas'] ?? '5'),
-            ':imagen'           => $datos['imagen'] ?? 'sin-foto.png',
-            ':idestatus'        => (int) ($datos['idestatus'] ?? 1),
+            ':nombre' => $datos['nombre'],
+            ':descripcion' => $datos['descripcion'] ?? null,
+            ':precio' => $precio,
+            ':preciofull' => $preciofull,
+            ':costo' => $costo,
+            ':stock_minimo' => $stockMinimo,
+            ':stock_maximo' => $stockMaximo,
+            ':idcategoria' => (int) ($datos['idcategoria'] ?? 1),
+            ':idsubcategoria' => (int) ($datos['idsubcategoria'] ?? 1),
+            ':idmarca' => (int) ($datos['idmarca'] ?? 1),
+            ':idmodelo' => (int) ($datos['idmodelo'] ?? 1),
+            ':idunidad' => $idunidad,
+            ':sku_base' => $sku,
+            ':codigo_producto' => $codigoProducto !== '' ? $codigoProducto : null,
+            ':unidad_medida' => $unidadMedida,
+            ':estrellas' => (string) ($datos['estrellas'] ?? '5'),
+            ':imagen' => $datos['imagen'] ?? 'sin-foto.png',
+            ':idestatus' => (int) ($datos['idestatus'] ?? 1),
         ]);
-
         $id = (int) $db->lastInsertId();
         $skuFinal = self::finalizarSku($db, $id, $sku, 'P-');
-
-        // Asegurar codigo_producto / codigo_detalle
-        if ($codigoProducto === '') {
-            $codigoProducto = $skuFinal;
-        }
-        if ($esBase) {
-            $codigoDetalle = null;
-        } elseif ($codigoDetalle === '') {
-            $codigoDetalle = $codigoProducto . '-D' . str_pad((string) $id, 2, '0', STR_PAD_LEFT);
-        }
-        $upd = $db->prepare("UPDATE productos SET codigo_producto = :cp, codigo_detalle = :cd WHERE id = :id");
-        $upd->execute([':cp' => $codigoProducto, ':cd' => $codigoDetalle, ':id' => $id]);
-
+        if ($codigoProducto === '') $codigoProducto = $skuFinal;
+        $db->prepare("UPDATE productos SET codigo_producto=:cp, sku_base=:sku WHERE id=:id")
+           ->execute([':cp' => $codigoProducto, ':sku' => $skuFinal, ':id' => $id]);
         return $id;
     }
 
-    private static function actualizarProductoRow(PDO $db, int $id, array $datos, bool $esBase): void
+    /** Inserta detalle/presentación en producto_detalles. */
+    private static function insertarDetalle(PDO $db, int $productoId, array $fila, string $codigoProducto, int $idx): int
+    {
+        $sku = trim((string) ($fila['sku_base'] ?? ''));
+        if ($sku === '') $sku = 'TMP-' . strtoupper(bin2hex(random_bytes(4))) . '-' . ($idx + 1);
+        $codigoDetalle = trim((string) ($fila['codigo_detalle'] ?? ''));
+        $stmt = $db->prepare("INSERT INTO producto_detalles
+            (producto_id, sku, codigo_detalle, codigo_barras, idcolor, idtalla, costo, precio, preciofull, stock, stock_inicial, stock_minimo, stock_maximo, idestatus)
+            VALUES (:pid,:sku,:cd,:cb,:col,:tal,:costo,:precio,:pf,0,:si,:smin,:smax,:est)");
+        $stmt->execute([
+            ':pid' => $productoId,
+            ':sku' => $sku,
+            ':cd' => $codigoDetalle !== '' ? $codigoDetalle : null,
+            ':cb' => !empty($fila['codigo_barras']) ? trim((string)$fila['codigo_barras']) : null,
+            ':col' => (int) ($fila['idcolor'] ?? 1),
+            ':tal' => (int) ($fila['idtalla'] ?? 1),
+            ':costo' => (float) ($fila['costo'] ?? 0),
+            ':precio' => (float) ($fila['precio'] ?? 0),
+            ':pf' => (float) ($fila['preciofull'] ?? ($fila['precio'] ?? 0)),
+            ':si' => max(0, (int) ($fila['stock_inicial'] ?? 0)),
+            ':smin' => max(0, (int) ($fila['stock_minimo'] ?? 0)),
+            ':smax' => ($fila['stock_maximo'] ?? '') === '' || $fila['stock_maximo'] === null ? null : max(0, (int)$fila['stock_maximo']),
+            ':est' => (int) ($fila['idestatus'] ?? 1),
+        ]);
+        $id = (int) $db->lastInsertId();
+        if ($codigoDetalle === '') {
+            $codigoDetalle = $codigoProducto . '-D' . str_pad((string) $id, 2, '0', STR_PAD_LEFT);
+            $db->prepare("UPDATE producto_detalles SET codigo_detalle=:cd WHERE id=:id")->execute([':cd'=>$codigoDetalle, ':id'=>$id]);
+        }
+        return $id;
+    }
+
+    private static function actualizarCabecera(PDO $db, int $id, array $datos): void
     {
         [$idunidad, $unidadMedida] = self::resolverUnidad($db, $datos);
-        $precio = (float) ($datos['precio'] ?? 0);
-        if ($esBase && $precio < 0) $precio = 0;
-
         $codigoProducto = trim((string) ($datos['codigo_producto'] ?? $datos['sku_base'] ?? ''));
-        $codigoDetalle = trim((string) ($datos['codigo_detalle'] ?? ''));
-        if ($esBase) $codigoDetalle = '';
         $stockMinimo = max(0, (int) ($datos['stock_minimo'] ?? 0));
         $stockMaximo = ($datos['stock_maximo'] ?? '') === '' || $datos['stock_maximo'] === null ? null : max(0, (int) $datos['stock_maximo']);
-
-        $sql = "UPDATE productos SET
-                    producto_base_id = :producto_base_id,
-                    es_base          = :es_base,
-                    nombre           = :nombre,
-                    descripcion      = :descripcion,
-                    precio           = :precio,
-                    preciofull       = :preciofull,
-                    costo            = :costo,
-                    stock_minimo     = :stock_minimo,
-                    stock_maximo     = :stock_maximo,
-                    idcategoria      = :idcategoria,
-                    idsubcategoria   = :idsubcategoria,
-                    idmarca          = :idmarca,
-                    idmodelo         = :idmodelo,
-                    idcolor          = :idcolor,
-                    idtalla          = :idtalla,
-                    idunidad         = :idunidad,
-                    sku_base         = :sku_base,
-                    codigo_producto  = :codigo_producto,
-                    codigo_detalle   = :codigo_detalle,
-                    codigo_barras    = :codigo_barras,
-                    unidad_medida    = :unidad_medida,
-                    estrellas        = :estrellas,
-                    imagen           = :imagen,
-                    idestatus        = :idestatus
-                WHERE id = :id";
-        $stmt = $db->prepare($sql);
+        $costo = (float) ($datos['costo'] ?? 0);
+        $precio = (float) ($datos['precio'] ?? 0);
+        $preciofull = (float) ($datos['preciofull'] ?? $precio);
+        $stmt = $db->prepare("UPDATE productos SET
+                nombre=:nombre, descripcion=:descripcion, idcategoria=:idcategoria, idsubcategoria=:idsubcategoria,
+                idmarca=:idmarca, idmodelo=:idmodelo, idunidad=:idunidad, unidad_medida=:unidad_medida,
+                sku_base=:sku_base, codigo_producto=:codigo_producto, estrellas=:estrellas, imagen=:imagen, idestatus=:idestatus,
+                stock_minimo=:stock_minimo, stock_maximo=:stock_maximo, costo=:costo, precio=:precio, preciofull=:preciofull
+            WHERE id=:id");
         $stmt->execute([
-            ':id'               => $id,
-            ':producto_base_id' => !empty($datos['producto_base_id']) ? (int) $datos['producto_base_id'] : null,
-            ':es_base'          => $esBase ? 1 : 0,
-            ':nombre'           => $datos['nombre'],
-            ':descripcion'      => $datos['descripcion'] ?? null,
-            ':precio'           => $precio,
-            ':preciofull'       => (float) ($datos['preciofull'] ?? ($precio > 0 ? $precio : 0)),
-            ':costo'            => (float) ($datos['costo'] ?? 0),
-            ':stock_minimo'     => $stockMinimo,
-            ':stock_maximo'     => $stockMaximo,
-            ':idcategoria'      => (int) ($datos['idcategoria'] ?? 1),
-            ':idsubcategoria'   => (int) ($datos['idsubcategoria'] ?? 1),
-            ':idmarca'          => (int) ($datos['idmarca'] ?? 1),
-            ':idmodelo'         => (int) ($datos['idmodelo'] ?? 1),
-            ':idcolor'          => (int) ($datos['idcolor'] ?? 1),
-            ':idtalla'          => (int) ($datos['idtalla'] ?? 1),
-            ':idunidad'         => $idunidad,
-            ':sku_base'         => $datos['sku_base'],
-            ':codigo_producto'  => $codigoProducto !== '' ? $codigoProducto : null,
-            ':codigo_detalle'   => $codigoDetalle !== '' ? $codigoDetalle : null,
-            ':codigo_barras'    => !empty($datos['codigo_barras']) ? trim((string) $datos['codigo_barras']) : null,
-            ':unidad_medida'    => $unidadMedida,
-            ':estrellas'        => (string) ($datos['estrellas'] ?? '5'),
-            ':imagen'           => $datos['imagen'] ?? 'sin-foto.png',
-            ':idestatus'        => (int) ($datos['idestatus'] ?? 1),
+            ':id'=>$id,
+            ':nombre'=>$datos['nombre'],
+            ':descripcion'=>$datos['descripcion'] ?? null,
+            ':idcategoria'=>(int)($datos['idcategoria'] ?? 1),
+            ':idsubcategoria'=>(int)($datos['idsubcategoria'] ?? 1),
+            ':idmarca'=>(int)($datos['idmarca'] ?? 1),
+            ':idmodelo'=>(int)($datos['idmodelo'] ?? 1),
+            ':idunidad'=>$idunidad,
+            ':unidad_medida'=>$unidadMedida,
+            ':sku_base'=>$datos['sku_base'] ?? $codigoProducto,
+            ':codigo_producto'=>$codigoProducto !== '' ? $codigoProducto : null,
+            ':estrellas'=>(string)($datos['estrellas'] ?? '5'),
+            ':imagen'=>$datos['imagen'] ?? 'sin-foto.png',
+            ':idestatus'=>(int)($datos['idestatus'] ?? 1),
+            ':stock_minimo'=>$stockMinimo,
+            ':stock_maximo'=>$stockMaximo,
+            ':costo'=>$costo,
+            ':precio'=>$precio,
+            ':preciofull'=>$preciofull,
+        ]);
+    }
+
+    private static function actualizarDetalle(PDO $db, int $id, array $fila, string $codigoProducto): void
+    {
+        $codigoDetalle = trim((string) ($fila['codigo_detalle'] ?? ''));
+        if ($codigoDetalle === '') $codigoDetalle = $codigoProducto . '-D' . str_pad((string)$id, 2, '0', STR_PAD_LEFT);
+        $stmt = $db->prepare("UPDATE producto_detalles SET
+                codigo_detalle=:cd, codigo_barras=:cb, idcolor=:col, idtalla=:tal,
+                costo=:costo, precio=:precio, preciofull=:pf, stock_minimo=:smin, stock_maximo=:smax, idestatus=:est
+            WHERE id=:id");
+        $stmt->execute([
+            ':id'=>$id,
+            ':cd'=>$codigoDetalle,
+            ':cb'=>!empty($fila['codigo_barras']) ? trim((string)$fila['codigo_barras']) : null,
+            ':col'=>(int)($fila['idcolor'] ?? 1),
+            ':tal'=>(int)($fila['idtalla'] ?? 1),
+            ':costo'=>(float)($fila['costo'] ?? 0),
+            ':precio'=>(float)($fila['precio'] ?? 0),
+            ':pf'=>(float)($fila['preciofull'] ?? ($fila['precio'] ?? 0)),
+            ':smin'=>max(0,(int)($fila['stock_minimo'] ?? 0)),
+            ':smax'=>($fila['stock_maximo'] ?? '') === '' || $fila['stock_maximo'] === null ? null : max(0,(int)$fila['stock_maximo']),
+            ':est'=>(int)($fila['idestatus'] ?? 1),
         ]);
     }
 
@@ -612,13 +705,13 @@ class Producto
         $db->prepare("DELETE FROM producto_almacen WHERE producto_id = :p AND almacen_id <> :a")
            ->execute([':p' => $productoId, ':a' => $almacenId]);
 
-        $stmt = $db->prepare("SELECT stock FROM productos WHERE id = :id LIMIT 1");
+        $stmt = $db->prepare("SELECT stock FROM producto_detalles WHERE id = :id LIMIT 1");
         $stmt->execute([':id' => $productoId]);
         $stockActual = (int) $stmt->fetchColumn();
 
         if ($esNuevo) {
             // Regla: en creación, stock inicial = stock actual
-            $db->prepare("UPDATE productos SET stock_inicial = :si WHERE id = :id AND es_base = 0")
+            $db->prepare("UPDATE producto_detalles SET stock_inicial = :si WHERE id = :id")
                ->execute([':si' => $stockDeseado, ':id' => $productoId]);
             if ($stockDeseado > 0) {
                 Inventario::registrar([
@@ -735,32 +828,28 @@ class Producto
             $key = implode('|', [$codigoProducto, $almacen, $ubicacion, $color, $talla]);
             $n = $i + 1;
             if (isset($vistos[$key])) {
-                throw new InvalidArgumentException(
-                    "Fila {$n}: ya existe otra presentación con la misma combinación SKU + almacén + ubicación + color + talla."
-                );
+                throw new InvalidArgumentException("Fila {$n}: ya existe otra presentación con la misma combinación SKU + almacén + ubicación + color + talla.");
             }
             if ($baseId > 0) {
                 $ubicacionId = ($ubicacion === '0') ? null : (int) $ubicacion;
-                $sql = "SELECT p.id FROM productos p LEFT JOIN producto_almacen pa ON pa.producto_id = p.id AND pa.almacen_id = :alm WHERE p.producto_base_id = :base AND p.es_base = 0 AND pa.almacen_id = :alm2 AND p.idcolor = :color AND p.idtalla = :talla";
+                $sql = "SELECT d.id FROM producto_detalles d LEFT JOIN producto_almacen pa ON pa.producto_id = d.id AND pa.almacen_id = :alm WHERE d.producto_id = :base AND pa.almacen_id = :alm2 AND d.idcolor = :color AND d.idtalla = :talla";
                 $params = [':base'=>$baseId, ':alm'=>$almacen, ':alm2'=>$almacen, ':color'=>$color, ':talla'=>$talla];
                 if ($idsPayload) {
                     $ph = [];
                     foreach ($idsPayload as $k => $pid) { $phk = ":pid$k"; $ph[] = $phk; $params[$phk] = $pid; }
-                    $sql .= " AND p.id NOT IN (" . implode(',', $ph) . ")";
+                    $sql .= " AND d.id NOT IN (" . implode(',', $ph) . ")";
                 }
                 if ($ubicacionId === null) {
-                    $sql .= " AND NOT EXISTS (SELECT 1 FROM inventario i2 JOIN ubicaciones u2 ON u2.id=i2.ubicacion_id WHERE i2.producto_id=p.id AND u2.almacen_id=:alm3)";
+                    $sql .= " AND NOT EXISTS (SELECT 1 FROM inventario i2 JOIN ubicaciones u2 ON u2.id=i2.ubicacion_id WHERE i2.producto_id=d.id AND u2.almacen_id=:alm3)";
                     $params[':alm3'] = $almacen;
                 } else {
-                    $sql .= " AND EXISTS (SELECT 1 FROM inventario i2 WHERE i2.producto_id=p.id AND i2.ubicacion_id=:ub)";
+                    $sql .= " AND EXISTS (SELECT 1 FROM inventario i2 WHERE i2.producto_id=d.id AND i2.ubicacion_id=:ub)";
                     $params[':ub'] = $ubicacionId;
                 }
                 $sql .= " LIMIT 1";
                 $stmt = $db->prepare($sql); $stmt->execute($params);
                 if ($stmt->fetchColumn()) {
-                    throw new InvalidArgumentException(
-                        "Fila {$n}: ya existe otra presentación con la misma combinación SKU + almacén + ubicación + color + talla."
-                    );
+                    throw new InvalidArgumentException("Fila {$n}: ya existe otra presentación con la misma combinación SKU + almacén + ubicación + color + talla.");
                 }
             }
             $vistos[$key] = true;
@@ -807,41 +896,24 @@ class Producto
             $filas = self::normalizarFilas($datos);
             self::validarFilasUnicas($db, $filas, trim((string) ($datos['sku_base'] ?? $datos['codigo_producto'] ?? '')), 0);
 
-            $baseData = $datos;
-            $baseData['producto_base_id'] = null;
-            $baseData['es_base'] = 1;
-            $baseData['precio'] = 0;
-            $baseData['preciofull'] = 0;
-            $baseData['costo'] = 0;
-            $baseData['codigo_barras'] = null;
-            $baseData['idcolor'] = 1;
-            $baseData['idtalla'] = 1;
-            $baseId = self::insertarProducto($db, $baseData, true);
+            $baseId = self::insertarCabecera($db, $datos);
             $baseRow = self::obtenerRegistroSimple($baseId);
             $codigoProducto = trim((string) ($baseRow['codigo_producto'] ?? $baseRow['sku_base'] ?? ''));
 
             foreach ($filas as $idx => $fila) {
-                $filaData = array_merge($datos, $fila);
-                $filaData['producto_base_id'] = $baseId;
-                $filaData['es_base'] = 0;
-                $filaData['nombre'] = $datos['nombre'];
-                $filaData['descripcion'] = $datos['descripcion'] ?? null;
-                $filaData['idcategoria'] = $datos['idcategoria'] ?? 1;
-                $filaData['idsubcategoria'] = $datos['idsubcategoria'] ?? 1;
-                $filaData['idmarca'] = $datos['idmarca'] ?? 1;
-                $filaData['idmodelo'] = $datos['idmodelo'] ?? 1;
-                $filaData['idunidad'] = $datos['idunidad'] ?? 1;
-                $filaData['unidad_medida'] = $datos['unidad_medida'] ?? 'UND';
-                $filaData['imagen'] = $datos['imagen'] ?? 'sin-foto.png';
-                $filaData['sku_base'] = trim((string) ($fila['sku_base'] ?? ''));
-                if ($filaData['sku_base'] === '') {
-                    $filaData['sku_base'] = 'TMP-' . strtoupper(bin2hex(random_bytes(5))) . '-' . ($idx + 1);
-                }
-                $filaData['codigo_producto'] = $codigoProducto;
-                $filaData['codigo_detalle'] = trim((string) ($fila['codigo_detalle'] ?? ''));
-
-                $hijoId = self::insertarProducto($db, $filaData, false);
-                self::aplicarStockFila($db, $hijoId, $fila, true, (float) ($filaData['costo'] ?? 0));
+                $smFila = array_key_exists('stock_minimo', $fila) ? $fila['stock_minimo'] : null;
+                $smDato = array_key_exists('stock_minimo', $datos) ? $datos['stock_minimo'] : null;
+                $sxFila = array_key_exists('stock_maximo', $fila) ? $fila['stock_maximo'] : null;
+                $sxDato = array_key_exists('stock_maximo', $datos) ? $datos['stock_maximo'] : null;
+                $fila = array_merge($fila, [
+                    'costo' => array_key_exists('costo', $fila) && $fila['costo'] !== '' ? $fila['costo'] : ($datos['costo'] ?? 0),
+                    'precio' => array_key_exists('precio', $fila) && $fila['precio'] !== '' ? $fila['precio'] : ($datos['precio'] ?? 0),
+                    'preciofull' => array_key_exists('preciofull', $fila) && $fila['preciofull'] !== '' ? $fila['preciofull'] : ($datos['preciofull'] ?? ($datos['precio'] ?? 0)),
+                    'stock_minimo' => ($smFila !== null && $smFila !== '') ? (int)$smFila : (($smDato !== null && $smDato !== '') ? (int)$smDato : 1),
+                    'stock_maximo' => ($sxFila !== null && $sxFila !== '') ? (int)$sxFila : (($sxDato !== null && $sxDato !== '') ? (int)$sxDato : 100),
+                ]);
+                $detalleId = self::insertarDetalle($db, $baseId, $fila, $codigoProducto, $idx);
+                self::aplicarStockFila($db, $detalleId, $fila, true, (float) ($fila['costo'] ?? 0));
             }
 
             $db->commit();
@@ -861,117 +933,76 @@ class Producto
         $db->beginTransaction();
 
         try {
-            $actual = self::obtenerRegistroSimple($id);
-            if (!$actual) {
-                throw new RuntimeException("Producto #{$id} no encontrado");
-            }
-
-            $esBase = (int) ($actual['es_base'] ?? 0) === 1;
-            $baseId = $esBase ? $id : (int) ($actual['producto_base_id'] ?: $id);
-
-            // Si es un SKU standalone antiguo, convertirlo a base+fila para el nuevo modelo.
-            if (!$esBase && empty($actual['producto_base_id'])) {
-                $baseId = self::convertirStandaloneABase($db, $actual);
-                $esBaseTarget = true;
-            } else {
-                $esBaseTarget = true;
-            }
-
-            $baseActual = self::obtenerRegistroSimple($baseId);
+            $baseActual = self::obtenerRegistroSimple($id);
             if (!$baseActual) {
-                throw new RuntimeException('Producto base no encontrado');
+                // Si viene id de detalle, resolver cabecera
+                $s = $db->prepare("SELECT producto_id FROM producto_detalles WHERE id=:id LIMIT 1");
+                $s->execute([':id'=>$id]);
+                $pid = $s->fetchColumn();
+                $baseActual = $pid ? self::obtenerRegistroSimple((int)$pid) : null;
             }
+            if (!$baseActual) throw new RuntimeException("Producto #{$id} no encontrado");
+            $baseId = (int) $baseActual['id'];
 
             $filas = self::normalizarFilas($datos);
-            self::validarFilasUnicas($db, $filas, trim((string) ($baseActual['codigo_producto'] ?? $baseActual['sku_base'] ?? '')), (int) $baseId);
+            $codigoProducto = trim((string) ($baseActual['codigo_producto'] ?? $baseActual['sku_base'] ?? ''));
+            self::validarFilasUnicas($db, $filas, $codigoProducto, $baseId);
 
             $baseData = array_merge($baseActual, $datos);
-            $baseData['producto_base_id'] = null;
-            $baseData['es_base'] = 1;
-            $baseData['precio'] = 0;
-            $baseData['preciofull'] = 0;
-            $baseData['costo'] = 0;
-            $baseData['codigo_barras'] = null;
-            $baseData['idcolor'] = 1;
-            $baseData['idtalla'] = 1;
             $baseData['sku_base'] = $baseActual['sku_base'];
-            $codigoProducto = trim((string) ($baseActual['codigo_producto'] ?? $baseActual['sku_base'] ?? ''));
             $baseData['codigo_producto'] = $codigoProducto;
-            $baseData['codigo_detalle'] = null;
-            self::actualizarProductoRow($db, $baseId, $baseData, true);
-            $baseRow = self::obtenerRegistroSimple($baseId);
-            $codigoProducto = trim((string) ($baseRow['codigo_producto'] ?? $baseData['codigo_producto'] ?? ''));
+            self::actualizarCabecera($db, $baseId, $baseData);
 
-            $existentes = $db->prepare("SELECT id, sku_base, codigo_producto, codigo_detalle, stock FROM productos WHERE producto_base_id = :base AND es_base = 0");
+            $existentes = $db->prepare("SELECT id, sku, codigo_detalle, stock FROM producto_detalles WHERE producto_id = :base");
             $existentes->execute([':base' => $baseId]);
             $mapExistentes = [];
-            foreach ($existentes->fetchAll() as $row) {
-                $mapExistentes[(int) $row['id']] = $row;
-            }
-
-            $idsRecibidos = [];
+            foreach ($existentes->fetchAll() as $row) { $mapExistentes[(int)$row['id']] = $row; }
 
             foreach ($filas as $idx => $fila) {
-                $filaId = !empty($fila['id']) ? (int) $fila['id'] : (!empty($fila['producto_id']) ? (int) $fila['producto_id'] : 0);
+                $filaId = !empty($fila['id']) ? (int)$fila['id'] : (!empty($fila['producto_id']) ? (int)$fila['producto_id'] : 0);
                 $esNuevo = $filaId <= 0 || !isset($mapExistentes[$filaId]);
-
-                $filaData = array_merge($baseData, $fila);
-                $filaData['producto_base_id'] = $baseId;
-                $filaData['es_base'] = 0;
-                $filaData['nombre'] = $datos['nombre'] ?? $baseActual['nombre'];
-                $filaData['descripcion'] = $datos['descripcion'] ?? $baseActual['descripcion'];
-                $filaData['idcategoria'] = $datos['idcategoria'] ?? $baseActual['idcategoria'];
-                $filaData['idsubcategoria'] = $datos['idsubcategoria'] ?? $baseActual['idsubcategoria'];
-                $filaData['idmarca'] = $datos['idmarca'] ?? $baseActual['idmarca'];
-                $filaData['idmodelo'] = $datos['idmodelo'] ?? $baseActual['idmodelo'];
-                $filaData['idunidad'] = $datos['idunidad'] ?? $baseActual['idunidad'];
-                $filaData['unidad_medida'] = $datos['unidad_medida'] ?? $baseActual['unidad_medida'];
-                $filaData['imagen'] = $baseActual['imagen'] ?? 'sin-foto.png';
-                $filaData['codigo_producto'] = $codigoProducto;
-
+                $smFila = array_key_exists('stock_minimo', $fila) ? $fila['stock_minimo'] : null;
+                $smDato = array_key_exists('stock_minimo', $datos) ? $datos['stock_minimo'] : null;
+                $sxFila = array_key_exists('stock_maximo', $fila) ? $fila['stock_maximo'] : null;
+                $sxDato = array_key_exists('stock_maximo', $datos) ? $datos['stock_maximo'] : null;
+                $fila = array_merge($fila, [
+                    'costo' => array_key_exists('costo', $fila) && $fila['costo'] !== '' ? $fila['costo'] : ($datos['costo'] ?? 0),
+                    'precio' => array_key_exists('precio', $fila) && $fila['precio'] !== '' ? $fila['precio'] : ($datos['precio'] ?? 0),
+                    'preciofull' => array_key_exists('preciofull', $fila) && $fila['preciofull'] !== '' ? $fila['preciofull'] : ($datos['preciofull'] ?? ($datos['precio'] ?? 0)),
+                    'stock_minimo' => ($smFila !== null && $smFila !== '') ? (int)$smFila : (($smDato !== null && $smDato !== '') ? (int)$smDato : 1),
+                    'stock_maximo' => ($sxFila !== null && $sxFila !== '') ? (int)$sxFila : (($sxDato !== null && $sxDato !== '') ? (int)$sxDato : 100),
+                ]);
                 if ($esNuevo) {
-                    $filaData['sku_base'] = trim((string) ($fila['sku_base'] ?? ''));
-                    if ($filaData['sku_base'] === '') {
-                        $filaData['sku_base'] = 'TMP-' . strtoupper(bin2hex(random_bytes(5))) . '-' . ($idx + 1);
-                    }
-                    $filaData['codigo_detalle'] = trim((string) ($fila['codigo_detalle'] ?? ''));
-                    $hijoId = self::insertarProducto($db, $filaData, false);
-                    self::aplicarStockFila($db, $hijoId, $fila, true, (float) ($filaData['costo'] ?? 0));
-                    $idsRecibidos[] = $hijoId;
+                    $hijoId = self::insertarDetalle($db, $baseId, $fila, $codigoProducto, $idx);
+                    self::aplicarStockFila($db, $hijoId, $fila, true, (float) ($fila['costo'] ?? 0));
                 } else {
-                    $actualHijo = self::obtenerRegistroSimple($filaId);
-                    if (!$actualHijo) {
-                        throw new RuntimeException("La fila #{$filaId} no existe");
-                    }
-                    $filaData['sku_base'] = $actualHijo['sku_base'];
-                    $filaData['codigo_detalle'] = trim((string) ($fila['codigo_detalle'] ?? $actualHijo['codigo_detalle'] ?? ''));
-                    if ($filaData['codigo_detalle'] === '') {
-                        $filaData['codigo_detalle'] = $codigoProducto . '-D' . str_pad((string) $filaId, 2, '0', STR_PAD_LEFT);
-                    }
-                    $filaData['imagen'] = $actualHijo['imagen'] ?? $baseActual['imagen'] ?? 'sin-foto.png';
-                    self::actualizarProductoRow($db, $filaId, $filaData, false);
-                    self::aplicarStockFila($db, $filaId, $fila, false, (float) ($filaData['costo'] ?? 0));
-                    $idsRecibidos[] = $filaId;
+                    self::actualizarDetalle($db, $filaId, $fila, $codigoProducto);
+                    self::aplicarStockFila($db, $filaId, $fila, false, (float) ($fila['costo'] ?? 0));
                 }
             }
-
-            // Filas ausentes: no borrar automáticamente por seguridad. Si no vinieron, se dejan como están.
-            // (Evita eliminación accidental de SKUs con historial).
 
             $db->commit();
             return true;
         } catch (Throwable $e) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
+            if ($db->inTransaction()) $db->rollBack();
             throw $e;
         }
     }
 
-    /** Devuelve la fila cruda de un producto (sin resolver base/hijos). */
+    /** Devuelve fila cruda de detalle o cabecera (compat). */
     public static function obtenerFilaPorId(int $id): ?array
     {
         $db = Database::conectar();
+        $stmt = $db->prepare("SELECT d.*, p.nombre, p.descripcion, p.idcategoria, p.idsubcategoria, p.idmarca, p.idmodelo, p.idunidad, p.unidad_medida, p.imagen, p.codigo_producto, p.sku_base AS sku_cabecera, p.estrellas, p.idestatus AS estatus_cabecera
+            FROM producto_detalles d JOIN productos p ON p.id=d.producto_id WHERE d.id=:id LIMIT 1");
+        $stmt->execute([':id' => $id]);
+        $fila = $stmt->fetch();
+        if ($fila) {
+            $fila['producto_base_id'] = $fila['producto_id'];
+            $fila['es_base'] = 0;
+            $fila['sku_base'] = $fila['sku'];
+            return $fila;
+        }
         $stmt = $db->prepare("SELECT * FROM productos WHERE id = :id LIMIT 1");
         $stmt->execute([':id' => $id]);
         $fila = $stmt->fetch();
@@ -1309,32 +1340,34 @@ class Producto
         $db  = Database::conectar();
         $sql = "SELECT
                     COUNT(*)                                                AS total_productos,
-                    COALESCE(SUM(p.stock), 0)                               AS total_unidades,
-                    COALESCE(SUM(p.costo * p.stock), 0)                     AS valor_costo,
-                    COALESCE(SUM(p.precio * p.stock), 0)                    AS valor_venta,
-                    COALESCE(SUM(p.precio * p.stock), 0)                    AS valor_inventario,
-                    SUM(CASE WHEN p.stock < 10 THEN 1 ELSE 0 END)           AS criticos,
-                    SUM(CASE WHEN p.stock = 0  THEN 1 ELSE 0 END)           AS agotados,
+                    COALESCE(SUM(d.stock), 0)                               AS total_unidades,
+                    COALESCE(SUM(d.costo * d.stock), 0)                     AS valor_costo,
+                    COALESCE(SUM(d.precio * d.stock), 0)                    AS valor_venta,
+                    COALESCE(SUM(d.precio * d.stock), 0)                    AS valor_inventario,
+                    SUM(CASE WHEN d.stock < 10 THEN 1 ELSE 0 END)           AS criticos,
+                    SUM(CASE WHEN d.stock = 0  THEN 1 ELSE 0 END)           AS agotados,
                     COUNT(DISTINCT p.idmarca)                               AS total_marcas,
                     COUNT(DISTINCT p.idcategoria)                           AS total_categorias
-                FROM productos p
-                WHERE p.idestatus = 1 AND p.es_base = 0";
+                FROM producto_detalles d
+                JOIN productos p ON p.id = d.producto_id
+                WHERE d.idestatus = 1 AND p.idestatus = 1";
         return $db->query($sql)->fetch();
     }
 
     public static function stockCritico(int $umbral = 10): array
     {
         $db  = Database::conectar();
-        $sql = "SELECT p.id, p.nombre, p.sku_base, p.stock, p.precio, p.costo,
+        $sql = "SELECT d.id, p.nombre, d.sku AS sku_base, d.stock, d.precio, d.costo,
                        c.nombre AS categoria, m.nombre AS marca,
                        co.nombre AS color, t.nombre AS talla
-                FROM productos p
+                FROM producto_detalles d
+                JOIN productos p ON p.id = d.producto_id
                 LEFT JOIN categorias c ON c.id = p.idcategoria
                 LEFT JOIN marcas m     ON m.id = p.idmarca
-                LEFT JOIN colores co   ON co.id = p.idcolor
-                LEFT JOIN tallas t     ON t.id = p.idtalla
-                WHERE p.idestatus = 1 AND p.es_base = 0 AND p.stock < :umbral
-                ORDER BY p.stock ASC
+                LEFT JOIN colores co   ON co.id = d.idcolor
+                LEFT JOIN tallas t     ON t.id = d.idtalla
+                WHERE d.idestatus = 1 AND p.idestatus = 1 AND d.stock < :umbral
+                ORDER BY d.stock ASC
                 LIMIT 200";
         $stmt = $db->prepare($sql);
         $stmt->execute([':umbral' => $umbral]);
@@ -1345,12 +1378,13 @@ class Producto
     {
         $db  = Database::conectar();
         $sql = "SELECT c.nombre AS categoria,
-                       COUNT(p.id) AS productos,
-                       COALESCE(SUM(p.stock), 0) AS unidades,
-                       COALESCE(SUM(p.costo * p.stock), 0) AS valor_costo,
-                       COALESCE(SUM(p.precio * p.stock), 0) AS valor
+                       COUNT(d.id) AS productos,
+                       COALESCE(SUM(d.stock), 0) AS unidades,
+                       COALESCE(SUM(d.costo * d.stock), 0) AS valor_costo,
+                       COALESCE(SUM(d.precio * d.stock), 0) AS valor
                 FROM categorias c
-                LEFT JOIN productos p ON p.idcategoria = c.id AND p.idestatus = 1 AND p.es_base = 0
+                LEFT JOIN productos p ON p.idcategoria = c.id AND p.idestatus = 1
+                LEFT JOIN producto_detalles d ON d.producto_id = p.id AND d.idestatus = 1
                 GROUP BY c.id, c.nombre
                 ORDER BY valor DESC";
         return $db->query($sql)->fetchAll();
@@ -1362,12 +1396,12 @@ class Producto
         $sql = "SELECT a.id, a.codigo, a.nombre,
                        COUNT(DISTINCT i.producto_id) AS productos,
                        COALESCE(SUM(i.cantidad), 0)  AS unidades,
-                       COALESCE(SUM(i.cantidad * p.costo), 0)  AS valor_costo,
-                       COALESCE(SUM(i.cantidad * p.precio), 0) AS valor_venta
+                       COALESCE(SUM(i.cantidad * d.costo), 0)  AS valor_costo,
+                       COALESCE(SUM(i.cantidad * d.precio), 0) AS valor_venta
                 FROM almacenes a
                 LEFT JOIN ubicaciones u ON u.almacen_id = a.id
                 LEFT JOIN inventario i  ON i.ubicacion_id = u.id
-                LEFT JOIN productos p   ON p.id = i.producto_id AND p.es_base = 0
+                LEFT JOIN producto_detalles d ON d.id = i.producto_id
                 WHERE a.idestatus = 1
                 GROUP BY a.id, a.codigo, a.nombre
                 ORDER BY a.nombre";
@@ -1377,11 +1411,12 @@ class Producto
     public static function valorInventario(): array
     {
         $db = Database::conectar();
-        $sql = "SELECT p.id, p.nombre, p.sku_base, p.costo, p.precio, p.stock,
-                       (p.stock * p.costo)  AS valor_costo,
-                       (p.stock * p.precio) AS valor_venta
-                FROM productos p
-                WHERE p.idestatus = 1 AND p.es_base = 0
+        $sql = "SELECT d.id, p.nombre, d.sku AS sku_base, d.costo, d.precio, d.stock,
+                       (d.stock * d.costo)  AS valor_costo,
+                       (d.stock * d.precio) AS valor_venta
+                FROM producto_detalles d
+                JOIN productos p ON p.id = d.producto_id
+                WHERE d.idestatus = 1 AND p.idestatus = 1
                 ORDER BY valor_costo DESC
                 LIMIT 500";
         return $db->query($sql)->fetchAll();
@@ -1399,7 +1434,6 @@ class Producto
                 JOIN almacenes a ON a.id = u.almacen_id
                 JOIN tipos_ubicacion t ON t.id = u.idtipo_ubicacion
                 LEFT JOIN inventario i ON i.ubicacion_id = u.id
-                LEFT JOIN productos p ON p.id = i.producto_id AND p.es_base = 0
                 WHERE u.idestatus = 1";
         $params = [];
         if ($almacenId !== null && $almacenId > 0) {
@@ -1418,7 +1452,7 @@ class Producto
     {
         $stockInicial = max(0, $stockInicial);
         $db = Database::conectar();
-        $stmt = $db->prepare("UPDATE productos SET stock_inicial = :si WHERE id = :id AND es_base = 0");
+        $stmt = $db->prepare("UPDATE producto_detalles SET stock_inicial = :si WHERE id = :id");
         $stmt->execute([':si' => $stockInicial, ':id' => $id]);
         return $stmt->rowCount() >= 0;
     }

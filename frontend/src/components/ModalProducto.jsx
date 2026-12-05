@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useCarrito } from '../context/CarritoContext';
 import { useEmpresa, nombreEmpresa } from '../hooks/useEmpresa';
+import { imagenProductoUrl, IMAGEN_SIN_FOTO } from '../utils/api';
 
 export default function ModalProducto({ producto, onClose }) {
     const { agregarAlCarrito } = useCarrito();
@@ -37,11 +38,12 @@ export default function ModalProducto({ producto, onClose }) {
                     {/* Imagen */}
                     <div className="flex items-center justify-center border-b border-cream-200 bg-gradient-to-br from-cream-100 via-cream-50 to-peach-100 p-8 md:border-b-0 md:border-r dark:border-plum-700 dark:from-plum-900/70 dark:via-plum-800/50 dark:to-plum-700/50">
                         <img
-                            src={`http://localhost:8000/imagenes/${producto.imagen}`}
+                            src={imagenProductoUrl(producto.imagen)}
                             alt={producto.nombre}
                             className="max-h-64 object-contain drop-shadow-sm"
                             onError={(e) => {
-                                e.target.src = 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=500';
+                                e.target.onerror = null;
+                                e.target.src = IMAGEN_SIN_FOTO;
                             }}
                         />
                     </div>

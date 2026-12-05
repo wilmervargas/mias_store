@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useCarrito } from '../../context/CarritoContext';
 import { useEmpresa, nombreEmpresa } from '../../hooks/useEmpresa';
@@ -7,7 +8,8 @@ export default function Header() {
   const { totalArticulos, totalPrecio } = useCarrito();
   const empresa = useEmpresa();
   const nombre = nombreEmpresa(empresa);
-  const logo = empresa?.logo_url || null;
+  const [logoError, setLogoError] = useState(false);
+  const logo = !logoError && empresa?.logo_url ? empresa.logo_url : null;
   const eslogan = empresa?.eslogan || 'Boutique online';
 
   return (
@@ -15,7 +17,7 @@ export default function Header() {
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
           {logo ? (
-            <img src={logo} alt={nombre} className="h-11 w-11 shrink-0 rounded-2xl object-contain bg-white shadow-lg shadow-blush-500/20" />
+            <img src={logo} alt={nombre} onError={() => setLogoError(true)} className="h-11 w-11 shrink-0 rounded-2xl object-contain bg-white shadow-lg shadow-blush-500/20" />
           ) : (
             <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blush-400 via-blush-500 to-peach-300 font-display text-xl font-bold text-white shadow-lg shadow-blush-500/30">
               {String(nombre).trim().charAt(0).toUpperCase() || 'M'}

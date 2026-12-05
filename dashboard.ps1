@@ -1,4 +1,4 @@
-# Inicia el servicio WhatsApp Web (Baileys) de Mia's Store
+# Inicia el dashboard administrativo (Vite en http://localhost:5173)
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location (Join-Path $root 'dashboard')
 if (!(Test-Path 'node_modules')) {

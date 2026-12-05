@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 01-12-2026 a las 02:45:28
+-- Tiempo de generación: 04-12-2026 a las 22:01:35
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -36,16 +36,14 @@ CREATE TABLE `almacenes` (
   `idestatus` int(11) NOT NULL DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `almacenes`
 --
 
 INSERT INTO `almacenes` (`id`, `codigo`, `nombre`, `direccion`, `telefono`, `idestatus`, `created_at`, `updated_at`) VALUES
-(1, 'ALM01', 'Almacen Principal', 'Sede principal', '', 1, '2026-10-29 22:22:09', '2026-11-12 00:01:19'),
-(6, 'ALM02', 'ALMACEN ALIANZA GARDENS', 'CR. ALIANZA GARDENS, CIUDAD ALIANZA, GUACARA', '', 1, '2026-11-24 20:34:34', '2026-11-27 17:18:26'),
-(7, 'ALM03', 'ALMACEN SAMAN', 'URB APAMATES, GUACARA', '', 1, '2026-11-27 17:17:57', '2026-11-27 17:18:38');
+(1, 'ALM01', 'Almacen Principal', 'Sede principal', '', 1, '2026-10-29 22:22:09', '2026-11-12 00:01:19');
 
 -- --------------------------------------------------------
 
@@ -61,7 +59,7 @@ CREATE TABLE `backup_items_carrito_v1` (
   `variante_id` int(11) DEFAULT NULL,
   `cantidad` int(11) NOT NULL DEFAULT 1,
   `added_at` timestamp NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -74,16 +72,7 @@ CREATE TABLE `carritos` (
   `cliente_id` int(11) NOT NULL,
   `created_at` timestamp NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Volcado de datos para la tabla `carritos`
---
-
-INSERT INTO `carritos` (`id`, `cliente_id`, `created_at`, `updated_at`) VALUES
-(1, 1, '2025-11-26 18:21:23', '2025-11-26 18:21:23'),
-(2, 2, '2025-11-26 18:21:23', '2025-11-26 18:21:23'),
-(3, 3, '2025-11-26 18:21:23', '2025-11-26 18:21:23');
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -96,7 +85,7 @@ CREATE TABLE `categorias` (
   `idestatus` int(11) NOT NULL,
   `nombre` varchar(100) NOT NULL,
   `descripcion` varchar(100) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `categorias`
@@ -115,24 +104,28 @@ INSERT INTO `categorias` (`id`, `idestatus`, `nombre`, `descripcion`) VALUES
 
 CREATE TABLE `clientes` (
   `id` int(11) NOT NULL,
+  `codigo` varchar(30) DEFAULT NULL,
   `nombre` varchar(100) NOT NULL,
-  `email` varchar(150) NOT NULL,
+  `rif` varchar(30) DEFAULT NULL,
+  `email` varchar(150) DEFAULT NULL,
   `telefono` varchar(20) DEFAULT NULL,
   `direccion` mediumtext DEFAULT NULL,
+  `contacto` varchar(120) DEFAULT NULL,
+  `observaciones` text DEFAULT NULL,
+  `limite_credito` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `tiene_giftcard` tinyint(1) NOT NULL DEFAULT 0,
+  `descuento_giftcard` decimal(5,2) NOT NULL DEFAULT 0.00,
+  `idestatus` tinyint(1) NOT NULL DEFAULT 1,
   `password_hash` varchar(255) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `clientes`
 --
 
-INSERT INTO `clientes` (`id`, `nombre`, `email`, `telefono`, `direccion`, `password_hash`, `created_at`) VALUES
-(1, 'Ana Pérez', 'ana@example.com', '555-1111', NULL, '$2b$10$vXIr4x3802phkw1oAz1n.OUvpWqpqvFSDEpFMLRClopR5Svk.Pdl6', '2025-11-26 18:14:52'),
-(2, 'Luis Gómez', 'luis@example.com', '555-2222', NULL, '$2b$10$UyimgqgYzqb3mPDLNwx.kOGj4Lv/LUNLDtxecosbXLBlJDT.wE1vW', '2025-11-26 18:14:52'),
-(3, 'Carla Díaz', 'carla@example.com', '555-3333', NULL, '$2b$10$OFbcPNwUKSnLvN5Sckj3Oue8w3RCYr6sWClMGdjDmZJUDdRbwu28.', '2025-11-26 18:14:52'),
-(4, 'Miguel Rojas', 'miguel@example.com', '555-4444', NULL, '$2b$10$YIrYYx1GunNh0qKBySrV3.3K1xlm.cZJJdtNjE7FVde5TFXQvGCha', '2025-11-26 18:14:52'),
-(5, 'Sofía Martínez', 'sofia@example.com', '555-5555', NULL, '$2b$10$uGQ/nfkLR89WYk66H.brbe.CbqULFTlbXOYPD37fDoRWYr62aaLCi', '2025-11-26 18:14:52');
+INSERT INTO `clientes` (`id`, `codigo`, `nombre`, `rif`, `email`, `telefono`, `direccion`, `contacto`, `observaciones`, `limite_credito`, `tiene_giftcard`, `descuento_giftcard`, `idestatus`, `password_hash`, `created_at`) VALUES
+(10, 'CLI-001', 'MABELLE VARGAS', NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 1, 5.00, 1, NULL, '2026-12-04 18:02:40');
 
 -- --------------------------------------------------------
 
@@ -146,7 +139,7 @@ CREATE TABLE `colores` (
   `codigo_hex` char(7) DEFAULT NULL,
   `idestatus` int(11) NOT NULL DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `colores`
@@ -194,14 +187,14 @@ CREATE TABLE `combos` (
   `imagen` varchar(150) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `combos`
 --
 
 INSERT INTO `combos` (`id`, `idestatus`, `sku`, `nombre`, `precio`, `imagen`, `created_at`, `updated_at`) VALUES
-(10, 1, 'COMBO-01', 'COMBO  ESPECIAL MIA\'S STORE', 30.00, 'combo_10_2fe2bdbd.jpg', '2026-11-27 17:49:15', '2026-11-27 17:49:15');
+(27, 1, 'COMBO-00001', 'COMBO ESPECIAL DAMAS', 11.00, NULL, '2026-12-04 18:06:20', '2026-12-04 18:06:20');
 
 -- --------------------------------------------------------
 
@@ -216,15 +209,132 @@ CREATE TABLE `combo_detalle` (
   `cantidad` decimal(12,3) NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `combo_detalle`
 --
 
 INSERT INTO `combo_detalle` (`id`, `combo_id`, `producto_id`, `cantidad`, `created_at`, `updated_at`) VALUES
-(19, 10, 453, 1.000, '2026-11-27 17:54:43', '2026-11-27 17:54:43'),
-(20, 10, 458, 1.000, '2026-11-27 17:54:43', '2026-11-27 17:54:43');
+(52, 27, 495, 2.000, '2026-12-04 18:06:20', '2026-12-04 18:06:20');
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `compras`
+--
+
+CREATE TABLE `compras` (
+  `id` int(11) NOT NULL,
+  `numero_compra` varchar(30) NOT NULL,
+  `proveedor_id` int(11) NOT NULL,
+  `factura_numero` varchar(60) DEFAULT NULL,
+  `fecha_compra` date NOT NULL,
+  `fecha_recepcion` datetime DEFAULT NULL,
+  `almacen_id` int(11) DEFAULT NULL,
+  `ubicacion_id` int(11) DEFAULT NULL,
+  `subtotal` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `descuento` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `iva_tasa` decimal(5,2) NOT NULL DEFAULT 0.00,
+  `iva_monto` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `igtf_tasa` decimal(5,2) NOT NULL DEFAULT 0.00,
+  `igtf_monto` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `total` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `estado` enum('borrador','procesada','anulada') NOT NULL DEFAULT 'borrador',
+  `observaciones` text DEFAULT NULL,
+  `motivo_anulacion` text DEFAULT NULL,
+  `usuario_id` int(10) UNSIGNED DEFAULT NULL,
+  `procesado_por` int(10) UNSIGNED DEFAULT NULL,
+  `procesado_at` datetime DEFAULT NULL,
+  `anulado_por` int(10) UNSIGNED DEFAULT NULL,
+  `anulado_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `compras`
+--
+
+INSERT INTO `compras` (`id`, `numero_compra`, `proveedor_id`, `factura_numero`, `fecha_compra`, `fecha_recepcion`, `almacen_id`, `ubicacion_id`, `subtotal`, `descuento`, `iva_tasa`, `iva_monto`, `igtf_tasa`, `igtf_monto`, `total`, `estado`, `observaciones`, `motivo_anulacion`, `usuario_id`, `procesado_por`, `procesado_at`, `anulado_por`, `anulado_at`, `created_at`, `updated_at`) VALUES
+(35, 'COM-000001', 10004, '123', '2026-12-04', '2026-12-04 14:05:36', NULL, NULL, 240.00, 0.00, 0.00, 0.00, 0.00, 0.00, 240.00, 'procesada', 'CCSDFSDFSDF', NULL, 1, 1, '2026-12-04 14:05:36', NULL, NULL, '2026-12-04 18:05:36', '2026-12-04 18:05:36');
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `compra_detalle`
+--
+
+CREATE TABLE `compra_detalle` (
+  `id` int(11) NOT NULL,
+  `compra_id` int(11) NOT NULL,
+  `producto_id` int(11) NOT NULL,
+  `almacen_id` int(11) DEFAULT NULL,
+  `ubicacion_id` int(11) DEFAULT NULL,
+  `cantidad` int(11) NOT NULL,
+  `costo_unitario` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `precio` decimal(18,2) DEFAULT NULL,
+  `descuento` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `importe` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `lote` varchar(60) DEFAULT NULL,
+  `fecha_vencimiento` date DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `compra_detalle`
+--
+
+INSERT INTO `compra_detalle` (`id`, `compra_id`, `producto_id`, `almacen_id`, `ubicacion_id`, `cantidad`, `costo_unitario`, `precio`, `descuento`, `importe`, `lote`, `fecha_vencimiento`, `created_at`, `updated_at`) VALUES
+(45, 35, 502, 1, 109, 40, 6.00, 12.00, 0.00, 240.00, NULL, NULL, '2026-12-04 18:05:36', '2026-12-04 18:05:36');
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `deudas_cobros`
+--
+
+CREATE TABLE `deudas_cobros` (
+  `id` int(11) NOT NULL,
+  `pedido_id` int(11) NOT NULL,
+  `cliente_id` int(11) NOT NULL,
+  `tipo_pago` varchar(20) NOT NULL DEFAULT 'credito',
+  `cuota_id` int(11) DEFAULT NULL,
+  `numero_cuota` int(11) DEFAULT NULL,
+  `monto` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `monto_pagado` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `fecha_vencimiento` date DEFAULT NULL,
+  `fecha_pago` date DEFAULT NULL,
+  `estado` varchar(20) NOT NULL DEFAULT 'pendiente',
+  `forma_pago` varchar(50) DEFAULT NULL,
+  `banco` varchar(100) DEFAULT NULL,
+  `cedula` varchar(30) DEFAULT NULL,
+  `titular` varchar(150) DEFAULT NULL,
+  `correo` varchar(150) DEFAULT NULL,
+  `referencia` varchar(100) DEFAULT NULL,
+  `notas` text DEFAULT NULL,
+  `moneda` varchar(10) NOT NULL DEFAULT 'USD',
+  `tasa_cambio` decimal(18,6) NOT NULL DEFAULT 1.000000,
+  `registrado_por` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `deudas_cobros`
+--
+
+INSERT INTO `deudas_cobros` (`id`, `pedido_id`, `cliente_id`, `tipo_pago`, `cuota_id`, `numero_cuota`, `monto`, `monto_pagado`, `fecha_vencimiento`, `fecha_pago`, `estado`, `forma_pago`, `banco`, `cedula`, `titular`, `correo`, `referencia`, `notas`, `moneda`, `tasa_cambio`, `registrado_por`, `created_at`, `updated_at`) VALUES
+(28, 144, 10, 'contado', NULL, 1, 34.00, 34.00, '2026-12-04', '2026-12-04', 'pagado', 'efectivo', NULL, NULL, NULL, NULL, NULL, NULL, 'USDT', 1085.000000, 1, '2026-12-04 18:07:38', '2026-12-04 18:07:54'),
+(29, 145, 10, 'contado', NULL, 1, 12.00, 12.00, '2026-12-04', '2026-12-04', 'pagado', 'pago_movil', '0172 - Bancaribe', '7144090', 'WILMER VARGAS', 'wilmere.vargas@gmail.com', '12345', 'pagado', 'USD', 935.480000, 1, '2026-12-04 18:19:21', '2026-12-04 18:25:44'),
+(30, 146, 10, 'contado', NULL, 1, 22.80, 22.80, '2026-12-04', '2026-12-04', 'pagado', 'efectivo', NULL, NULL, NULL, NULL, NULL, NULL, 'USD', 935.480000, 1, '2026-12-04 18:28:29', '2026-12-04 18:30:04'),
+(31, 147, 10, 'credito', NULL, 1, 16.63, 16.63, '2026-12-01', '2026-12-04', 'pagado', 'Efectivo', NULL, NULL, NULL, NULL, NULL, NULL, 'USDT', 1085.000000, 1, '2026-12-04 18:50:11', '2026-12-04 19:11:28'),
+(32, 147, 10, 'credito', NULL, 2, 16.62, 16.62, '2026-12-30', '2026-12-04', 'pagado', 'Efectivo', NULL, NULL, NULL, NULL, NULL, NULL, 'USDT', 1085.000000, 1, '2026-12-04 18:50:11', '2026-12-04 19:11:52'),
+(33, 148, 10, 'contado', NULL, 1, 11.40, 11.40, '2026-12-04', '2026-12-04', 'pagado', 'efectivo', NULL, NULL, NULL, NULL, NULL, NULL, 'USD', 935.480000, 1, '2026-12-04 18:53:39', '2026-12-04 18:55:26'),
+(34, 149, 10, 'contado', NULL, 1, 10.45, 10.45, '2026-12-04', '2026-12-04', 'pagado', 'Transferencia', '0137 - Banco Sofitasa', NULL, NULL, 'wilmere.vargas@gmail.com', NULL, NULL, 'USD', 935.480000, 1, '2026-12-04 19:03:44', '2026-12-04 19:07:16'),
+(35, 150, 10, 'credito', NULL, 1, 10.93, 0.00, '2026-12-15', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'USD', 935.480000, NULL, '2026-12-04 20:16:03', '2026-12-04 20:16:03'),
+(36, 150, 10, 'credito', NULL, 2, 10.92, 0.00, '2026-12-30', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'USD', 935.480000, NULL, '2026-12-04 20:16:03', '2026-12-04 20:16:03');
 
 -- --------------------------------------------------------
 
@@ -236,7 +346,7 @@ CREATE TABLE `dolar` (
   `id` int(11) NOT NULL,
   `fecha` date DEFAULT NULL,
   `monto` decimal(10,2) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `dolar`
@@ -270,7 +380,7 @@ CREATE TABLE `empresa` (
   `igtf_rate` decimal(5,2) NOT NULL DEFAULT 0.00,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `empresa`
@@ -294,7 +404,7 @@ CREATE TABLE `empresa_documentos` (
   `mime` varchar(120) NOT NULL DEFAULT '',
   `tamano` int(11) NOT NULL DEFAULT 0,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `empresa_documentos`
@@ -303,7 +413,8 @@ CREATE TABLE `empresa_documentos` (
 INSERT INTO `empresa_documentos` (`id`, `tipo`, `registro_id`, `nombre_original`, `archivo`, `mime`, `tamano`, `created_at`) VALUES
 (2, 'registro_mercantil', 1, 'UBICACION CAMARAS OCTUBRE 2026.pdf', 'empresa_doc_db8df21b93d8807a.pdf', 'application/pdf', 664873, '2026-11-30 14:46:15'),
 (3, 'registro_mercantil', 1, 'GESTION DIARIA REAL agosto 2026.pdf', 'empresa_doc_2772144ac42bf953.pdf', 'application/pdf', 297948, '2026-11-30 14:48:20'),
-(4, 'rif', NULL, 'GESTION DIARIA REAL 01 al 04 sep.pdf', 'empresa_doc_47632ac735d7f015.pdf', 'application/pdf', 190077, '2026-11-30 14:48:47');
+(4, 'rif', NULL, 'GESTION DIARIA REAL 01 al 04 sep.pdf', 'empresa_doc_47632ac735d7f015.pdf', 'application/pdf', 190077, '2026-11-30 14:48:47'),
+(5, 'rif', NULL, 'd450d88bea21cb9f4d45c86e7910e338.jpg', 'empresa_doc_0ba08955b021f9b1.jpg', 'image/jpeg', 23094, '2026-12-04 14:29:08');
 
 -- --------------------------------------------------------
 
@@ -322,7 +433,7 @@ CREATE TABLE `empresa_registros_mercantiles` (
   `observaciones` text DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `empresa_registros_mercantiles`
@@ -341,7 +452,7 @@ INSERT INTO `empresa_registros_mercantiles` (`id`, `registro_mercantil`, `fecha_
 CREATE TABLE `estatus` (
   `id` int(11) NOT NULL,
   `nombre` varchar(50) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `estatus`
@@ -365,32 +476,17 @@ CREATE TABLE `inventario` (
   `lote` varchar(50) DEFAULT NULL,
   `fecha_vencimiento` date DEFAULT NULL,
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `inventario`
 --
 
 INSERT INTO `inventario` (`id`, `producto_id`, `ubicacion_id`, `cantidad`, `lote`, `fecha_vencimiento`, `updated_at`) VALUES
-(546, 453, 3, 0, NULL, NULL, '2026-11-26 17:58:38'),
-(547, 453, 13, 599, NULL, NULL, '2026-12-01 00:50:17'),
-(548, 453, 2, 0, NULL, NULL, '2026-11-26 18:07:00'),
-(549, 453, 4, 0, NULL, NULL, '2026-11-26 18:07:12'),
-(551, 453, 1, 0, NULL, NULL, '2026-11-26 18:08:08'),
-(552, 453, 5, 0, NULL, NULL, '2026-12-01 00:50:17'),
-(560, 458, 13, 0, NULL, NULL, '2026-11-27 18:14:21'),
-(561, 458, 1, 0, NULL, NULL, '2026-11-30 18:58:07'),
-(563, 458, 15, 0, NULL, NULL, '2026-11-27 18:14:21'),
-(567, 460, 2, 11, NULL, NULL, '2026-11-30 18:57:44'),
-(568, 458, 2, 0, NULL, NULL, '2026-11-27 18:45:24'),
-(569, 458, 3, 0, NULL, NULL, '2026-11-30 18:09:41'),
-(570, 460, 1, 0, NULL, NULL, '2026-11-30 18:57:44'),
-(571, 458, 5, 1, NULL, NULL, '2026-11-30 18:58:07'),
-(574, 462, 97, 0, NULL, NULL, '2026-12-01 01:08:34'),
-(575, 463, 1, 0, NULL, NULL, '2026-12-01 01:09:43'),
-(576, 462, 4, 200, NULL, NULL, '2026-12-01 01:08:33'),
-(577, 463, 97, 50, NULL, NULL, '2026-12-01 01:09:43'),
-(578, 464, 1, 25, NULL, NULL, '2026-12-01 01:11:17');
+(609, 502, 1, 0, NULL, NULL, '2026-12-04 18:01:37'),
+(610, 502, 109, 32, NULL, NULL, '2026-12-04 20:16:11'),
+(611, 503, 1, 10, NULL, NULL, '2026-12-04 20:46:56'),
+(612, 504, 1, 10, NULL, NULL, '2026-12-04 20:47:48');
 
 --
 -- Disparadores `inventario`
@@ -439,7 +535,7 @@ CREATE TABLE `items_carrito` (
   `producto_id` int(11) NOT NULL,
   `cantidad` int(11) NOT NULL DEFAULT 1,
   `added_at` timestamp NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -453,7 +549,7 @@ CREATE TABLE `items_pedido` (
   `producto_id` int(11) NOT NULL,
   `cantidad` int(11) NOT NULL,
   `precio_unitario` decimal(12,2) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -465,7 +561,7 @@ CREATE TABLE `marcas` (
   `id` int(11) NOT NULL,
   `idestatus` int(11) NOT NULL,
   `nombre` varchar(50) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `marcas`
@@ -490,15 +586,14 @@ CREATE TABLE `modelos` (
   `nombre` varchar(100) NOT NULL,
   `idestatus` int(11) NOT NULL DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `modelos`
 --
 
 INSERT INTO `modelos` (`id`, `idmarca`, `nombre`, `idestatus`, `created_at`) VALUES
-(2, 69, 'Blusas con Mangas', 1, '2026-11-12 01:12:01'),
-(3, 70, 'Caderas', 1, '2026-11-30 12:56:47');
+(2, 69, 'Blusas con Mangas', 1, '2026-11-12 01:12:01');
 
 -- --------------------------------------------------------
 
@@ -519,50 +614,31 @@ CREATE TABLE `movimientos_inventario` (
   `referencia` varchar(100) DEFAULT NULL,
   `motivo` varchar(255) DEFAULT NULL,
   `concepto` varchar(50) DEFAULT NULL,
-  `usuario_id` int(11) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+  `usuario_id` int(10) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `origen_tipo` varchar(30) DEFAULT NULL,
+  `origen_id` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `movimientos_inventario`
 --
 
-INSERT INTO `movimientos_inventario` (`id`, `tipo`, `producto_id`, `almacen_origen_id`, `almacen_destino_id`, `ubicacion_origen_id`, `ubicacion_destino_id`, `cantidad`, `costo_unitario`, `referencia`, `motivo`, `concepto`, `usuario_id`, `created_at`) VALUES
-(569, 'entrada', 453, NULL, 1, NULL, 3, 10, 10.00, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-11-26 17:57:19'),
-(573, 'entrada', 453, NULL, 1, NULL, 5, 99, 10.00, 'Ajuste manual', 'Se gartega proque me da la gana', 'compra', NULL, '2026-11-26 18:50:02'),
-(575, 'entrada', 453, NULL, 6, NULL, 13, 500, NULL, 'Ajuste manual', 'aumente 6500 y lo cambie de almacen', 'compra', NULL, '2026-11-26 18:55:40'),
-(577, 'entrada', 453, NULL, 1, NULL, 5, 1, NULL, 'Ajuste manual', 'uno', 'compra', NULL, '2026-11-26 19:09:03'),
-(583, 'entrada', 458, NULL, 6, NULL, 13, 20, 10.00, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-11-27 17:21:35'),
-(584, 'entrada', 458, NULL, 6, NULL, 13, 1, NULL, 'Ajuste manual', 'Ajuste por error en stock inicial', 'compra', NULL, '2026-11-27 17:58:48'),
-(585, 'devolucion', 458, NULL, 6, NULL, 13, 5, NULL, 'Ajuste manual', 'devolvieron 5 y estaban sin pedidos', 'devolucion', NULL, '2026-11-27 17:59:46'),
-(586, 'entrada', 458, NULL, 6, NULL, 13, 11, NULL, 'Ajuste manual', 'LOCO', 'otro', NULL, '2026-11-27 18:00:28'),
-(587, 'salida', 458, 6, NULL, 13, NULL, 17, NULL, 'Ajuste manual', 'VENTA SIN PEDIDO RESTA 17 DE INVENATRIO', 'venta', NULL, '2026-11-27 18:03:28'),
-(588, 'transferencia', 458, 6, 1, 13, 1, 3, NULL, 'Ajuste manual', 'TRANSFERENCIA 3 AL ALMACEN PRINCIPAL', 'transferencia', NULL, '2026-11-27 18:05:31'),
-(589, 'transferencia', 458, 6, 1, 13, 1, 1, NULL, 'Ajuste manual', 'OTRA TRTAMNSFERNCVIA DE 1', 'transferencia', NULL, '2026-11-27 18:07:18'),
-(590, 'transferencia', 458, 6, 1, 13, 1, 5, NULL, 'Ajuste manual', 'AJUSTE DE 5 PARA ALMACEN PPAL TRANSFERENCIA', 'transferencia', NULL, '2026-11-27 18:09:12'),
-(591, 'transferencia', 458, 6, 7, 13, 15, 1, NULL, 'Ajuste manual', 'transferencia', 'transferencia', NULL, '2026-11-27 18:12:42'),
-(592, 'entrada', 460, NULL, 1, NULL, NULL, 11, 10.00, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-11-27 18:24:39'),
-(593, '', 458, 6, NULL, NULL, NULL, 5, NULL, 'Ajuste manual', 'mermas', 'merma', NULL, '2026-11-27 18:32:16'),
-(594, '', 460, 1, NULL, 2, NULL, 1, NULL, 'Ajuste manual', 'merma', 'merma', NULL, '2026-11-27 18:33:10'),
-(595, 'salida', 458, 6, NULL, NULL, NULL, 3, NULL, 'Ajuste manual', 'dañados 3', 'danado', NULL, '2026-11-27 18:33:39'),
-(596, 'salida', 453, 1, NULL, 5, NULL, 11, NULL, 'Ajuste manual', 'extravio', 'extravio', NULL, '2026-11-27 18:34:24'),
-(599, 'transferencia', 458, 6, 1, NULL, 2, 3, NULL, 'Ajuste manual', 'tres a almacen 1', 'transferencia', NULL, '2026-11-27 18:37:08'),
-(601, 'transferencia', 458, 6, 1, NULL, 2, 2, NULL, 'Ajuste manual', 'fsdfsdfsd', 'transferencia', NULL, '2026-11-27 18:43:24'),
-(602, 'ajuste', 458, NULL, 6, NULL, NULL, 2, 10.00, 'Ajuste manual', 'Cambio de stock desde el formulario (-2)', NULL, NULL, '2026-11-27 18:43:38'),
-(603, 'ajuste', 460, NULL, 1, NULL, 2, 2, 10.00, 'Ajuste manual', 'Cambio de stock desde el formulario (+2)', NULL, NULL, '2026-11-27 18:43:38'),
-(604, 'transferencia', 458, 6, 1, NULL, 2, 5, NULL, 'Ajuste manual', 'paso 5', 'transferencia', NULL, '2026-11-27 18:44:22'),
-(605, 'ajuste', 458, NULL, 6, NULL, NULL, 5, 10.00, 'Ajuste manual', 'Cambio de stock desde el formulario (-5)', NULL, NULL, '2026-11-27 18:44:25'),
-(606, 'ajuste', 460, NULL, 1, NULL, 2, 5, 10.00, 'Ajuste manual', 'Cambio de stock desde el formulario (+5)', NULL, NULL, '2026-11-27 18:44:25'),
-(607, 'migracion', 458, 6, 1, NULL, 2, 4, NULL, 'Ajuste manual', 'migracion', 'migracion', NULL, '2026-11-27 18:45:22'),
-(608, 'ajuste', 458, NULL, 6, NULL, NULL, 4, 10.00, 'Ajuste manual', 'Cambio de stock desde el formulario (-4)', NULL, NULL, '2026-11-27 18:45:24'),
-(609, 'ajuste', 460, NULL, 1, NULL, 2, 4, 10.00, 'Ajuste manual', 'Cambio de stock desde el formulario (+4)', NULL, NULL, '2026-11-27 18:45:24'),
-(610, 'ajuste', 460, NULL, 1, NULL, 2, 4, NULL, 'Ajuste manual', 'ajuste a 25', 'ajuste', NULL, '2026-11-27 18:46:21'),
-(611, 'ajuste', 460, NULL, 1, NULL, 2, 15, NULL, 'Ajuste manual', 'conteo fisico', 'conteo', NULL, '2026-11-27 18:47:04'),
-(612, 'ajuste', 460, NULL, 1, NULL, 2, 20, NULL, 'Ajuste manual', 'ajuste', 'ajuste', NULL, '2026-11-27 18:48:37'),
-(613, 'ajuste', 460, NULL, 1, NULL, 2, 19, NULL, 'Ajuste manual', 'otro po rajuste', 'otro', NULL, '2026-11-27 18:49:20'),
-(614, 'entrada', 462, NULL, 1, NULL, 97, 200, 9.00, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-12-01 00:49:46'),
-(615, 'entrada', 463, NULL, 1, NULL, 1, 50, 9.00, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-12-01 00:54:32'),
-(616, 'entrada', 464, NULL, 1, NULL, 1, 25, 9.00, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-12-01 01:11:17');
+INSERT INTO `movimientos_inventario` (`id`, `tipo`, `producto_id`, `almacen_origen_id`, `almacen_destino_id`, `ubicacion_origen_id`, `ubicacion_destino_id`, `cantidad`, `costo_unitario`, `referencia`, `motivo`, `concepto`, `usuario_id`, `created_at`, `origen_tipo`, `origen_id`) VALUES
+(749, 'entrada', 502, NULL, 1, NULL, 1, 10, 6.00, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-12-04 17:56:50', NULL, NULL),
+(750, 'compra', 502, NULL, 1, NULL, 109, 40, 6.00, 'COM-000001 / FAC 123', 'Procesamiento de compra', 'compra', 1, '2026-12-04 18:05:36', 'compra', 35),
+(751, 'venta', 502, 1, NULL, 109, NULL, 1, 6.00, 'PED-000001 / FAC 123', 'Procesamiento de pedido', 'pedido', 1, '2026-12-04 18:07:38', 'pedido', 144),
+(752, 'venta', 502, 1, NULL, 109, NULL, 4, 12.00, 'PED-000001 / FAC 123', 'Procesamiento de pedido (combo COMBO ESPECIAL DAMAS)', 'pedido_combo', 1, '2026-12-04 18:07:38', 'pedido_combo', 144),
+(753, 'venta', 502, 1, NULL, 109, NULL, 1, 6.00, 'PED-000145', 'Procesamiento de pedido', 'pedido', 1, '2026-12-04 18:19:20', 'pedido', 145),
+(754, 'venta', 502, 1, NULL, 109, NULL, 2, 6.00, 'PED-000146', 'Procesamiento de pedido', 'pedido', 1, '2026-12-04 18:28:29', 'pedido', 146),
+(755, 'venta', 502, 1, NULL, 109, NULL, 2, 12.00, 'PED-000147', 'Procesamiento de pedido (combo COMBO ESPECIAL DAMAS)', 'pedido_combo', 1, '2026-12-04 18:51:22', 'pedido_combo', 147),
+(756, 'venta', 502, 1, NULL, 109, NULL, 2, 6.00, 'PED-000147', 'Procesamiento de pedido', 'pedido', 1, '2026-12-04 18:51:22', 'pedido', 147),
+(757, 'venta', 502, 1, NULL, 109, NULL, 1, 6.00, 'PED-000148', 'Procesamiento de pedido', 'pedido', 1, '2026-12-04 18:53:39', 'pedido', 148),
+(758, 'venta', 502, 1, NULL, 109, NULL, 2, 12.00, 'PED-000149', 'Procesamiento de pedido (combo COMBO ESPECIAL DAMAS)', 'pedido_combo', 1, '2026-12-04 19:03:44', 'pedido_combo', 149),
+(759, 'venta', 502, 1, NULL, 109, NULL, 1, 6.00, 'PED-000150', 'Procesamiento de pedido', 'pedido', 1, '2026-12-04 20:16:11', 'pedido', 150),
+(760, 'venta', 502, 1, NULL, 109, NULL, 2, 12.00, 'PED-000150', 'Procesamiento de pedido (combo COMBO ESPECIAL DAMAS)', 'pedido_combo', 1, '2026-12-04 20:16:11', 'pedido_combo', 150),
+(761, 'entrada', 503, NULL, 1, NULL, 1, 10, 6.00, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-12-04 20:46:56', NULL, NULL),
+(762, 'entrada', 504, NULL, 1, NULL, 1, 10, 6.00, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-12-04 20:47:48', NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -572,15 +648,135 @@ INSERT INTO `movimientos_inventario` (`id`, `tipo`, `producto_id`, `almacen_orig
 
 CREATE TABLE `pedidos` (
   `id` int(11) NOT NULL,
+  `numero_pedido` varchar(30) DEFAULT NULL,
   `cliente_id` int(11) NOT NULL,
+  `factura_numero` varchar(60) DEFAULT NULL,
+  `fecha_factura` date DEFAULT NULL,
   `fecha_pedido` timestamp NULL DEFAULT current_timestamp(),
+  `almacen_id` int(11) DEFAULT NULL,
+  `ubicacion_id` int(11) DEFAULT NULL,
+  `subtotal` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `descuento` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `descuento_giftcard` decimal(5,2) NOT NULL DEFAULT 0.00,
+  `iva_tasa` decimal(8,2) NOT NULL DEFAULT 0.00,
+  `iva_monto` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `igtf_tasa` decimal(8,2) NOT NULL DEFAULT 0.00,
+  `igtf_monto` decimal(18,2) NOT NULL DEFAULT 0.00,
   `total` decimal(12,2) NOT NULL,
-  `estado` enum('pendiente','pagado','enviado','entregado','cancelado') DEFAULT 'pendiente',
+  `observaciones` text DEFAULT NULL,
+  `usuario_id` int(11) DEFAULT NULL,
+  `procesado_por` int(11) DEFAULT NULL,
+  `procesado_at` datetime DEFAULT NULL,
+  `entregado_at` datetime DEFAULT NULL,
+  `entregado_por` int(11) DEFAULT NULL,
+  `fecha_despacho` datetime DEFAULT NULL,
+  `es_delivery` tinyint(1) NOT NULL DEFAULT 0,
+  `tipo_entrega` varchar(30) NOT NULL DEFAULT 'Local',
+  `motivo_anulacion` text DEFAULT NULL,
+  `anulado_por` int(11) DEFAULT NULL,
+  `anulado_at` datetime DEFAULT NULL,
+  `estado` enum('borrador','procesada','anulada') NOT NULL DEFAULT 'borrador',
+  `moneda` varchar(10) NOT NULL DEFAULT 'USD',
+  `tasa_cambio` decimal(18,6) NOT NULL DEFAULT 1.000000,
+  `modo_tasa` varchar(20) NOT NULL DEFAULT 'ajuste',
+  `tipo_pago` enum('contado','credito') NOT NULL DEFAULT 'contado',
+  `num_cuotas` int(11) DEFAULT NULL,
+  `periodo_dias` int(11) DEFAULT NULL,
   `direccion_envio` mediumtext DEFAULT NULL,
+  `tasa_dolar_usada` decimal(10,4) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `pedidos`
+--
+
+INSERT INTO `pedidos` (`id`, `numero_pedido`, `cliente_id`, `factura_numero`, `fecha_factura`, `fecha_pedido`, `almacen_id`, `ubicacion_id`, `subtotal`, `descuento`, `descuento_giftcard`, `iva_tasa`, `iva_monto`, `igtf_tasa`, `igtf_monto`, `total`, `observaciones`, `usuario_id`, `procesado_por`, `procesado_at`, `entregado_at`, `entregado_por`, `fecha_despacho`, `es_delivery`, `tipo_entrega`, `motivo_anulacion`, `anulado_por`, `anulado_at`, `estado`, `moneda`, `tasa_cambio`, `modo_tasa`, `tipo_pago`, `num_cuotas`, `periodo_dias`, `direccion_envio`, `tasa_dolar_usada`) VALUES
+(144, 'PED-000001', 10, '123', '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 34.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 34.00, NULL, 1, 1, '2026-12-04 14:07:38', '2026-12-04 14:08:04', 1, '2026-12-04 14:07:38', 1, 'Otro', NULL, NULL, NULL, 'procesada', 'USDT', 1085.000000, 'usdt', 'contado', NULL, NULL, NULL, NULL),
+(145, 'PED-000145', 10, NULL, '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 12.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 12.00, NULL, 1, 1, '2026-12-04 14:19:20', '2026-12-04 14:33:09', 1, '2026-12-04 14:19:20', 1, 'Punto de Encuentro', NULL, NULL, NULL, 'procesada', 'USD', 935.480000, 'usd_bcv', 'contado', NULL, NULL, NULL, NULL),
+(146, 'PED-000146', 10, NULL, '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 24.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 22.80, NULL, 1, 1, '2026-12-04 14:28:29', '2026-12-04 14:30:14', 1, '2026-12-04 14:28:29', 1, 'Encomienda', NULL, NULL, NULL, 'procesada', 'USD', 935.480000, 'usd_bcv', 'contado', NULL, NULL, NULL, NULL),
+(147, 'PED-000147', 10, NULL, '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 35.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 33.25, 'esta es una prueba de creditos', 1, 1, '2026-12-04 14:51:22', '2026-12-04 14:54:38', 1, '2026-12-04 14:51:22', 1, 'Delivery Gratis', NULL, NULL, NULL, 'procesada', 'USDT', 1085.000000, 'usdt', 'credito', 2, 15, NULL, NULL),
+(148, 'PED-000148', 10, NULL, '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 12.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 11.40, NULL, 1, 1, '2026-12-04 14:53:39', '2026-12-04 14:55:32', 1, '2026-12-04 14:53:39', 0, 'Local', NULL, NULL, NULL, 'procesada', 'USD', 935.480000, 'usd_bcv', 'contado', NULL, NULL, NULL, NULL),
+(149, 'PED-000149', 10, NULL, '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 11.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 10.45, NULL, 1, 1, '2026-12-04 15:03:44', '2026-12-04 15:07:58', 1, '2026-12-04 15:03:44', 0, 'Local', NULL, NULL, NULL, 'procesada', 'USD', 935.480000, 'usd_bcv', 'contado', NULL, NULL, NULL, NULL),
+(150, 'PED-000150', 10, NULL, '2026-12-04', '2026-12-04 04:00:00', NULL, NULL, 23.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 21.85, NULL, 1, 1, '2026-12-04 16:16:11', NULL, NULL, '2026-12-04 16:16:11', 0, 'Local', NULL, NULL, NULL, 'procesada', 'USD', 935.480000, 'usd_bcv', 'credito', 2, 15, NULL, NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `pedidos_pagos_legado`
+--
+
+CREATE TABLE `pedidos_pagos_legado` (
+  `id` int(11) NOT NULL,
+  `pedido_id` int(11) NOT NULL,
+  `forma_pago` varchar(50) DEFAULT NULL,
+  `pago_estado` varchar(20) DEFAULT NULL,
+  `pago_detalle` text DEFAULT NULL,
   `metodo_pago` varchar(50) DEFAULT NULL,
   `numero_referencia` varchar(100) DEFAULT NULL,
-  `tasa_dolar_usada` decimal(10,4) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+  `respaldado_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `pedido_cuotas_legado`
+--
+
+CREATE TABLE `pedido_cuotas_legado` (
+  `id` int(11) NOT NULL,
+  `pedido_id` int(11) NOT NULL,
+  `numero_cuota` int(11) NOT NULL,
+  `fecha_vencimiento` date NOT NULL,
+  `monto` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `estado` enum('pendiente','pagado') NOT NULL DEFAULT 'pendiente',
+  `forma_pago` varchar(50) DEFAULT NULL,
+  `referencia` varchar(120) DEFAULT NULL,
+  `fecha_pago` date DEFAULT NULL,
+  `notas` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `pedido_detalle`
+--
+
+CREATE TABLE `pedido_detalle` (
+  `id` int(11) NOT NULL,
+  `pedido_id` int(11) NOT NULL,
+  `producto_id` int(11) DEFAULT NULL,
+  `tipo_linea` varchar(12) NOT NULL DEFAULT 'producto',
+  `combo_id` int(11) DEFAULT NULL,
+  `almacen_id` int(11) DEFAULT NULL,
+  `ubicacion_id` int(11) DEFAULT NULL,
+  `cantidad` int(11) NOT NULL,
+  `costo_unitario` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `precio` decimal(18,2) DEFAULT NULL,
+  `descuento` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `importe` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `lote` varchar(60) DEFAULT NULL,
+  `fecha_vencimiento` date DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `pedido_detalle`
+--
+
+INSERT INTO `pedido_detalle` (`id`, `pedido_id`, `producto_id`, `tipo_linea`, `combo_id`, `almacen_id`, `ubicacion_id`, `cantidad`, `costo_unitario`, `precio`, `descuento`, `importe`, `lote`, `fecha_vencimiento`, `created_at`, `updated_at`) VALUES
+(54, 144, 502, 'producto', NULL, 1, 109, 1, 6.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-04 18:07:18', '2026-12-04 18:07:18'),
+(55, 144, NULL, 'combo', 27, NULL, NULL, 2, 0.00, 11.00, 0.00, 22.00, NULL, NULL, '2026-12-04 18:07:18', '2026-12-04 18:07:18'),
+(56, 145, 502, 'producto', NULL, 1, 109, 1, 6.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-04 18:18:01', '2026-12-04 18:18:01'),
+(57, 146, 502, 'producto', NULL, 1, 109, 2, 6.00, 12.00, 0.00, 24.00, NULL, NULL, '2026-12-04 18:28:24', '2026-12-04 18:28:24'),
+(58, 147, NULL, 'combo', 27, NULL, NULL, 1, 0.00, 11.00, 0.00, 11.00, NULL, NULL, '2026-12-04 18:50:11', '2026-12-04 18:50:11'),
+(59, 147, 502, 'producto', NULL, 1, 109, 2, 6.00, 12.00, 0.00, 24.00, NULL, NULL, '2026-12-04 18:50:11', '2026-12-04 18:50:11'),
+(60, 148, 502, 'producto', NULL, 1, 109, 1, 6.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-04 18:53:34', '2026-12-04 18:53:34'),
+(61, 149, NULL, 'combo', 27, NULL, NULL, 1, 0.00, 11.00, 0.00, 11.00, NULL, NULL, '2026-12-04 19:03:38', '2026-12-04 19:03:38'),
+(62, 150, 502, 'producto', NULL, 1, 109, 1, 6.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-04 20:16:03', '2026-12-04 20:16:03'),
+(63, 150, NULL, 'combo', 27, NULL, NULL, 1, 0.00, 11.00, 0.00, 11.00, NULL, NULL, '2026-12-04 20:16:03', '2026-12-04 20:16:03');
 
 -- --------------------------------------------------------
 
@@ -593,7 +789,7 @@ CREATE TABLE `permissions` (
   `code` varchar(80) NOT NULL,
   `module` varchar(50) NOT NULL,
   `description` varchar(255) NOT NULL DEFAULT ''
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `permissions`
@@ -652,7 +848,27 @@ INSERT INTO `permissions` (`id`, `code`, `module`, `description`) VALUES
 (50, 'combos.editar', 'combos', 'Editar combos y sus componentes'),
 (51, 'combos.eliminar', 'combos', 'Eliminar o desactivar combos'),
 (52, 'empresa.ver', 'empresa', 'Ver la configuracion de la empresa'),
-(53, 'empresa.editar', 'empresa', 'Editar la configuracion de la empresa');
+(53, 'empresa.editar', 'empresa', 'Editar la configuracion de la empresa'),
+(76, 'proveedores.ver', 'proveedores', 'Ver proveedores'),
+(77, 'proveedores.crear', 'proveedores', 'Crear proveedores'),
+(78, 'proveedores.editar', 'proveedores', 'Editar proveedores'),
+(79, 'proveedores.eliminar', 'proveedores', 'Eliminar o desactivar proveedores'),
+(80, 'compras.ver', 'compras', 'Ver compras'),
+(81, 'compras.crear', 'compras', 'Crear compras en borrador'),
+(82, 'compras.editar', 'compras', 'Editar compras en borrador'),
+(83, 'compras.eliminar', 'compras', 'Eliminar compras en borrador'),
+(84, 'compras.procesar', 'compras', 'Procesar compras y afectar inventario'),
+(85, 'compras.revertir', 'compras', 'Revertir compras en borrador o procesadas'),
+(79004, 'clientes.ver', 'clientes', 'Ver clientes'),
+(79005, 'clientes.crear', 'clientes', 'Crear clientes'),
+(79006, 'clientes.editar', 'clientes', 'Editar clientes'),
+(79007, 'clientes.eliminar', 'clientes', 'Eliminar o desactivar clientes'),
+(79008, 'pedidos.ver', 'pedidos', 'Ver pedidos'),
+(79009, 'pedidos.crear', 'pedidos', 'Crear pedidos en borrador'),
+(79010, 'pedidos.editar', 'pedidos', 'Editar pedidos en borrador'),
+(79011, 'pedidos.eliminar', 'pedidos', 'Eliminar pedidos en borrador'),
+(79012, 'pedidos.procesar', 'pedidos', 'Procesar pedidos y afectar inventario'),
+(79013, 'pedidos.revertir', 'pedidos', 'Revertir pedidos en borrador o procesadas');
 
 -- --------------------------------------------------------
 
@@ -691,22 +907,14 @@ CREATE TABLE `productos` (
   `imagen` varchar(150) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `productos`
 --
 
 INSERT INTO `productos` (`id`, `producto_base_id`, `es_base`, `idestatus`, `idcategoria`, `idsubcategoria`, `idmarca`, `idmodelo`, `idcolor`, `idtalla`, `idunidad`, `nombre`, `descripcion`, `sku_base`, `codigo_producto`, `codigo_detalle`, `codigo_barras`, `tipo`, `estrellas`, `costo`, `precio`, `preciofull`, `stock`, `stock_inicial`, `stock_minimo`, `stock_maximo`, `unidad_medida`, `imagen`, `created_at`, `updated_at`) VALUES
-(447, NULL, 1, 1, 9, 36, 1, 2, 1, 1, 1, 'BODY', 'BODY MODELO 1', 'P-00447XX', 'P-00447XX', NULL, NULL, NULL, '5', 0.00, 0.00, 0.00, 0, 0, 10, 100, 'UND', 'prod_447_9b37ab7e.jpg', '2026-11-26 14:59:10', '2026-11-27 13:41:03'),
-(453, 447, 0, 1, 9, 36, 1, 2, 10, 3, 1, 'BODY', 'BODY MODELO 1', 'P-00453', 'P-00447XX', 'P-00447XX-D453', NULL, NULL, '5', 10.00, 20.00, 15.00, 599, 0, 10, 100, 'UND', 'prod_447_c3aff051.jpg', '2026-11-26 17:57:19', '2026-12-01 00:50:17'),
-(457, NULL, 1, 1, 10, 37, 69, 2, 1, 1, 1, 'WILMER', 'WILMER VARGAS ORTEGA', 'P-00457', 'P-00457', NULL, NULL, NULL, '5', 0.00, 0.00, 0.00, 0, 0, 10, 200, 'UND', 'prod_457_b2ba4b84.jpg', '2026-11-27 17:21:35', '2026-11-27 17:25:14'),
-(458, 457, 0, 1, 10, 37, 69, 2, 16, 5, 1, 'WILMER', 'WILMER VARGAS ORTEGA', 'P-00458', 'P-00457', 'P-00457-D458', NULL, NULL, '5', 10.00, 20.00, 15.00, 1, 19, 10, 200, 'UND', 'sin-foto.png', '2026-11-27 17:21:35', '2026-11-30 18:58:07'),
-(460, 457, 0, 1, 10, 37, 69, 2, 16, 5, 1, 'WILMER', 'WILMER VARGAS ORTEGA', 'P-00460', 'P-00457', 'P-00457-D460', NULL, NULL, '5', 10.00, 20.00, 15.00, 11, 11, 10, 200, 'UND', 'prod_457_b2ba4b84.jpg', '2026-11-27 18:24:39', '2026-11-30 18:57:44'),
-(461, NULL, 1, 1, 9, 36, 69, 3, 1, 1, 1, 'MIA PELEY', 'ESTA ES MIA LA HIJA DE MICHELLE', 'P-00461', 'P-00461', NULL, NULL, NULL, '5', 0.00, 0.00, 0.00, 0, 0, 100, 1, 'UND', 'prod_461_a73d0dec.jpg', '2026-12-01 00:49:46', '2026-12-01 00:49:47'),
-(462, 461, 0, 1, 9, 36, 69, 3, 16, 5, 1, 'MIA PELEY', 'ESTA ES MIA LA HIJA DE MICHELLE', 'P-00462', 'P-00461', 'P-00461-D462', NULL, NULL, '5', 9.00, 10.00, 11.00, 200, 200, 100, 1, 'UND', 'sin-foto.png', '2026-12-01 00:49:46', '2026-12-01 01:08:34'),
-(463, 461, 0, 1, 9, 36, 69, 3, 16, 5, 1, 'MIA PELEY', 'ESTA ES MIA LA HIJA DE MICHELLE', 'P-00463', 'P-00461', 'P-00461-D463', NULL, NULL, '5', 9.00, 10.00, 11.00, 50, 50, 100, 1, 'UND', 'prod_461_a73d0dec.jpg', '2026-12-01 00:54:32', '2026-12-01 01:09:43'),
-(464, 461, 0, 1, 9, 36, 69, 3, 17, 5, 1, 'MIA PELEY', 'ESTA ES MIA LA HIJA DE MICHELLE', 'P-00464', 'P-00461', 'P-00461-D464', NULL, NULL, '5', 9.00, 10.00, 11.00, 25, 25, 100, 1, 'UND', 'prod_461_a73d0dec.jpg', '2026-12-01 01:11:17', '2026-12-01 01:11:17');
+(495, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'BLUSA CORTA', 'BLUSA A LA MEDIDA CORTAS', 'P-00495', 'P-00495', NULL, NULL, NULL, '5', 6.00, 12.00, 11.00, 0, 0, 1, 100, 'UND', 'prod_495_9f26a42c.jpg', '2026-12-04 17:56:50', '2026-12-04 17:56:50');
 
 -- --------------------------------------------------------
 
@@ -725,19 +933,52 @@ CREATE TABLE `producto_almacen` (
   `idestatus` int(11) NOT NULL DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `producto_almacen`
 --
 
 INSERT INTO `producto_almacen` (`id`, `producto_id`, `almacen_id`, `sku_almacen`, `ubicacion_preferida_id`, `stock_minimo`, `stock_maximo`, `idestatus`, `created_at`, `updated_at`) VALUES
-(569, 460, 1, 'ALM01-P-00460', 1, 0, NULL, 1, '2026-11-27 18:24:39', '2026-11-27 18:24:39'),
-(573, 458, 1, 'ALM01-P-00458', 1, 0, NULL, 1, '2026-11-30 18:07:00', '2026-11-30 18:07:00'),
-(575, 462, 1, 'ALM01-P-00462', 1, 0, NULL, 1, '2026-12-01 00:49:46', '2026-12-01 00:49:46'),
-(576, 453, 6, 'ALM02-P-00453', 13, 0, NULL, 1, '2026-12-01 00:50:17', '2026-12-01 00:50:17'),
-(577, 463, 1, 'ALM01-P-00463', 1, 0, NULL, 1, '2026-12-01 00:54:32', '2026-12-01 00:54:32'),
-(578, 464, 1, 'ALM01-P-00464', 1, 0, NULL, 1, '2026-12-01 01:11:17', '2026-12-01 01:11:17');
+(620, 502, 1, 'ALM01-', 1, 0, NULL, 1, '2026-12-04 17:56:50', '2026-12-04 17:56:50'),
+(621, 503, 1, 'ALM01--503', 1, 0, NULL, 1, '2026-12-04 20:46:56', '2026-12-04 20:46:56'),
+(622, 504, 1, 'ALM01--504', 1, 0, NULL, 1, '2026-12-04 20:47:48', '2026-12-04 20:47:48');
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `producto_detalles`
+--
+
+CREATE TABLE `producto_detalles` (
+  `id` int(11) NOT NULL,
+  `producto_id` int(11) NOT NULL,
+  `sku` varchar(64) DEFAULT NULL,
+  `codigo_detalle` varchar(64) DEFAULT NULL,
+  `codigo_barras` varchar(64) DEFAULT NULL,
+  `idcolor` int(11) DEFAULT 1,
+  `idtalla` int(11) DEFAULT 1,
+  `costo` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `precio` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `preciofull` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `stock` int(11) NOT NULL DEFAULT 0,
+  `stock_inicial` int(11) NOT NULL DEFAULT 0,
+  `stock_minimo` int(11) NOT NULL DEFAULT 0,
+  `stock_maximo` int(11) DEFAULT NULL,
+  `idestatus` int(11) NOT NULL DEFAULT 1,
+  `legacy_producto_id` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `producto_detalles`
+--
+
+INSERT INTO `producto_detalles` (`id`, `producto_id`, `sku`, `codigo_detalle`, `codigo_barras`, `idcolor`, `idtalla`, `costo`, `precio`, `preciofull`, `stock`, `stock_inicial`, `stock_minimo`, `stock_maximo`, `idestatus`, `legacy_producto_id`, `created_at`, `updated_at`) VALUES
+(502, 495, 'TMP-A56E695B-1', 'P-00495-D502', NULL, 20, 3, 6.00, 12.00, 11.00, 32, 10, 1, 100, 1, NULL, '2026-12-04 17:56:50', '2026-12-04 20:16:11'),
+(503, 495, 'TMP-8A744AF7-2', 'P-00495-D503', NULL, 13, 3, 6.00, 12.00, 11.00, 10, 10, 1, 100, 1, NULL, '2026-12-04 20:46:55', '2026-12-04 20:46:56'),
+(504, 495, 'TMP-7F284360-3', 'P-00495-D504', NULL, 12, 3, 6.00, 12.00, 11.00, 10, 10, 1, 100, 1, NULL, '2026-12-04 20:47:48', '2026-12-04 20:47:48');
 
 -- --------------------------------------------------------
 
@@ -751,19 +992,42 @@ CREATE TABLE `producto_imagenes` (
   `imagen` varchar(150) NOT NULL,
   `orden` int(11) NOT NULL DEFAULT 0,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `producto_imagenes`
 --
 
 INSERT INTO `producto_imagenes` (`id`, `producto_id`, `imagen`, `orden`, `created_at`) VALUES
-(10, 447, 'prod_447_9b37ab7e.jpg', 0, '2026-11-26 19:10:07'),
-(11, 447, 'prod_447_86783c87.jpg', 1, '2026-11-26 19:10:07'),
-(12, 457, 'prod_457_b2ba4b84.jpg', 0, '2026-11-27 17:21:35'),
-(13, 457, 'prod_457_833ba986.jpg', 1, '2026-11-27 17:21:35'),
-(14, 457, 'prod_457_bf93ee36.jpg', 2, '2026-11-27 17:21:35'),
-(15, 461, 'prod_461_a73d0dec.jpg', 0, '2026-12-01 00:49:47');
+(29, 495, 'prod_495_9f26a42c.jpg', 0, '2026-12-04 17:56:50');
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `proveedores`
+--
+
+CREATE TABLE `proveedores` (
+  `id` int(11) NOT NULL,
+  `codigo` varchar(30) DEFAULT NULL,
+  `nombre` varchar(150) NOT NULL,
+  `rif` varchar(30) DEFAULT NULL,
+  `telefono` varchar(30) DEFAULT NULL,
+  `email` varchar(120) DEFAULT NULL,
+  `direccion` text DEFAULT NULL,
+  `contacto` varchar(120) DEFAULT NULL,
+  `observaciones` text DEFAULT NULL,
+  `idestatus` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `proveedores`
+--
+
+INSERT INTO `proveedores` (`id`, `codigo`, `nombre`, `rif`, `telefono`, `email`, `direccion`, `contacto`, `observaciones`, `idestatus`, `created_at`, `updated_at`) VALUES
+(10004, 'PROV-001', 'EDUARDO LUIS VARGAS', NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-04 18:04:54', '2026-12-04 18:04:54');
 
 -- --------------------------------------------------------
 
@@ -776,7 +1040,7 @@ CREATE TABLE `roles` (
   `name` varchar(60) NOT NULL,
   `description` varchar(255) NOT NULL DEFAULT '',
   `created_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `roles`
@@ -797,7 +1061,7 @@ INSERT INTO `roles` (`id`, `name`, `description`, `created_at`) VALUES
 CREATE TABLE `role_permissions` (
   `role_id` int(10) UNSIGNED NOT NULL,
   `permission_id` int(10) UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `role_permissions`
@@ -857,6 +1121,26 @@ INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
 (1, 51),
 (1, 52),
 (1, 53),
+(1, 76),
+(1, 77),
+(1, 78),
+(1, 79),
+(1, 80),
+(1, 81),
+(1, 82),
+(1, 83),
+(1, 84),
+(1, 85),
+(1, 79004),
+(1, 79005),
+(1, 79006),
+(1, 79007),
+(1, 79008),
+(1, 79009),
+(1, 79010),
+(1, 79011),
+(1, 79012),
+(1, 79013),
 (2, 1),
 (2, 2),
 (2, 3),
@@ -893,6 +1177,22 @@ INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
 (2, 45),
 (2, 46),
 (2, 47),
+(2, 76),
+(2, 77),
+(2, 78),
+(2, 80),
+(2, 81),
+(2, 82),
+(2, 84),
+(2, 85),
+(2, 79004),
+(2, 79005),
+(2, 79006),
+(2, 79008),
+(2, 79009),
+(2, 79010),
+(2, 79012),
+(2, 79013),
 (3, 1),
 (3, 5),
 (3, 7),
@@ -904,6 +1204,10 @@ INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
 (3, 29),
 (3, 30),
 (3, 44),
+(3, 76),
+(3, 80),
+(3, 79004),
+(3, 79008),
 (4, 1),
 (4, 5),
 (4, 7),
@@ -916,7 +1220,11 @@ INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
 (4, 30),
 (4, 33),
 (4, 37),
-(4, 44);
+(4, 44),
+(4, 76),
+(4, 80),
+(4, 79004),
+(4, 79008);
 
 -- --------------------------------------------------------
 
@@ -929,7 +1237,7 @@ CREATE TABLE `subcategorias` (
   `idcategoria` int(11) NOT NULL,
   `idestatus` int(11) NOT NULL,
   `nombre` varchar(100) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `subcategorias`
@@ -954,7 +1262,7 @@ CREATE TABLE `tallas` (
   `orden` int(11) NOT NULL DEFAULT 0,
   `idestatus` int(11) NOT NULL DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `tallas`
@@ -994,7 +1302,7 @@ CREATE TABLE `tasas_cambio` (
   `vigente_desde` datetime NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `tasas_cambio`
@@ -1015,7 +1323,23 @@ INSERT INTO `tasas_cambio` (`id`, `moneda`, `moneda_base`, `tasa`, `fuente`, `vi
 (69, 'VES', 'AJU', 1025.00, 'ajustada', '2026-11-30 00:00:00', '2026-11-30 14:40:22', '2026-11-30 14:40:22'),
 (70, 'VES', 'USD', 928.55, 'bcv', '2026-11-30 00:00:00', '2026-11-30 14:40:34', '2026-11-30 14:40:34'),
 (71, 'VES', 'EUR', 1012.51, 'bcv', '2026-12-01 00:00:00', '2026-11-30 23:13:38', '2026-11-30 23:13:38'),
-(72, 'VES', 'AJU', 1025.00, 'ajustada', '2026-12-01 00:00:00', '2026-11-30 23:13:39', '2026-11-30 23:13:39');
+(72, 'VES', 'AJU', 1025.00, 'ajustada', '2026-12-01 00:00:00', '2026-11-30 23:13:39', '2026-11-30 23:13:39'),
+(73, 'VES', 'USDT', 1056.38, 'usdt', '2026-12-01 00:00:00', '2026-12-01 12:12:56', '2026-12-01 12:12:56'),
+(74, 'VES', 'AJU', 1030.00, 'ajustada', '2026-12-01 12:14:00', '2026-12-01 12:14:51', '2026-12-01 12:14:51'),
+(75, 'VES', 'USD', 932.09, 'bcv', '2026-12-02 00:00:00', '2026-12-02 12:20:20', '2026-12-02 12:20:20'),
+(76, 'VES', 'EUR', 1012.29, 'bcv', '2026-12-02 00:00:00', '2026-12-02 12:20:20', '2026-12-02 12:20:20'),
+(77, 'VES', 'USDT', 1063.00, 'usdt', '2026-12-02 00:00:00', '2026-12-02 12:20:20', '2026-12-02 12:20:20'),
+(78, 'VES', 'AJU', 1030.00, 'ajustada', '2026-12-02 00:00:00', '2026-12-02 12:20:20', '2026-12-02 12:20:20'),
+(79, 'VES', 'AJU', 1050.00, 'ajustada', '2026-12-02 12:20:00', '2026-12-02 12:20:41', '2026-12-02 12:20:41'),
+(80, 'VES', 'USDT', 1078.37, 'usdt', '2026-12-03 00:00:00', '2026-12-03 12:20:12', '2026-12-03 12:20:12'),
+(81, 'VES', 'USD', 934.30, 'bcv', '2026-12-03 00:00:00', '2026-12-03 12:20:12', '2026-12-03 12:20:12'),
+(82, 'VES', 'EUR', 1014.66, 'bcv', '2026-12-03 00:00:00', '2026-12-03 12:20:12', '2026-12-03 12:20:12'),
+(83, 'VES', 'AJU', 1050.00, 'ajustada', '2026-12-03 00:00:00', '2026-12-03 12:20:12', '2026-12-03 12:20:12'),
+(85, 'VES', 'EUR', 1012.07, 'bcv', '2026-12-04 00:00:00', '2026-12-04 13:08:03', '2026-12-04 13:08:03'),
+(86, 'VES', 'USDT', 1085.00, 'usdt', '2026-12-04 00:00:00', '2026-12-04 13:08:04', '2026-12-04 13:08:04'),
+(87, 'VES', 'AJU', 1050.00, 'ajustada', '2026-12-04 00:00:00', '2026-12-04 13:08:04', '2026-12-04 13:08:04'),
+(88, 'VES', 'USD', 935.48, 'bcv', '2026-12-04 00:00:00', '2026-12-04 14:54:28', '2026-12-04 14:54:28'),
+(89, 'VES', 'AJU', 1050.00, 'ajustada', '2026-12-04 19:49:00', '2026-12-04 19:50:01', '2026-12-04 19:50:01');
 
 -- --------------------------------------------------------
 
@@ -1030,7 +1354,7 @@ CREATE TABLE `tipos_ubicacion` (
   `orden` int(11) NOT NULL DEFAULT 0,
   `prefijo` varchar(5) DEFAULT NULL,
   `descripcion` varchar(120) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `tipos_ubicacion`
@@ -1077,7 +1401,7 @@ CREATE TABLE `ubicaciones` (
   `idestatus` int(11) NOT NULL DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `ubicaciones`
@@ -1085,14 +1409,7 @@ CREATE TABLE `ubicaciones` (
 
 INSERT INTO `ubicaciones` (`id`, `almacen_id`, `vitrina`, `caja`, `posicion`, `nivel`, `estante`, `pasillo`, `sector`, `zona`, `area`, `general`, `idtipo_ubicacion`, `codigo`, `nombre`, `ruta`, `ruta_nombre`, `profundidad`, `es_default`, `idestatus`, `created_at`, `updated_at`) VALUES
 (1, 1, '', '', '', '', '', '', '', '', '', 'General', 1, 'GEN', 'General', 'General', 'General', 0, 1, 1, '2026-10-29 22:22:09', '2026-12-01 00:09:50'),
-(2, 1, '', '', '', '', '', '', '', '', 'Zona A', '', 10, 'ZONA-A', 'Zona A', 'Zona A', 'Zona A', 1, 0, 1, '2026-10-29 22:22:09', '2026-12-01 00:09:50'),
-(3, 1, '', '', '', '', '', '', '', 'Pasillo 1', 'Zona A', '', 2, 'PAS-01', 'Pasillo 1', 'Zona A/Pasillo 1', 'Zona A › Pasillo 1', 2, 0, 1, '2026-10-29 22:22:09', '2026-12-01 00:09:50'),
-(4, 1, '', '', '', '', '', '', 'Estante 1', 'Pasillo 1', 'Zona A', '', 3, 'EST-01', 'Estante 1', 'Zona A/Pasillo 1/Estante 1', 'Zona A › Pasillo 1 › Estante 1', 3, 0, 1, '2026-10-29 22:22:09', '2026-12-01 00:09:50'),
-(5, 1, '', '', '', '', '', 'Nivel 1', 'Estante 1', 'Pasillo 1', 'Zona A', '', 4, 'NIV-01', 'Nivel 1', 'Zona A/Pasillo 1/Estante 1/Nivel 1', 'Zona A › Pasillo 1 › Estante 1 › Nivel 1', 4, 0, 1, '2026-10-29 22:22:09', '2026-12-01 00:09:50'),
-(13, 6, '', '', '', '', '', '', '', '', '', 'General', 1, 'GEN', 'General', 'General', 'General', 0, 1, 1, '2026-11-24 20:34:34', '2026-12-01 00:09:50'),
-(15, 7, '', '', '', '', '', '', '', '', '', 'General', 1, 'GEN', 'General', 'General', 'General', 0, 1, 1, '2026-11-27 17:17:57', '2026-12-01 00:09:50'),
-(96, 1, '', '', '', '', '', '', '', '', 'AREA 1', '', 10, 'ARE-01', 'AREA 1', 'AREA 1', 'AREA 1', 1, 0, 1, '2026-12-01 00:43:11', '2026-12-01 00:43:11'),
-(97, 1, 'VITRINA NN', 'CAJA NN', 'POSICION NN', 'NIVEL NN', 'ESTANTE NN', 'PASILLO NN', 'SECTOR NN', 'ZONA NN', 'AREA NN', '', 9, 'VIT-01', 'VITRINA NN', 'AREA NN/ZONA NN/SECTOR NN/PASILLO NN/ESTANTE NN/NIVEL NN/POSICION NN/CAJA NN/VITRINA NN', 'AREA NN › ZONA NN › SECTOR NN › PASILLO NN › ESTANTE NN › NIVEL NN › POSICION NN › CAJA NN › VITRINA NN', 9, 0, 1, '2026-12-01 00:46:08', '2026-12-01 00:46:08');
+(109, 1, '', '', '', '', '', '', '', '', 'AREA 1', '', 10, 'ARE-01', 'AREA 1', 'AREA 1', 'AREA 1', 1, 0, 1, '2026-12-02 15:29:12', '2026-12-02 15:29:12');
 
 -- --------------------------------------------------------
 
@@ -1107,7 +1424,7 @@ CREATE TABLE `unidades` (
   `idestatus` int(11) NOT NULL DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `unidades`
@@ -1144,15 +1461,15 @@ CREATE TABLE `users` (
   `last_login` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `users`
 --
 
 INSERT INTO `users` (`id`, `full_name`, `email`, `password_hash`, `is_active`, `is_staff`, `is_superuser`, `last_login`, `created_at`, `updated_at`) VALUES
-(1, 'Wilmer Vargas', 'wilmere.vargas@gmail.com', '$argon2id$v=19$m=65536,t=4,p=1$WlNoV3kyUGVqZUJJUklCVg$3YBsArJK1BF3jprph0L2qcXEBy5FHFhmjyOr8pDDlAM', 1, 1, 1, '2026-11-30 19:13:12', '2026-11-23 10:42:59', '2026-11-30 19:13:12'),
-(7, 'Michelle Vargas', 'miichevargas46@gmail.com', '$argon2id$v=19$m=65536,t=4,p=1$aGFPcFg1OHlmZTBJRi9YbA$F+uHFeE39vjvg9Q1spJOLkpz6O21Ampjo3rQrpmuEPM', 1, 1, 0, '2026-11-30 11:22:23', '2026-11-30 11:19:30', '2026-11-30 11:22:23');
+(1, 'Wilmer Vargas', 'wilmere.vargas@gmail.com', '$argon2id$v=19$m=65536,t=4,p=1$WlNoV3kyUGVqZUJJUklCVg$3YBsArJK1BF3jprph0L2qcXEBy5FHFhmjyOr8pDDlAM', 1, 1, 1, '2026-12-04 16:53:12', '2026-11-23 10:42:59', '2026-12-04 16:53:12'),
+(7, 'Michelle Vargas', 'miichevargas46@gmail.com', '$argon2id$v=19$m=65536,t=4,p=1$TDBqeXRocG9ObWpxM0hBdg$sR6LA8ZG23g2KLfSQB///GP0qj0a/LteQ2YdabalFR4', 1, 1, 0, '2026-12-04 11:31:22', '2026-11-30 11:19:30', '2026-12-04 11:31:22');
 
 -- --------------------------------------------------------
 
@@ -1164,7 +1481,7 @@ CREATE TABLE `user_permissions` (
   `user_id` int(10) UNSIGNED NOT NULL,
   `permission_id` int(10) UNSIGNED NOT NULL,
   `allowed` tinyint(1) NOT NULL DEFAULT 1
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1175,7 +1492,7 @@ CREATE TABLE `user_permissions` (
 CREATE TABLE `user_roles` (
   `user_id` int(10) UNSIGNED NOT NULL,
   `role_id` int(10) UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `user_roles`
@@ -1200,7 +1517,7 @@ CREATE TABLE `usuarios` (
   `rol` enum('admin','superadmin','operador') DEFAULT 'admin',
   `telefono` varchar(20) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `usuarios`
@@ -1333,7 +1650,8 @@ ALTER TABLE `categorias`
 --
 ALTER TABLE `clientes`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `email` (`email`);
+  ADD UNIQUE KEY `email` (`email`),
+  ADD UNIQUE KEY `uq_clientes_codigo` (`codigo`);
 
 --
 -- Indices de la tabla `colores`
@@ -1360,6 +1678,39 @@ ALTER TABLE `combo_detalle`
   ADD UNIQUE KEY `uq_combo_producto` (`combo_id`,`producto_id`),
   ADD KEY `idx_combo_detalle_combo` (`combo_id`),
   ADD KEY `idx_combo_detalle_producto` (`producto_id`);
+
+--
+-- Indices de la tabla `compras`
+--
+ALTER TABLE `compras`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_compra_numero` (`numero_compra`),
+  ADD KEY `idx_compra_proveedor` (`proveedor_id`),
+  ADD KEY `idx_compra_almacen` (`almacen_id`),
+  ADD KEY `idx_compra_ubicacion` (`ubicacion_id`),
+  ADD KEY `idx_compra_estado` (`estado`),
+  ADD KEY `idx_compra_fecha` (`fecha_compra`),
+  ADD KEY `idx_compra_usuario` (`usuario_id`),
+  ADD KEY `fk_compra_procesado_por` (`procesado_por`),
+  ADD KEY `fk_compra_anulado_por` (`anulado_por`);
+
+--
+-- Indices de la tabla `compra_detalle`
+--
+ALTER TABLE `compra_detalle`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_compra_detalle_compra` (`compra_id`),
+  ADD KEY `idx_compra_detalle_producto` (`producto_id`);
+
+--
+-- Indices de la tabla `deudas_cobros`
+--
+ALTER TABLE `deudas_cobros`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_dc_pedido` (`pedido_id`),
+  ADD KEY `idx_dc_cliente` (`cliente_id`),
+  ADD KEY `idx_dc_estado` (`estado`),
+  ADD KEY `idx_dc_tipo` (`tipo_pago`);
 
 --
 -- Indices de la tabla `dolar`
@@ -1443,13 +1794,39 @@ ALTER TABLE `movimientos_inventario`
   ADD KEY `idx_mov_tipo` (`tipo`,`created_at`),
   ADD KEY `fk_mov_ubicacion_origen` (`ubicacion_origen_id`),
   ADD KEY `fk_mov_ubicacion_destino` (`ubicacion_destino_id`),
-  ADD KEY `fk_mov_usuario` (`usuario_id`);
+  ADD KEY `fk_mov_usuario` (`usuario_id`),
+  ADD KEY `idx_mov_origen` (`origen_tipo`,`origen_id`);
 
 --
 -- Indices de la tabla `pedidos`
 --
 ALTER TABLE `pedidos`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_pedidos_numero` (`numero_pedido`);
+
+--
+-- Indices de la tabla `pedidos_pagos_legado`
+--
+ALTER TABLE `pedidos_pagos_legado`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_ppl_pedido` (`pedido_id`);
+
+--
+-- Indices de la tabla `pedido_cuotas_legado`
+--
+ALTER TABLE `pedido_cuotas_legado`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_pedido_cuotas_pedido` (`pedido_id`);
+
+--
+-- Indices de la tabla `pedido_detalle`
+--
+ALTER TABLE `pedido_detalle`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_pdet_pedido` (`pedido_id`),
+  ADD KEY `idx_pdet_producto` (`producto_id`),
+  ADD KEY `fk_pdet_almacen` (`almacen_id`),
+  ADD KEY `fk_pdet_ubicacion` (`ubicacion_id`);
 
 --
 -- Indices de la tabla `permissions`
@@ -1491,11 +1868,31 @@ ALTER TABLE `producto_almacen`
   ADD KEY `idx_pa_estatus` (`idestatus`);
 
 --
+-- Indices de la tabla `producto_detalles`
+--
+ALTER TABLE `producto_detalles`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_pd_producto` (`producto_id`),
+  ADD KEY `idx_pd_sku` (`sku`),
+  ADD KEY `idx_pd_estatus` (`idestatus`),
+  ADD KEY `idx_pd_legacy` (`legacy_producto_id`);
+
+--
 -- Indices de la tabla `producto_imagenes`
 --
 ALTER TABLE `producto_imagenes`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_pi_producto` (`producto_id`,`orden`);
+
+--
+-- Indices de la tabla `proveedores`
+--
+ALTER TABLE `proveedores`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_proveedor_codigo` (`codigo`),
+  ADD KEY `idx_proveedor_nombre` (`nombre`),
+  ADD KEY `idx_proveedor_rif` (`rif`),
+  ADD KEY `idx_proveedor_estatus` (`idestatus`);
 
 --
 -- Indices de la tabla `roles`
@@ -1603,7 +2000,7 @@ ALTER TABLE `usuarios`
 -- AUTO_INCREMENT de la tabla `almacenes`
 --
 ALTER TABLE `almacenes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=25;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=34;
 
 --
 -- AUTO_INCREMENT de la tabla `carritos`
@@ -1621,7 +2018,7 @@ ALTER TABLE `categorias`
 -- AUTO_INCREMENT de la tabla `clientes`
 --
 ALTER TABLE `clientes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT de la tabla `colores`
@@ -1633,13 +2030,31 @@ ALTER TABLE `colores`
 -- AUTO_INCREMENT de la tabla `combos`
 --
 ALTER TABLE `combos`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
 
 --
 -- AUTO_INCREMENT de la tabla `combo_detalle`
 --
 ALTER TABLE `combo_detalle`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=53;
+
+--
+-- AUTO_INCREMENT de la tabla `compras`
+--
+ALTER TABLE `compras`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=36;
+
+--
+-- AUTO_INCREMENT de la tabla `compra_detalle`
+--
+ALTER TABLE `compra_detalle`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=46;
+
+--
+-- AUTO_INCREMENT de la tabla `deudas_cobros`
+--
+ALTER TABLE `deudas_cobros`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=37;
 
 --
 -- AUTO_INCREMENT de la tabla `dolar`
@@ -1651,7 +2066,7 @@ ALTER TABLE `dolar`
 -- AUTO_INCREMENT de la tabla `empresa_documentos`
 --
 ALTER TABLE `empresa_documentos`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT de la tabla `empresa_registros_mercantiles`
@@ -1669,7 +2084,7 @@ ALTER TABLE `estatus`
 -- AUTO_INCREMENT de la tabla `inventario`
 --
 ALTER TABLE `inventario`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=579;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=613;
 
 --
 -- AUTO_INCREMENT de la tabla `items_carrito`
@@ -1699,37 +2114,67 @@ ALTER TABLE `modelos`
 -- AUTO_INCREMENT de la tabla `movimientos_inventario`
 --
 ALTER TABLE `movimientos_inventario`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=617;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=763;
 
 --
 -- AUTO_INCREMENT de la tabla `pedidos`
 --
 ALTER TABLE `pedidos`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=118;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=151;
+
+--
+-- AUTO_INCREMENT de la tabla `pedidos_pagos_legado`
+--
+ALTER TABLE `pedidos_pagos_legado`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
+-- AUTO_INCREMENT de la tabla `pedido_cuotas_legado`
+--
+ALTER TABLE `pedido_cuotas_legado`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=35;
+
+--
+-- AUTO_INCREMENT de la tabla `pedido_detalle`
+--
+ALTER TABLE `pedido_detalle`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=64;
 
 --
 -- AUTO_INCREMENT de la tabla `permissions`
 --
 ALTER TABLE `permissions`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=70;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=185324;
 
 --
 -- AUTO_INCREMENT de la tabla `productos`
 --
 ALTER TABLE `productos`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=465;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=496;
 
 --
 -- AUTO_INCREMENT de la tabla `producto_almacen`
 --
 ALTER TABLE `producto_almacen`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=579;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=623;
+
+--
+-- AUTO_INCREMENT de la tabla `producto_detalles`
+--
+ALTER TABLE `producto_detalles`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=505;
 
 --
 -- AUTO_INCREMENT de la tabla `producto_imagenes`
 --
 ALTER TABLE `producto_imagenes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=30;
+
+--
+-- AUTO_INCREMENT de la tabla `proveedores`
+--
+ALTER TABLE `proveedores`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10005;
 
 --
 -- AUTO_INCREMENT de la tabla `roles`
@@ -1753,7 +2198,7 @@ ALTER TABLE `tallas`
 -- AUTO_INCREMENT de la tabla `tasas_cambio`
 --
 ALTER TABLE `tasas_cambio`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=73;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=90;
 
 --
 -- AUTO_INCREMENT de la tabla `tipos_ubicacion`
@@ -1765,7 +2210,7 @@ ALTER TABLE `tipos_ubicacion`
 -- AUTO_INCREMENT de la tabla `ubicaciones`
 --
 ALTER TABLE `ubicaciones`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=98;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=112;
 
 --
 -- AUTO_INCREMENT de la tabla `unidades`
@@ -1821,10 +2266,27 @@ ALTER TABLE `combo_detalle`
   ADD CONSTRAINT `fk_combo_detalle_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`);
 
 --
+-- Filtros para la tabla `compras`
+--
+ALTER TABLE `compras`
+  ADD CONSTRAINT `fk_compra_almacen` FOREIGN KEY (`almacen_id`) REFERENCES `almacenes` (`id`),
+  ADD CONSTRAINT `fk_compra_anulado_por` FOREIGN KEY (`anulado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_compra_procesado_por` FOREIGN KEY (`procesado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_compra_proveedor` FOREIGN KEY (`proveedor_id`) REFERENCES `proveedores` (`id`),
+  ADD CONSTRAINT `fk_compra_ubicacion` FOREIGN KEY (`ubicacion_id`) REFERENCES `ubicaciones` (`id`) ON DELETE SET NULL;
+
+--
+-- Filtros para la tabla `compra_detalle`
+--
+ALTER TABLE `compra_detalle`
+  ADD CONSTRAINT `fk_cdet_detalle` FOREIGN KEY (`producto_id`) REFERENCES `producto_detalles` (`id`),
+  ADD CONSTRAINT `fk_compra_detalle_compra` FOREIGN KEY (`compra_id`) REFERENCES `compras` (`id`) ON DELETE CASCADE;
+
+--
 -- Filtros para la tabla `inventario`
 --
 ALTER TABLE `inventario`
-  ADD CONSTRAINT `fk_inventario_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_inv_detalle` FOREIGN KEY (`producto_id`) REFERENCES `producto_detalles` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_inventario_ubicacion` FOREIGN KEY (`ubicacion_id`) REFERENCES `ubicaciones` (`id`);
 
 --
@@ -1860,10 +2322,25 @@ ALTER TABLE `modelos`
 ALTER TABLE `movimientos_inventario`
   ADD CONSTRAINT `fk_mov_almacen_destino` FOREIGN KEY (`almacen_destino_id`) REFERENCES `almacenes` (`id`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_mov_almacen_origen` FOREIGN KEY (`almacen_origen_id`) REFERENCES `almacenes` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_mov_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_mov_detalle` FOREIGN KEY (`producto_id`) REFERENCES `producto_detalles` (`id`),
   ADD CONSTRAINT `fk_mov_ubicacion_destino` FOREIGN KEY (`ubicacion_destino_id`) REFERENCES `ubicaciones` (`id`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_mov_ubicacion_origen` FOREIGN KEY (`ubicacion_origen_id`) REFERENCES `ubicaciones` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_mov_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL;
+  ADD CONSTRAINT `fk_mov_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+--
+-- Filtros para la tabla `pedido_cuotas_legado`
+--
+ALTER TABLE `pedido_cuotas_legado`
+  ADD CONSTRAINT `fk_pedido_cuotas_pedido` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos` (`id`) ON DELETE CASCADE;
+
+--
+-- Filtros para la tabla `pedido_detalle`
+--
+ALTER TABLE `pedido_detalle`
+  ADD CONSTRAINT `fk_pdet_almacen` FOREIGN KEY (`almacen_id`) REFERENCES `almacenes` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_pdet_detalle` FOREIGN KEY (`producto_id`) REFERENCES `producto_detalles` (`id`),
+  ADD CONSTRAINT `fk_pdet_pedido` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_pdet_ubicacion` FOREIGN KEY (`ubicacion_id`) REFERENCES `ubicaciones` (`id`) ON DELETE SET NULL;
 
 --
 -- Filtros para la tabla `productos`
@@ -1884,9 +2361,15 @@ ALTER TABLE `productos`
 --
 ALTER TABLE `producto_almacen`
   ADD CONSTRAINT `fk_pa_almacen` FOREIGN KEY (`almacen_id`) REFERENCES `almacenes` (`id`),
+  ADD CONSTRAINT `fk_pa_detalle` FOREIGN KEY (`producto_id`) REFERENCES `producto_detalles` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_pa_estatus` FOREIGN KEY (`idestatus`) REFERENCES `estatus` (`id`),
-  ADD CONSTRAINT `fk_pa_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_pa_ubicacion` FOREIGN KEY (`ubicacion_preferida_id`) REFERENCES `ubicaciones` (`id`) ON DELETE SET NULL;
+
+--
+-- Filtros para la tabla `producto_detalles`
+--
+ALTER TABLE `producto_detalles`
+  ADD CONSTRAINT `fk_pd_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`) ON DELETE CASCADE;
 
 --
 -- Filtros para la tabla `producto_imagenes`

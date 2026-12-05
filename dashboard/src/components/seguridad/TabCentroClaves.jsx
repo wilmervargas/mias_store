@@ -129,28 +129,28 @@ const ModalResetClave = ({ usuario, onClose }) => {
             </p>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700">
-            <div className="border-b border-gray-100 bg-gray-50/70 px-4 py-2.5 dark:border-gray-800 dark:bg-gray-950/40">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+            <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-950/40">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 Datos de acceso
               </p>
             </div>
             <div className="space-y-2.5 p-4">
               <div>
-                <p className="text-[10px] font-bold text-gray-500">Usuario</p>
-                <p className="text-xs font-semibold text-gray-900 dark:text-white">
+                <p className="text-[10px] font-bold text-slate-500">Usuario</p>
+                <p className="text-xs font-semibold text-slate-900 dark:text-white">
                   {resultado.usuario.full_name}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-bold text-gray-500">Correo</p>
-                <p className="break-all text-xs font-semibold text-gray-900 dark:text-white">
+                <p className="text-[10px] font-bold text-slate-500">Correo</p>
+                <p className="break-all text-xs font-semibold text-slate-900 dark:text-white">
                   {resultado.usuario.email}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-bold text-gray-500">Contraseña temporal</p>
-                <code className="mt-1 block break-all rounded-xl border border-purple-200 bg-purple-50 px-3 py-2 font-mono text-sm font-bold tracking-wide text-purple-800 dark:border-purple-500/30 dark:bg-purple-500/10 dark:text-purple-200">
+                <p className="text-[10px] font-bold text-slate-500">Contraseña temporal</p>
+                <code className="mt-1 block break-all rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 font-mono text-sm font-bold tracking-wide text-indigo-800 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-200">
                   {resultado.clave}
                 </code>
               </div>
@@ -181,7 +181,7 @@ const ModalResetClave = ({ usuario, onClose }) => {
             />
           </Campo>
 
-          <p className="text-[10px] leading-relaxed text-gray-500 dark:text-gray-400">
+          <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
             Al finalizar podrás copiar el correo y la clave para entregarlos de forma segura.
           </p>
         </form>
@@ -298,15 +298,15 @@ const TabCentroClaves = () => {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-black text-gray-900 dark:text-white">Centro de claves y seguridad</h2>
-        <p className="mt-0.5 text-[11px] text-gray-500">
+        <h2 className="text-sm font-black text-slate-900 dark:text-white">Centro de claves y seguridad</h2>
+        <p className="mt-0.5 text-[11px] text-slate-500">
           Protege tu cuenta y administra el restablecimiento de claves
         </p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="overflow-hidden">
-          <div className="bg-gradient-to-br from-pink-500 to-purple-600 px-5 py-5 text-white">
+          <div className="bg-gradient-to-br from-indigo-600 to-indigo-600 px-5 py-5 text-white">
             <div className="flex items-center gap-3">
               <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/25 bg-white/15 text-sm font-black backdrop-blur">
                 {iniciales(usuario?.full_name)}
@@ -329,18 +329,18 @@ const TabCentroClaves = () => {
           </div>
 
           <div className="space-y-2.5 p-4">
-            <div className="flex items-start gap-2 text-[10px] text-gray-600 dark:text-gray-400">
-              <Icono nombre="correo" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400" />
+            <div className="flex items-start gap-2 text-[10px] text-slate-600 dark:text-slate-400">
+              <Icono nombre="correo" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
               <span className="break-all">{usuario?.email}</span>
             </div>
-            <div className="flex items-start gap-2 text-[10px] text-gray-600 dark:text-gray-400">
-              <Icono nombre="refrescar" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400" />
+            <div className="flex items-start gap-2 text-[10px] text-slate-600 dark:text-slate-400">
+              <Icono nombre="refrescar" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
               <span>Último acceso: {formatearFecha(usuario?.last_login)}</span>
             </div>
           </div>
 
-          <div className="border-t border-gray-100 p-4 dark:border-gray-800">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+          <div className="border-t border-slate-100 p-4 dark:border-slate-800">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
               Recomendaciones
             </p>
             <ul className="mt-2 space-y-1.5">
@@ -349,7 +349,7 @@ const TabCentroClaves = () => {
                 'Usa una clave distinta para cada servicio.',
                 'Cámbiala si sospechas que fue expuesta.',
               ].map((texto) => (
-                <li key={texto} className="flex items-start gap-1.5 text-[10px] text-gray-600 dark:text-gray-400">
+                <li key={texto} className="flex items-start gap-1.5 text-[10px] text-slate-600 dark:text-slate-400">
                   <Icono nombre="check" className="mt-0.5 h-3 w-3 shrink-0 text-emerald-500" />
                   <span>{texto}</span>
                 </li>
@@ -395,7 +395,7 @@ const TabCentroClaves = () => {
                 </Campo>
               </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 pt-3.5 dark:border-gray-800">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3.5 dark:border-slate-800">
                 <Boton
                   variante="neutral"
                   icono="deshacer"
@@ -425,8 +425,8 @@ const TabCentroClaves = () => {
             description="Genera una clave temporal y entrégala por un medio seguro."
             action={
               <div className="flex items-center gap-2">
-                <Boton variante="neutral" tamano="sm" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
-                <Boton variante="neutral" tamano="sm" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
+                <Boton variante="exito" tamano="sm" icono="excel" onClick={() => exportar('excel')}>Excel</Boton>
+                <Boton variante="peligro" tamano="sm" icono="pdf" onClick={() => exportar('pdf')}>PDF</Boton>
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
                   <Icono nombre="llave" className="h-3 w-3" />
                   Acceso sensible
@@ -443,18 +443,18 @@ const TabCentroClaves = () => {
               className="max-w-md"
             />
 
-            <div className="max-h-80 overflow-y-auto rounded-2xl border border-gray-200 dark:border-gray-800">
+            <div className="max-h-80 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800">
               {cargandoUsuarios ? (
-                <div className="flex items-center justify-center gap-2 p-8 text-[11px] text-gray-500">
-                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-gray-300 border-t-purple-500 dark:border-gray-600 dark:border-t-purple-400" />
+                <div className="flex items-center justify-center gap-2 p-8 text-[11px] text-slate-500">
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-500 dark:border-slate-600 dark:border-t-indigo-400" />
                   Cargando usuarios...
                 </div>
               ) : filtrados.length === 0 ? (
-                <p className="p-8 text-center text-[11px] text-gray-500">
+                <p className="p-8 text-center text-[11px] text-slate-500">
                   No hay usuarios que coincidan con la búsqueda.
                 </p>
               ) : (
-                <div className="divide-y divide-gray-100 dark:divide-gray-800/60">
+                <div className="divide-y divide-slate-100 dark:divide-slate-800/60">
                   {filtrados.map((item) => {
                     const esSuper = Number(item.is_superuser) === 1;
                     const bloqueo = motivoBloqueo(item);
@@ -463,19 +463,19 @@ const TabCentroClaves = () => {
                     return (
                       <div
                         key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-2 p-3 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40"
+                        className="flex flex-wrap items-center justify-between gap-2 p-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-pink-500 to-purple-600 text-[11px] font-black text-white">
+                          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-600 text-[11px] font-black text-white">
                             {iniciales(item.full_name)}
                           </div>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="truncate text-xs font-bold text-gray-900 dark:text-white">
+                              <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
                                 {item.full_name}
                               </p>
                               {esSuper ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] font-bold text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                                   <Icono nombre="escudo" className="h-2.5 w-2.5" />
                                   Superusuario
                                 </span>
@@ -486,7 +486,7 @@ const TabCentroClaves = () => {
                                 </span>
                               ) : null}
                             </div>
-                            <p className="truncate text-[10px] text-gray-500 dark:text-gray-400">
+                            <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
                               {item.email} · {item.role_label}
                             </p>
                           </div>
@@ -509,7 +509,7 @@ const TabCentroClaves = () => {
               )}
             </div>
 
-            <p className="flex items-start gap-2 text-[10px] leading-relaxed text-gray-500 dark:text-gray-400">
+            <p className="flex items-start gap-2 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
               <Icono nombre="candado" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               El restablecimiento invalida la clave anterior de inmediato. Solo un superusuario
               puede cambiar la clave de otro superusuario.

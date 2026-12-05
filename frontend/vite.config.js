@@ -10,4 +10,15 @@ export default defineConfig({
   css: {
     postcss: {}, // 👈 Blindaje: aísla PostCSS para que no herede la versión vieja de la carpeta superior
   },
+  // Puerto fijo para la tienda: el dashboard usa 5173.
+  // Así el panel de servicios (BK/DH/FR/WS) puede detectar el frontend
+  // sin confundirlo con el propio dashboard.
+  server: {
+    port: 5174,
+    strictPort: true,
+  },
+  preview: {
+    port: 4174,
+    strictPort: true,
+  },
 })

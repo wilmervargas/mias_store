@@ -54,7 +54,7 @@ PASO 3 - FRONTEND (Tienda publica)
         npm install
         npm run dev
 
-  Se abrira en  http://localhost:5173  y consumira la API de
+  Se abrira en  http://localhost:5174  y consumira la API de
   http://localhost:8000.
 
 PASO 4 - DASHBOARD (Panel admin)
@@ -64,7 +64,8 @@ PASO 4 - DASHBOARD (Panel admin)
         npm install
         npm run dev
 
-  Vite usara el siguiente puerto libre (por ejemplo 5174).
+  Se abrira en  http://localhost:5173  (puerto fijo). La tienda queda
+  en 5174 para que el panel de servicios del dashboard las distinga.
 
   Desde el Dashboard puedes crear, editar, desactivar y reactivar
   categorias, marcas y productos; subir imagenes; filtrar y ver
