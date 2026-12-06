@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../services/api';
 import { useToast } from '../ui/ToastProvider';
 import { useConfirm } from '../ui/ConfirmProvider';
@@ -13,7 +13,7 @@ const fmtBs = (v) => `Bs ${new Intl.NumberFormat('es-VE', { minimumFractionDigit
 const fmtTasa = (v) => new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(Number(v || 0));
 const uid = () => Math.random().toString(36).slice(2, 10);
 const grupoVacio = () => ({ _key: uid(), tipo: 'producto', producto_id: '', productoInfo: null, combo_id: '', comboInfo: null, variantes: [], cargandoVars: false });
-const MODO_TASA = { usd_bcv: { label: 'Dólar BCV', base: 'USD' }, eur_bcv: { label: 'Euro BCV', base: 'EUR' }, usdt: { label: 'USDT', base: 'USDT' }, ajuste: { label: 'Ajustada', base: 'AJU' } };
+const MODO_TASA = { usd_bcv: { label: 'DÃ³lar BCV', base: 'USD' }, eur_bcv: { label: 'Euro BCV', base: 'EUR' }, usdt: { label: 'USDT', base: 'USDT' }, ajuste: { label: 'Ajustada', base: 'AJU' } };
 
 export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onGuardado }) {
   const toast = useToast();
@@ -100,17 +100,17 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
         ? `${ubic.almacen_codigo || ''}${ubic.almacen_codigo && ubic.almacen ? ' - ' : ''}${ubic.almacen || ''}`.trim()
         : (spaMatch.codigo || spaMatch.almacen)
           ? `${spaMatch.codigo || ''}${spaMatch.codigo && spaMatch.almacen ? ' - ' : ''}${spaMatch.almacen || ''}`.trim()
-          : (almacenId ? `Almacén #${almacenId}` : '—');
+          : (almacenId ? `AlmacÃ©n #${almacenId}` : 'â€”');
     const ubicacionNombre = (prev?.ruta_nombre || prev?.ubicacion_nombre || prev?.ubicacion_codigo)
       ? (prev.ruta_nombre || prev.ubicacion_nombre || prev.ubicacion_codigo)
-      : (ubic.ruta_nombre || ubic.ruta || ubic.ubicacion_codigo || (ubicacionId ? `Ubicación #${ubicacionId}` : '—'));
+      : (ubic.ruta_nombre || ubic.ruta || ubic.ubicacion_codigo || (ubicacionId ? `UbicaciÃ³n #${ubicacionId}` : 'â€”'));
     return {
       _key: uid(), detalle_id: f.id,
       color: f.color || f.color_nombre || '', color_hex: f.color_hex || f.codigo_hex || '',
       talla: f.talla || f.talla_nombre || '', sku: f.sku_base || f.codigo_detalle || f.codigo_producto || '',
       stock: Number(f.stock || 0),
       almacen_id: almacenId, ubicacion_id: ubicacionId,
-      almacen_nombre: almacenNombre || '—', ubicacion_nombre: ubicacionNombre || '—',
+      almacen_nombre: almacenNombre || 'â€”', ubicacion_nombre: ubicacionNombre || 'â€”',
       cantidad: prev ? Number(prev.cantidad || 0) : 0,
       costo_unitario: prev ? Number(prev.costo_unitario || 0) : Number(f.costo || 0),
       precio: prev && prev.precio != null ? Number(prev.precio) : Number(f.precio || 0),
@@ -214,8 +214,8 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
             _key: uid(), detalle_id: d.producto_id, color: d.color || '', color_hex: d.color_hex || '', talla: d.talla || '',
             sku: d.sku_base || d.codigo_detalle || '', stock: Number(d.producto_stock || 0),
             almacen_id: String(d.almacen_id || ''), ubicacion_id: String(d.ubicacion_id || ''),
-            almacen_nombre: d.almacen_codigo ? `${d.almacen_codigo} - ${d.almacen_nombre || ''}` : (d.almacen_nombre || '—'),
-            ubicacion_nombre: d.ruta_nombre || d.ubicacion_nombre || d.ubicacion_codigo || '—',
+            almacen_nombre: d.almacen_codigo ? `${d.almacen_codigo} - ${d.almacen_nombre || ''}` : (d.almacen_nombre || 'â€”'),
+            ubicacion_nombre: d.ruta_nombre || d.ubicacion_nombre || d.ubicacion_codigo || 'â€”',
             cantidad: Number(d.cantidad || 0), costo_unitario: Number(d.costo_unitario || 0), precio: d.precio != null ? Number(d.precio) : 0, descuento: Number(d.descuento || 0),
           }));
         }
@@ -336,9 +336,9 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
     if (det.length === 0) return 'Coloca cantidad a pedidor en al menos un detalle';
     for (const l of det) {
       if (l.tipo_linea === 'combo') {
-        if (!l.combo_id) return 'Selecciona un combo en una de las líneas';
+        if (!l.combo_id) return 'Selecciona un combo en una de las lÃ­neas';
       } else if (!l.almacen_id) {
-        return 'Un detalle con cantidad no tiene almacén/ubicación asignada';
+        return 'Un detalle con cantidad no tiene almacÃ©n/ubicaciÃ³n asignada';
       }
     }
     for (const g of grupos) {
@@ -367,7 +367,7 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
   const procesarPedido = async () => {
     const err = validar();
     if (err) return toast.dialogo({ titulo: 'Datos incompletos', mensaje: err, tono: 'advertencia' });
-    const ok = await confirmar({ titulo: 'Procesar orden de pedido', mensaje: 'Se procesará el pedido y se descontará del inventario. ¿Continuar?', variante: 'exito', textoConfirmar: 'Sí, procesar', icono: 'check' });
+    const ok = await confirmar({ titulo: 'Procesar orden de pedido', mensaje: 'Se procesarÃ¡ el pedido y se descontarÃ¡ del inventario. Â¿Continuar?', variante: 'exito', textoConfirmar: 'SÃ­, procesar', icono: 'check' });
     if (!ok) return;
     setProcesando(true);
     try {
@@ -394,7 +394,7 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
   return (
     <Modal
       titulo={esVer ? `Pedido ${pedidoEditar?.numero_pedido || ''}` : esEdicion ? `Editar ${pedidoEditar?.numero_pedido || ''}` : 'Nuevo pedido'}
-      subtitulo="Registra el pedido, define tipo de pago, agrega líneas y revisa totales antes de guardar o procesar."
+      subtitulo="Registra el pedido, define tipo de pago, agrega lÃ­neas y revisa totales antes de guardar o procesar."
       icono="pedido" onClose={onClose} maxW="max-w-[96vw]"
       footer={soloLecturaBase ? <Boton variante="neutral" onClick={onClose}>Cerrar</Boton> : (
         <>
@@ -422,10 +422,10 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
           )}
           {esVer && (
             <div className="grid gap-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 p-4 text-sm sm:grid-cols-2 xl:grid-cols-4 border border-slate-200 dark:border-slate-800">
-              <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Nº Orden/Pedido</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{form.numero_pedido || '—'}</p></div>
-              <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Fecha Ord</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{String(form.fecha_pedido||'').slice(0,10).split('-').reverse().join('/') || '—'}</p></div>
-              <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Factura / Fecha</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{form.factura_numero || '—'}{form.fecha_factura ? ` · ${String(form.fecha_factura).slice(0,10).split('-').reverse().join('/')}` : ''}</p></div>
-              <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Tipo de pago</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{form.tipo_pago === 'credito' ? `Crédito (${form.num_cuotas} cuotas / ${form.periodo_dias} días)` : 'Contado'}</p></div>
+              <div><p className="text-[10px] uppercase tracking-wide text-slate-500">NÂº Orden/Pedido</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{form.numero_pedido || 'â€”'}</p></div>
+              <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Fecha Ord</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{String(form.fecha_pedido||'').slice(0,10).split('-').reverse().join('/') || 'â€”'}</p></div>
+              <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Factura / Fecha</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{form.factura_numero || 'â€”'}{form.fecha_factura ? ` Â· ${String(form.fecha_factura).slice(0,10).split('-').reverse().join('/')}` : ''}</p></div>
+              <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Tipo de pago</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{form.tipo_pago === 'credito' ? `CrÃ©dito (${form.num_cuotas} cuotas / ${form.periodo_dias} dÃ­as)` : 'Contado'}</p></div>
                           <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Tipo de entrega</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{form.tipo_entrega || 'Local'}</p></div>
             </div>
           )}
@@ -436,7 +436,7 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
               <p className="text-[11px] text-slate-500">Encabezado, cliente, factura y condiciones de pago.</p>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-[1fr_1fr_1.45fr_1fr_1fr_1fr_1fr] gap-2 items-end">
-              <Campo label="Nº Orden/Pedido"><Input value={form.numero_pedido} onChange={(e) => set('numero_pedido', e.target.value)} disabled={soloLecturaBase} placeholder="Auto" className="!py-2 !h-[34px] !w-full" /></Campo>
+              <Campo label="NÂº Orden/Pedido"><Input value={form.numero_pedido} onChange={(e) => set('numero_pedido', e.target.value)} disabled={soloLecturaBase} placeholder="Auto" className="!py-2 !h-[34px] !w-full" /></Campo>
               <Campo label="Fecha Ord" required><Input type="date" value={form.fecha_pedido} onChange={(e) => set('fecha_pedido', e.target.value)} disabled={soloLecturaBase} className="!py-2 !h-[34px] !min-w-0 !max-w-none !w-full" /></Campo>
               <Campo label="Cliente" required>
                 <Select
@@ -454,12 +454,12 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
                   {clientes.map((p) => <option key={p.id} value={p.id}>{p.nombre}{Number(p.tiene_giftcard) === 1 ? ` (GiftCard ${Number(p.descuento_giftcard || 0)}%)` : ''}</option>)}
                 </Select>
               </Campo>
-              <Campo label="Nº Factura"><Input value={form.factura_numero} onChange={(e) => set('factura_numero', e.target.value)} disabled={soloLecturaBase} className="!py-2 !h-[34px] !w-full" /></Campo>
+              <Campo label="NÂº Factura"><Input value={form.factura_numero} onChange={(e) => set('factura_numero', e.target.value)} disabled={soloLecturaBase} className="!py-2 !h-[34px] !w-full" /></Campo>
               <Campo label="Fecha Factura"><Input type="date" value={form.fecha_factura || ''} onChange={(e) => set('fecha_factura', e.target.value)} disabled={soloLecturaBase} className="!py-2 !h-[34px] !min-w-0 !max-w-none !w-full" /></Campo>
               <Campo label="Tipo de pago">
                 <Select className="!py-2 !h-[34px] !w-full" value={form.tipo_pago} onChange={(e) => set('tipo_pago', e.target.value)} disabled={soloLecturaBase}>
                   <option value="contado">Contado</option>
-                  <option value="credito">Crédito</option>
+                  <option value="credito">CrÃ©dito</option>
                 </Select>
               </Campo>
               <Campo label="Tipo de entrega">
@@ -475,9 +475,9 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
               {form.tipo_pago === 'credito' && (
                 <>
                   <Campo label="Cuotas"><Input type="number" min="1" step="1" className="max-w-[90px]" value={form.num_cuotas} onChange={(e) => set('num_cuotas', e.target.value)} disabled={soloLecturaBase} /></Campo>
-                  <Campo label="Periodo (días)"><Input type="number" min="1" step="1" className="max-w-[90px]" value={form.periodo_dias} onChange={(e) => set('periodo_dias', e.target.value)} disabled={soloLecturaBase} /></Campo>
+                  <Campo label="Periodo (dÃ­as)"><Input type="number" min="1" step="1" className="max-w-[90px]" value={form.periodo_dias} onChange={(e) => set('periodo_dias', e.target.value)} disabled={soloLecturaBase} /></Campo>
                   <div className="col-span-2 md:col-span-4 xl:col-span-4">
-                    <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Programación de cuotas</div>
+                    <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">ProgramaciÃ³n de cuotas</div>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-x-3 gap-y-1 max-h-40 overflow-y-auto pr-1">
                       {cuotasCredito.map((c, idx) => (
                         <div key={idx} className="flex items-center gap-1 text-xs min-w-0">
@@ -494,8 +494,8 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
 
             <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-3 bg-slate-50/40 dark:bg-slate-900/20">
               <div>
-                <h4 className="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">Tasa / Moneda de cálculo</h4>
-                <p className="text-[11px] text-slate-500">Tasas traídas del módulo Divisas y Tasas. No son editables desde el pedido.</p>
+                <h4 className="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">Tasa / Moneda de cÃ¡lculo</h4>
+                <p className="text-[11px] text-slate-500">Tasas traÃ­das del mÃ³dulo Divisas y Tasas. No son editables desde el pedido.</p>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 <Campo label="Modo de tasa">
@@ -505,7 +505,7 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
                     const tasa = Number(tasas[base] || 0);
                     setForm((f) => ({ ...f, modo_tasa: modo, moneda: base === 'AJU' ? 'USD' : base, tasa_cambio: tasa }));
                   }}>
-                    <option value="usd_bcv">Dólar BCV</option>
+                    <option value="usd_bcv">DÃ³lar BCV</option>
                     <option value="eur_bcv">Euro BCV</option>
                     <option value="usdt">USDT</option>
                     <option value="ajuste">Ajustada</option>
@@ -525,15 +525,15 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">Líneas del pedido</h3>
+                <h3 className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">LÃ­neas del pedido</h3>
                 <p className="text-[11px] text-slate-500">Elige producto o combo, indica cantidades y revisa importes.</p>
               </div>
-              {!soloLecturaBase && <Boton variante="neutral" tamano="sm" icono="mas" onClick={agregarGrupo}>Agregar línea</Boton>}
+              {!soloLecturaBase && <Boton variante="neutral" tamano="sm" icono="mas" onClick={agregarGrupo}>Agregar lÃ­nea</Boton>}
             </div>
             {grupos.map((g, idx) => (
               <div key={g._key} className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-3 bg-slate-50/40 dark:bg-slate-900/20">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Línea {idx + 1}</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">LÃ­nea {idx + 1}</span>
                   {!soloLecturaBase && <Boton variante="peligro" tamano="sm" icono="papelera" onClick={() => quitarGrupo(g._key)} disabled={grupos.length === 1}>Quitar</Boton>}
                 </div>
 
@@ -561,7 +561,7 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
                         {g.comboInfo ? (
                           <span className="inline-flex flex-wrap gap-x-3 gap-y-1">
                             <b className="text-slate-700 dark:text-slate-200">{g.comboInfo.nombre}</b>
-                            <span>SKU: <span className="font-mono">{g.comboInfo.sku || '—'}</span></span>
+                            <span>SKU: <span className="font-mono">{g.comboInfo.sku || 'â€”'}</span></span>
                             <span>Disponibles: <b className="text-slate-700 dark:text-slate-200">{Number(g.comboInfo.disponibilidad || 0)}</b></span>
                             <span>Componentes: {g.comboInfo.detalle?.length || 0}</span>
                           </span>
@@ -579,7 +579,7 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
                         </Campo>
                       </div>
                       <div className="md:col-span-6 text-[11px] text-slate-500 pb-1">
-                        {g.productoInfo ? <span className="inline-flex flex-wrap gap-x-3 gap-y-1"><b className="text-slate-700 dark:text-slate-200">{g.productoInfo.nombre}</b><span>Cód: <span className="font-mono">{g.productoInfo.codigo_producto || g.productoInfo.sku_base || '—'}</span></span><span>Cat: {g.productoInfo.categoria || g.productoInfo.categoria_nombre || '—'}</span><span>Marca: {g.productoInfo.marca || g.productoInfo.marca_nombre || '—'}</span></span> : 'Selecciona un producto para ver sus detalles.'}
+                        {g.productoInfo ? <span className="inline-flex flex-wrap gap-x-3 gap-y-1"><b className="text-slate-700 dark:text-slate-200">{g.productoInfo.nombre}</b><span>CÃ³d: <span className="font-mono">{g.productoInfo.codigo_producto || g.productoInfo.sku_base || 'â€”'}</span></span><span>Cat: {g.productoInfo.categoria || g.productoInfo.categoria_nombre || 'â€”'}</span><span>Marca: {g.productoInfo.marca || g.productoInfo.marca_nombre || 'â€”'}</span></span> : 'Selecciona un producto para ver sus detalles.'}
                       </div>
                     </>
                   )}
@@ -606,13 +606,13 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
                             const importe = Math.max(0, Number(v.cantidad || 0) * Number(v.precio || 0) - Number(v.descuento || 0));
                             return (
                               <tr key={v._key} className="border-t border-slate-100 dark:border-slate-800">
-                                <td className="px-2 py-1.5 font-mono text-[10px] text-slate-500">{g.comboInfo?.sku || '—'}</td>
+                                <td className="px-2 py-1.5 font-mono text-[10px] text-slate-500">{g.comboInfo?.sku || 'â€”'}</td>
                                 <td className="px-2 py-1.5 text-right text-slate-500">{Number(g.comboInfo?.disponibilidad || 0).toLocaleString('es-VE')}</td>
                                 <td className="px-2 py-1.5">
                                   <div className="flex flex-wrap gap-1">
                                     {(g.comboInfo?.detalle || []).map((c) => (
                                       <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                                        {Number(c.cantidad || 0)}× {c.producto_nombre}
+                                        {Number(c.cantidad || 0)}Ã— {c.producto_nombre}
                                       </span>
                                     ))}
                                   </div>
@@ -635,8 +635,8 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
                           <tr>
                             <th className="text-left px-2 py-2 font-bold">SKU</th>
                             <th className="text-right px-2 py-2 font-bold">Stock</th>
-                            <th className="text-left px-2 py-2 font-bold">Almacén</th>
-                            <th className="text-left px-2 py-2 font-bold">Ubicación</th>
+                            <th className="text-left px-2 py-2 font-bold">AlmacÃ©n</th>
+                            <th className="text-left px-2 py-2 font-bold">UbicaciÃ³n</th>
                             <th className="text-left px-2 py-2 font-bold">Color / Talla</th>
                             <th className="text-right px-2 py-2 font-bold w-20">Cant.</th>
                             <th className="text-right px-2 py-2 font-bold w-24">Costo</th>
@@ -652,10 +652,10 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
                             const importe = Math.max(0, Number(v.cantidad || 0) * Number(v.precio || 0) - Number(v.descuento || 0));
                             return (
                               <tr key={v._key} className="border-t border-slate-100 dark:border-slate-800">
-                                <td className="px-2 py-1.5 font-mono text-[10px] text-slate-500">{v.sku || '—'}</td>
+                                <td className="px-2 py-1.5 font-mono text-[10px] text-slate-500">{v.sku || 'â€”'}</td>
                                 <td className="px-2 py-1.5 text-right text-slate-500">{Number(v.stock || 0).toLocaleString('es-VE')}</td>
-                                <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">{v.almacen_nombre || '—'}</td>
-                                <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">{v.ubicacion_nombre || '—'}</td>
+                                <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">{v.almacen_nombre || 'â€”'}</td>
+                                <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">{v.ubicacion_nombre || 'â€”'}</td>
                                 <td className="px-2 py-1.5 whitespace-nowrap"><span className="inline-flex items-center gap-2"><span className="inline-block w-2.5 h-2.5 rounded-full border border-slate-300 dark:border-slate-600" style={{ background: v.color_hex || '#d1d5db' }} />{v.color || 'Sin color'}<span className="text-slate-400">/</span>{v.talla || 'Sin talla'}</span></td>
                                 <td className="px-2 py-1.5"><input type="number" min="0" step="1" className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 py-1 text-xs text-right" value={v.cantidad} onChange={(e) => setVariante(g._key, v._key, 'cantidad', e.target.value)} disabled={soloLecturaBase} /></td>
                                 <td className="px-2 py-1.5"><input type="number" min="0" step="0.01" className="w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 px-1.5 py-1 text-xs text-right text-slate-500 dark:text-slate-400" value={v.costo_unitario} disabled readOnly tabIndex={-1} /></td>
@@ -705,3 +705,4 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
     </Modal>
   );
 }
+

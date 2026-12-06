@@ -25,6 +25,7 @@ class DeudaCobro
         'moneda' => "VARCHAR(10) NOT NULL DEFAULT 'USD' AFTER `notas`",
         'tasa_cambio' => "DECIMAL(18,6) NOT NULL DEFAULT 1.000000 AFTER `moneda`",
         'registrado_por' => "INT(11) NULL DEFAULT NULL AFTER `tasa_cambio`",
+        'comprobante' => "VARCHAR(255) NULL DEFAULT NULL AFTER `notas`",
     ];
 
     public static function asegurarTabla(PDO $db): void
@@ -81,6 +82,7 @@ class DeudaCobro
             correo VARCHAR(150) NULL,
             referencia VARCHAR(100) NULL,
             notas TEXT NULL,
+            comprobante VARCHAR(255) NULL,
             moneda VARCHAR(10) NOT NULL DEFAULT 'USD',
             tasa_cambio DECIMAL(18,6) NOT NULL DEFAULT 1,
             registrado_por INT NULL,
@@ -311,6 +313,15 @@ class DeudaCobro
         if ($estado === 'pendiente') $fechaPago = '';
 
         $esPendiente = $estado === 'pendiente';
+        // Comprobante (captura): null = conservar existente, '' = quitar, valor = nuevo nombre.
+        $comprobanteActual = self::textoOVacio($dc['comprobante'] ?? null);
+        $comprobante = $comprobanteActual;
+        if (array_key_exists('comprobante', $datos)) {
+            $comprobante = $esPendiente ? null : self::textoOVacio($datos['comprobante'] ?? null);
+        } elseif ($esPendiente) {
+            $comprobante = null;
+        }
+
         $params = [
             ':estado' => $estado,
             ':monto_pagado' => $montoPagado,
@@ -321,6 +332,7 @@ class DeudaCobro
             ':correo' => $esPendiente ? null : self::textoOVacio($datos['correo'] ?? null),
             ':referencia' => $esPendiente ? null : self::textoOVacio($datos['referencia'] ?? null),
             ':notas' => self::textoOVacio($datos['notas'] ?? null),
+            ':comprobante' => $comprobante,
             ':fecha_pago' => $fechaPago !== '' ? $fechaPago : null,
             ':registrado_por' => isset($datos['usuario_id']) && (int) $datos['usuario_id'] > 0 ? (int) $datos['usuario_id'] : null,
             ':id' => $id,
@@ -336,6 +348,7 @@ class DeudaCobro
                 correo = :correo,
                 referencia = :referencia,
                 notas = :notas,
+                comprobante = :comprobante,
                 fecha_pago = :fecha_pago,
                 registrado_por = :registrado_por
             WHERE id = :id")

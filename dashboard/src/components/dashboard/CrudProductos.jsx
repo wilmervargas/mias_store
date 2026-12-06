@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { api, imagenUrl } from '../../services/api';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useConfirm } from '../ui/ConfirmProvider';
@@ -8,6 +8,7 @@ import ModalPresentacion from './ModalPresentacion';
 import ModalVerProducto from './ModalVerProducto';
 import Boton from '../ui/Boton';
 import PageHeader from '../ui/PageHeader';
+import Icono from '../ui/Icono';
 import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
 import { Input, Select } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
@@ -25,6 +26,57 @@ const filtrosIniciales = {
   stockMin: '',
   solo_agotados: '',
   estatus: '',
+};
+
+// Filtro de color con la bolita del color al lado de cada nombre.
+const FiltroColor = ({ colores, value, onChange }) => {
+  const [abierto, setAbierto] = useState(false);
+  const ref = useRef(null);
+  const seleccionado = colores.find((c) => String(c.id) === String(value));
+
+  useEffect(() => {
+    if (!abierto) return undefined;
+    const fuera = (e) => { if (ref.current && !ref.current.contains(e.target)) setAbierto(false); };
+    document.addEventListener('mousedown', fuera);
+    return () => document.removeEventListener('mousedown', fuera);
+  }, [abierto]);
+
+  return (
+    <div className="relative w-full md:w-40" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setAbierto((v) => !v)}
+        className="w-full inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-900 shadow-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-indigo-400 dark:focus:ring-indigo-500/20"
+      >
+        <span className="inline-block w-3.5 h-3.5 min-w-[14px] min-h-[14px] rounded-full border border-slate-300 dark:border-slate-600 shrink-0" style={{ backgroundColor: seleccionado?.codigo_hex || '#d1d5db' }} />
+        <span className="flex-1 text-left truncate">{seleccionado?.nombre || 'Color'}</span>
+        <Icono nombre="chevronAbajo" className={`w-3.5 h-3.5 text-slate-400 transition ${abierto ? 'rotate-180' : ''}`} />
+      </button>
+      {abierto && (
+        <div className="absolute z-50 mt-1 w-full max-h-56 overflow-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+          <button
+            type="button"
+            onClick={() => { onChange(''); setAbierto(false); }}
+            className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-left hover:bg-slate-50 dark:hover:bg-slate-800 ${!value ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-200'}`}
+          >
+            <span className="inline-block w-3.5 h-3.5 min-w-[14px] min-h-[14px] rounded-full border border-slate-300 bg-slate-100 dark:border-slate-600 dark:bg-slate-700 shrink-0" />
+            <span className="truncate">Todos los colores</span>
+          </button>
+          {colores.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => { onChange(String(c.id)); setAbierto(false); }}
+              className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-left hover:bg-slate-50 dark:hover:bg-slate-800 ${String(value) === String(c.id) ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-200'}`}
+            >
+              <span className="inline-block w-3.5 h-3.5 min-w-[14px] min-h-[14px] rounded-full border border-slate-300 dark:border-slate-600 shrink-0" style={{ backgroundColor: c.codigo_hex || '#d1d5db' }} />
+              <span className="truncate">{c.nombre}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 };
 
 const CrudProductos = () => {
@@ -455,17 +507,11 @@ const CrudProductos = () => {
           <option value="">Marca</option>
           {marcas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
         </Select>
-        <div className="flex items-center gap-1.5 md:w-36">
-          <span className="w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-slate-600 shrink-0" style={{ background: (colores.find((c) => String(c.id) === String(filtros.idcolor))?.codigo_hex) || '#d1d5db' }} />
-          <Select
-            value={filtros.idcolor}
-            onChange={(e) => setFiltros({ ...filtros, idcolor: e.target.value })}
-            className="w-full"
-          >
-            <option value="">Color</option>
-            {colores.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-          </Select>
-        </div>
+        <FiltroColor
+          colores={colores}
+          value={filtros.idcolor}
+          onChange={(idcolor) => setFiltros({ ...filtros, idcolor })}
+        />
         <Select
           value={filtros.idtalla}
           onChange={(e) => setFiltros({ ...filtros, idtalla: e.target.value })}
@@ -680,10 +726,11 @@ const CrudProductos = () => {
                                     </div>
                                   </td>
                                   <td className={`w-[20%] px-2 py-0.5 align-top ${borde}`}>
-                                    <span className="inline-flex items-center gap-1">
+                                    <div className="flex items-center gap-1 min-w-0">
                                       <span className="inline-block h-3.5 w-3.5 min-w-[14px] min-h-[14px] shrink-0 rounded-full border border-slate-300 shadow-sm dark:border-slate-600" style={{ backgroundColor: fila.color_hex || '#d1d5db' }} title={fila.color || ''} />
-                                      <span className="rounded bg-slate-200 px-1 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{fila.talla || '-'}</span>
-                                    </span>
+                                      <span className="truncate text-[10px] text-slate-700 dark:text-slate-200">{fila.color || 'Sin color'}</span>
+                                      <span className="shrink-0 rounded bg-slate-200 px-1 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{fila.talla || '-'}</span>
+                                    </div>
                                   </td>
                                   <td className={`w-[12%] whitespace-nowrap px-2 py-0.5 text-right align-top ${borde}`}>
                                     <span className={`font-bold ${stockFila <= 0 ? 'text-rose-500' : 'text-slate-900 dark:text-white'}`}>{stockFila}</span>

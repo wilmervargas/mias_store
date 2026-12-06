@@ -29,7 +29,7 @@ class Pedido
         $db = Database::conectar();
         DeudaCobro::asegurarTabla($db);
         $sql = "SELECT c.*,
-                       p.nombre AS cliente_nombre, p.rif AS cliente_rif,
+                       p.nombre AS cliente_nombre, p.rif AS cliente_rif, p.telefono AS cliente_telefono,
                        a.nombre AS almacen_nombre, a.codigo AS almacen_codigo,
                        u.ruta_nombre AS ubicacion_nombre, u.codigo AS ubicacion_codigo,
                        uc.full_name AS usuario_nombre,
@@ -117,7 +117,7 @@ class Pedido
         DeudaCobro::asegurarTabla($db);
         $stmt = $db->prepare(
             "SELECT c.*,
-                    p.nombre AS cliente_nombre, p.rif AS cliente_rif,
+                    p.nombre AS cliente_nombre, p.rif AS cliente_rif, p.telefono AS cliente_telefono,
                     a.nombre AS almacen_nombre, a.codigo AS almacen_codigo,
                     u.ruta_nombre AS ubicacion_nombre, u.codigo AS ubicacion_codigo,
                     uc.full_name AS usuario_nombre,

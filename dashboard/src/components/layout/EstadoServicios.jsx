@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '../../services/api';
+import { obtenerEstadoWhatsApp } from '../../services/whatsappEstado';
 import Icono from '../ui/Icono';
 
 const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
@@ -10,6 +12,9 @@ const PUERTO_WHATSAPP = 3001;
 // Puertos donde puede vivir la tienda (frontend). El dashboard usa 5173,
 // por eso se prueba primero 5174 (puerto fijo de la tienda).
 const PUERTOS_FRONTEND = [5174, 5173, 4174, 4173];
+
+// Revision automatica del panel superior: cada 30 minutos o al hacer clic.
+const INTERVALO_COMPROBACION_MS = 30 * 60 * 1000;
 
 const SERVICIOS = [
   { id: 'backend', short: 'BK', label: 'Backend', icono: 'servidor', puerto: PUERTO_BACKEND },
@@ -95,12 +100,13 @@ export default function EstadoServicios() {
       return null;
     };
 
-    const [backend, whatsapp, frontendPuerto] = await Promise.all([
+    const [backend, waRes, frontendPuerto] = await Promise.all([
       // El landing del backend responde sin tocar la base de datos.
       ping(`http://${HOST_API}:${PUERTO_BACKEND}/`, { mode: 'no-cors', acceptOpaque: true, timeout: 4000 }),
-      api.get('whatsapp/estado').then((r) => Boolean(r?.success && r?.datos?.connected)).catch(() => false),
+      obtenerEstadoWhatsApp(api, { silent: true }),
       detectarFrontend(),
     ]);
+    const whatsapp = Boolean(waRes?.estado?.success && waRes?.estado?.datos?.connected);
 
     setEstado({
       backend: backend ? 'up' : 'down',
@@ -116,7 +122,7 @@ export default function EstadoServicios() {
     comprobar();
     const t = setInterval(() => {
       if (document.visibilityState === 'visible') comprobar();
-    }, 300000);
+    }, INTERVALO_COMPROBACION_MS);
     return () => clearInterval(t);
   }, [comprobar]);
 
