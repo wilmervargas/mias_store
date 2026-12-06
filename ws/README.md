@@ -23,7 +23,7 @@ ws/
 ├── client/              Frontend React + Vite
 │   ├── src/App.jsx      Interfaz de prueba
 │   ├── src/styles.css
-│   ├── vite.config.js   Proxy /api -> http://localhost:3000
+│   ├── vite.config.js   Proxy /api -> http://localhost:3001
 │   └── package.json
 ├── start.ps1            Arranca backend y frontend en ventanas separadas
 └── README.md
@@ -59,7 +59,7 @@ npm start
 Verás algo como:
 
 ```
-Backend WhatsApp (Baileys) escuchando en el puerto 3000
+Backend WhatsApp (Baileys) escuchando en el puerto 3001
 ...
 [QR] Escanea este codigo en WhatsApp > Dispositivos vinculados > Vincular un dispositivo.
 ```
@@ -114,9 +114,9 @@ escanear de nuevo (mientras no cierres sesión desde el teléfono).
 Ejemplo con PowerShell:
 
 ```powershell
-Invoke-RestMethod -Method Get http://localhost:3000/api/whatsapp/status
+Invoke-RestMethod -Method Get http://localhost:3001/api/whatsapp/status
 
-Invoke-RestMethod -Method Post http://localhost:3000/api/whatsapp/send `
+Invoke-RestMethod -Method Post http://localhost:3001/api/whatsapp/send `
   -ContentType 'application/json' `
   -Body '{"to":"584144979139","message":"Prueba desde PowerShell"}'
 ```
@@ -127,7 +127,7 @@ Variables de entorno del backend:
 
 | Variable | Por defecto | Uso |
 | --- | --- | --- |
-| `PORT` | `3000` | Puerto del backend |
+| `PORT` | `3001` | Puerto del backend |
 | `AUTH_DIR` | `server/auth_info` | Carpeta de credenciales |
 | `CORS_ORIGIN` | `http://localhost:5173,http://127.0.0.1:5173` | Orígenes permitidos |
 | `BAILEYS_LOG_LEVEL` | `silent` | Nivel de logs de Baileys (`debug` para depurar) |
@@ -140,7 +140,7 @@ Variables de entorno del backend:
 - **"Número no registrado en WhatsApp":** revisa el código de país y que el destino tenga WhatsApp.
 - **El botón de enviar está deshabilitado:** el estado debe ser **Conectado** y el número debe tener
   al menos 8 dígitos.
-- **Error de red en el frontend:** confirma que el backend corre en `http://localhost:3000` y que el
+- **Error de red en el frontend:** confirma que el backend corre en `http://localhost:3001` y que el
   frontend se abrió desde `http://localhost:5173`.
 - **El QR caduca:** se renueva solo cada pocos segundos; escanea el más reciente.
 - **Puerto ocupado:** cambia `PORT` en el backend y el `target` del proxy en `client/vite.config.js`.

@@ -10,7 +10,7 @@ class WhatsAppController
     {
         $url = getenv('WHATSAPP_WS_URL');
         if (!$url || trim($url) === '') {
-            $url = 'http://127.0.0.1:3000';
+            $url = 'http://127.0.0.1:3001';
         }
         return rtrim(trim($url), '/');
     }
