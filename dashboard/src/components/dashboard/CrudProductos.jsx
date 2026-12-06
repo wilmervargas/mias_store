@@ -13,6 +13,8 @@ import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
 import { Input, Select } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 const filtrosIniciales = {
   q: '',
@@ -40,6 +42,9 @@ const FiltroColor = ({ colores, value, onChange }) => {
     document.addEventListener('mousedown', fuera);
     return () => document.removeEventListener('mousedown', fuera);
   }, [abierto]);
+
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, filtros });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(productos, 50, resetKeyPaginacion);
 
   return (
     <div className="relative w-full md:w-40" ref={ref}>
@@ -602,7 +607,7 @@ const CrudProductos = () => {
           </>
         }
       >
-        {productos.map((producto) => {
+        {itemsPagina.map((producto) => {
           const activo = Number(producto.idestatus) === 1;
           const esBase = Number(producto.es_base) === 1;
           const stockTotal = Number(producto.stock_total ?? producto.stock ?? 0);
@@ -770,6 +775,7 @@ const CrudProductos = () => {
           );
         })}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={desde} hasta={hasta} porPagina={porPagina} onChange={setPagina} />
 
       {modalAbierto && (
         <ModalProducto

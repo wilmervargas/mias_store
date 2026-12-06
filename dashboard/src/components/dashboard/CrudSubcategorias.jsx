@@ -9,6 +9,8 @@ import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
 import { Campo, Input, Select } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 const formVacio = { nombre: '', idcategoria: '' };
 
@@ -200,6 +202,9 @@ const CrudSubcategorias = forwardRef(({ embebido = false }, ref) => {
 
   useImperativeHandle(ref, () => ({ exportar, abrirCrear }), [exportar, abrirCrear]);
 
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, idcategoria, estatus });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(subcategorias, 50, resetKeyPaginacion);
+
   return (
     <div className="space-y-4">
       {!embebido ? (
@@ -259,7 +264,7 @@ const CrudSubcategorias = forwardRef(({ embebido = false }, ref) => {
           </>
         }
       >
-        {subcategorias.map((sub) => {
+        {itemsPagina.map((sub) => {
           const activa = Number(sub.idestatus) === 1;
           return (
             <tr key={sub.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
@@ -282,6 +287,7 @@ const CrudSubcategorias = forwardRef(({ embebido = false }, ref) => {
           );
         })}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={desde} hasta={hasta} porPagina={porPagina} onChange={setPagina} />
 
       {modalAbierto && (
         <Modal

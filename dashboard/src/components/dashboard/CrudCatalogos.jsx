@@ -12,6 +12,8 @@ import { Campo, Input, Select } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
 import CrudMarcas from './CrudMarcas';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 const TABS = [
   { id: 'marcas', label: 'Marcas', singular: 'Marca', icono: 'marca' },
@@ -271,6 +273,9 @@ const CrudCatalogos = ({ tabFijo = null }) => {
 
   const colSpan = tab === 'tallas' ? 7 : 6;
 
+  const resetKeyPaginacion = JSON.stringify({ tab, qDebounced, estatus, idmarca, tipo });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(items, 50, resetKeyPaginacion);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -369,7 +374,7 @@ const CrudCatalogos = ({ tabFijo = null }) => {
           </>
         }
       >
-        {items.map((item) => {
+        {itemsPagina.map((item) => {
           const activo = Number(item.idestatus) === 1;
           return (
             <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
@@ -417,6 +422,7 @@ const CrudCatalogos = ({ tabFijo = null }) => {
           );
         })}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={desde} hasta={hasta} porPagina={porPagina} onChange={setPagina} />
 
       {modalAbierto && (
         <Modal

@@ -10,6 +10,8 @@ import { Select } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
 import ModalCliente from './ModalCliente';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 export default function CrudClientes() {
   const confirmar = useConfirm();
@@ -91,6 +93,9 @@ export default function CrudClientes() {
 
   const hayFiltros = Boolean(q) || estatus !== '';
 
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, estatus });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(items, 50, resetKeyPaginacion);
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -133,7 +138,7 @@ export default function CrudClientes() {
           <Th align="right">Acciones</Th>
         </>}
       >
-        {items.map((p) => (
+        {itemsPagina.map((p) => (
           <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
             <Td><span className="font-mono text-[10px] text-sky-500">{p.codigo || '—'}</span></Td>
             <Td>
@@ -160,6 +165,7 @@ export default function CrudClientes() {
           </tr>
         ))}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={desde} hasta={hasta} porPagina={porPagina} onChange={setPagina} />
 
       {modal && (
         <ModalCliente

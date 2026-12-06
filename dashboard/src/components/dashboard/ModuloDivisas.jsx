@@ -9,6 +9,8 @@ import { Campo, Input, Select } from '../ui/Campo';
 import { Acciones, Tabla, Td, Th } from '../ui/Tabla';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
 import { parsearNumeroEs, formatearInputNumero } from '../../utils/formato';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 const MONEDAS = [
   { id: 'USD', label: 'Dólar BCV', fuente: 'bcv' },
@@ -178,6 +180,8 @@ const ModuloDivisas = () => {
 
   const limpiar = () => setFiltros({ moneda_base: '', fuente: '', desde: '', hasta: '' });
   const hayFiltros = Object.values(filtros).some(Boolean);
+  const resetKeyPaginacion = JSON.stringify(filtros);
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(tasas, 50, resetKeyPaginacion);
 
   const exportar = (tipo) => {
     const cols = [
@@ -311,11 +315,11 @@ const ModuloDivisas = () => {
       <Tabla
         colSpan={6}
         cargando={cargando}
-        vacio={tasas.length === 0}
+        vacio={total === 0}
         textoVacio="No hay tasas registradas."
         cabecera={<><Th>Vigencia</Th><Th>Moneda</Th><Th align="right">Tasa (Bs)</Th><Th>Fuente</Th><Th>Registrada</Th><Th align="center">Acciones</Th></>}
       >
-        {tasas.map((t) => (
+        {itemsPagina.map((t) => (
           <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
             <Td className="text-slate-500">{fmtFecha(t.vigente_desde)}</Td>
             <Td className="font-bold text-slate-900 dark:text-white">{MONEDAS.find((m) => m.id === t.moneda_base)?.label || t.moneda_base}</Td>
@@ -330,6 +334,7 @@ const ModuloDivisas = () => {
           </tr>
         ))}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={desde} hasta={hasta} porPagina={porPagina} onChange={setPagina} />
 
       {modalAbierto && (
         <Modal

@@ -12,6 +12,8 @@ import ModalPedido from './ModalPedido';
 import Modal from '../ui/Modal';
 import { Campo, Input, TextArea } from '../ui/Campo';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '—'; };
 const fmtFecha = (v) => {
@@ -422,6 +424,9 @@ export default function CrudPedidos() {
     { label: 'Por entregar', value: kpis.pendientesEntrega, cls: 'text-sky-600 dark:text-sky-400', sub: 'Procesadas sin entrega' },
   ];
 
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, estado, desde, hasta });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde: pagDesde, hasta: pagHasta, porPagina } = usePaginacion(items, 50, resetKeyPaginacion);
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -475,7 +480,7 @@ export default function CrudPedidos() {
           <Th align="right">Acciones</Th>
         </>}
       >
-        {items.map((c) => (
+        {itemsPagina.map((c) => (
           <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
             <Td>
               <div className="font-mono text-[10px] text-sky-500">{c.numero_pedido}</div>
@@ -540,6 +545,7 @@ export default function CrudPedidos() {
           </tr>
         ))}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={pagDesde} hasta={pagHasta} porPagina={porPagina} onChange={setPagina} />
 
       {modal && (
         <ModalPedido

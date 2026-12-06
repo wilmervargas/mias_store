@@ -8,6 +8,8 @@ import { Input, Select } from '../ui/Campo';
 import { Tabla, Td, Th } from '../ui/Tabla';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
 import { fmtNumero } from '../../utils/formato';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 const COLOR_TIPO = {
   entrada: 'bg-emerald-500/10 text-emerald-500 dark:text-emerald-400',
@@ -175,6 +177,9 @@ const CrudMovimientos = () => {
     else exportarPDF({ nombre: 'reporte_movimientos', titulo: 'Reporte de Movimientos / Kardex', filtros: filtrosRep, columnas: cols, filas: movimientos, orientacion: 'landscape' });
   };
 
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, producto, tipo, concepto, almacen, desde, hasta });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(movimientos, 50, resetKeyPaginacion);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -242,7 +247,7 @@ const CrudMovimientos = () => {
           </>
         }
       >
-        {movimientos.map((m) => {
+        {itemsPagina.map((m) => {
           const n = normalizarMovimiento(m);
           return (
             <tr key={m.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
@@ -294,6 +299,7 @@ const CrudMovimientos = () => {
           );
         })}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={desde} hasta={hasta} porPagina={porPagina} onChange={setPagina} />
     </div>
   );
 };

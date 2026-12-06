@@ -9,6 +9,8 @@ import { Campo, Input, Select, TextArea } from '../ui/Campo';
 import { Acciones, Tabla, Td, Th } from '../ui/Tabla';
 import Modal from '../ui/Modal';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '-'; };
 const fmtBs = (v) => { const n = Number(v); return Number.isFinite(n) ? `Bs ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '-'; };
@@ -577,6 +579,9 @@ export default function CrudDeudasCobros() {
     { label: 'Cobrado', value: fmtUSD(resumen.pagado), usd: resumen.pagado, cls: 'text-emerald-600 dark:text-emerald-400' },
   ];
 
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, tipoPago, estado, desde, hasta });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde: pagDesde, hasta: pagHasta, porPagina } = usePaginacion(items, 50, resetKeyPaginacion);
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -652,7 +657,7 @@ export default function CrudDeudasCobros() {
           <Th align="right">Acciones</Th>
         </>}
       >
-        {items.map((r) => {
+        {itemsPagina.map((r) => {
           const totalC = Number(r.total_cuotas || 0);
           const pagadas = Number(r.cuotas_pagadas || 0);
           const pendientes = Number(r.cuotas_pendientes || 0);
@@ -707,6 +712,7 @@ export default function CrudDeudasCobros() {
           );
         })}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={pagDesde} hasta={pagHasta} porPagina={porPagina} onChange={setPagina} />
 
       {pedidoCuotas && (
         <Modal
