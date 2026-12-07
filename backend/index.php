@@ -15,10 +15,11 @@ if ($origen !== '') {
     $host = strtolower((string) ($partes['host'] ?? ''));
     $esquema = strtolower((string) ($partes['scheme'] ?? ''));
 
-    if (
-        in_array($esquema, ['http', 'https'], true)
-        && in_array($host, ['localhost', '127.0.0.1', '::1', '[::1]'], true)
-    ) {
+    $esLocal = in_array($host, ['localhost', '127.0.0.1', '::1', '[::1]'], true);
+    $esPrivada = (bool) preg_match('/^(10\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[0-1])\\.|169\\.254\\.)/', $host)
+        || str_ends_with($host, '.local');
+
+    if (in_array($esquema, ['http', 'https'], true) && ($esLocal || $esPrivada)) {
         $origenPermitido = true;
     }
 }

@@ -14,10 +14,12 @@ export default defineConfig({
   // Así el panel de servicios (BK/DH/FR/WS) puede detectar el frontend
   // sin confundirlo con el propio dashboard.
   server: {
+    host: true, // permite abrir desde el celular en la misma red (LAN)
     port: 5174,
     strictPort: true,
   },
   preview: {
+    host: true,
     port: 4174,
     strictPort: true,
   },
