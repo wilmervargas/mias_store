@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../helpers/response.php';
 require_once __DIR__ . '/../models/Producto.php';
 require_once __DIR__ . '/../models/Subcategoria.php';
+require_once __DIR__ . '/../core/Authz.php';
 
 class ProductoController
 {
@@ -32,6 +33,7 @@ class ProductoController
                 'agrupado'      => $_GET['agrupado'] ?? '',
                 'pagina'        => $_GET['pagina'] ?? '',
                 'por_pagina'    => $_GET['por_pagina'] ?? '',
+                'con_filas'     => $_GET['con_filas'] ?? '',
             ];
 
             responder(true, Producto::buscar($filtros, $soloActivos), 200);
@@ -56,6 +58,7 @@ class ProductoController
     public function crear(): void
     {
         try {
+            Authz::requiere('productos.crear');
             $datos = json_decode(file_get_contents('php://input'), true);
             if (!is_array($datos)) {
                 responder(false, 'Cuerpo de peticion invalido. Se espera JSON', 400);
@@ -84,6 +87,7 @@ class ProductoController
     public function actualizar(int $id): void
     {
         try {
+            Authz::requiere('productos.editar');
             $actual = Producto::obtenerPorId($id);
             if (!$actual) {
                 responder(false, "Producto con ID #{$id} no encontrado", 404);
@@ -148,6 +152,7 @@ class ProductoController
     public function eliminar(int $id): void
     {
         try {
+            Authz::requiere('productos.eliminar');
             $fisico = isset($_GET['fisico']) && (int) $_GET['fisico'] === 1;
             $vaciarStock = isset($_GET['vaciar_stock']) && (int) $_GET['vaciar_stock'] === 1;
 
@@ -168,6 +173,7 @@ class ProductoController
     public function subirImagen(int $id): void
     {
         try {
+            Authz::requiere('productos.editar');
             if (!Producto::obtenerPorId($id)) {
                 responder(false, "Producto con ID #{$id} no encontrado", 404);
             }
@@ -235,6 +241,7 @@ class ProductoController
     public function subirImagenes(int $id): void
     {
         try {
+            Authz::requiere('productos.editar');
             if (!Producto::obtenerPorId($id)) {
                 responder(false, "Producto con ID #{$id} no encontrado", 404);
             }
@@ -284,6 +291,7 @@ class ProductoController
     public function eliminarImagenProducto(int $imagenId): void
     {
         try {
+            Authz::requiere('productos.editar');
             $ok = Producto::eliminarImagen($imagenId);
             if (!$ok) { responder(false, 'Imagen no encontrada', 404); }
             responder(true, ['mensaje' => 'Imagen eliminada'], 200);
@@ -296,6 +304,7 @@ class ProductoController
     public function actualizarPresentacion(int $id): void
     {
         try {
+            Authz::requiere('productos.editar');
             $datos = json_decode(file_get_contents('php://input'), true);
             if (!is_array($datos)) {
                 responder(false, 'Cuerpo de peticion invalido. Se espera JSON', 400);

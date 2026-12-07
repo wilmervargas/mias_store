@@ -612,7 +612,7 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
                                   <div className="flex flex-wrap gap-1">
                                     {(g.comboInfo?.detalle || []).map((c) => (
                                       <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                                        {Number(c.cantidad || 0)}× {c.producto_nombre}
+                                        {Number(c.cantidad || 0)}Ã— {c.producto_nombre}
                                       </span>
                                     ))}
                                   </div>
@@ -705,3 +705,4 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
     </Modal>
   );
 }
+

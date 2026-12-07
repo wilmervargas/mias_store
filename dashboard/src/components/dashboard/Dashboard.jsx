@@ -1,24 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import AppLayout from '../layout/AppLayout';
-import ModuloDivisas from './ModuloDivisas';
-import ModuloProductos from './ModuloProductos';
-import ModuloCompras from './ModuloCompras';
-import ModuloPedidos from './ModuloPedidos';
-import ModuloDeudasCobros from './ModuloDeudasCobros';
-import CrudClasificacion from './CrudClasificacion';
-import CrudAlmacenes from './CrudAlmacenes';
-import CrudUbicaciones from './CrudUbicaciones';
-import CrudCatalogos from './CrudCatalogos';
-
-const CrudUnidades = () => <CrudCatalogos tabFijo="unidades" />;
-import PanelReportes from './PanelReportes';
-import ModuloWhatsApp from './ModuloWhatsApp';
-import ModuloEmpresa from './ModuloEmpresa';
-import ModuloLimpiezaDatos from './ModuloLimpiezaDatos';
-import ModuloSeguridad from '../seguridad/ModuloSeguridad';
 import Icono from '../ui/Icono';
 import { useAuth } from '../../context/AuthContext';
 import { ACCESO_MODULO } from '../../config/navegacion';
+import { useEmpresa } from '../../hooks/useEmpresa';
+
+// Modulos con carga diferida: el dashboard inicial solo descarga lo necesario.
+const ModuloDivisas = lazy(() => import('./ModuloDivisas'));
+const ModuloProductos = lazy(() => import('./ModuloProductos'));
+const ModuloCompras = lazy(() => import('./ModuloCompras'));
+const ModuloPedidos = lazy(() => import('./ModuloPedidos'));
+const ModuloDeudasCobros = lazy(() => import('./ModuloDeudasCobros'));
+const CrudClasificacion = lazy(() => import('./CrudClasificacion'));
+const CrudAlmacenes = lazy(() => import('./CrudAlmacenes'));
+const CrudUbicaciones = lazy(() => import('./CrudUbicaciones'));
+const CrudCatalogos = lazy(() => import('./CrudCatalogos'));
+const PanelReportes = lazy(() => import('./PanelReportes'));
+const ModuloWhatsApp = lazy(() => import('./ModuloWhatsApp'));
+const ModuloEmpresa = lazy(() => import('./ModuloEmpresa'));
+const ModuloLimpiezaDatos = lazy(() => import('./ModuloLimpiezaDatos'));
+const ModuloSeguridad = lazy(() => import('../seguridad/ModuloSeguridad'));
+
+const CrudUnidades = () => <CrudCatalogos tabFijo="unidades" />;
 
 const MODULOS = {
   divisas: {
@@ -71,7 +74,7 @@ const MODULOS = {
   },
   catalogos: {
     componente: CrudCatalogos,
-    titulo: 'Marcas, modelos, colores y tallas',
+    titulo: 'Marcas, modelos, colores y tallas/medidas',
     descripcion: 'Gestiona marcas y atributos que definen las variantes de tus productos.',
     grupo: 'Catálogos',
   },
@@ -128,23 +131,8 @@ const Dashboard = () => {
   const [moduloActivo, setModuloActivo] = useState(() => (
     Object.keys(MODULOS).find((id) => puedeModulo(id)) || ''
   ));
-  const [nombreEmpresa, setNombreEmpresa] = useState('Empresa');
-
-  useEffect(() => {
-    const cargar = async () => {
-      try {
-        const res = await fetch(`http://${window.location.hostname}:8000/index.php?url=empresa`, { credentials: 'include' });
-        const data = await res.json();
-        if (data?.success) {
-          const nombre = data.datos?.nombre_comercial || data.datos?.razon_social || '';
-          setNombreEmpresa(nombre || 'Empresa');
-        }
-      } catch { /* ignore */ }
-    };
-    cargar();
-    window.addEventListener('mias:empresa-actualizada', cargar);
-    return () => window.removeEventListener('mias:empresa-actualizada', cargar);
-  }, []);
+  const empresa = useEmpresa();
+  const nombreEmpresa = empresa?.nombre_comercial || empresa?.razon_social || 'Empresa';
 
   useEffect(() => {
     if (moduloActivo === 'inventario' || moduloActivo === 'movimientos') {
@@ -169,7 +157,13 @@ const Dashboard = () => {
       {ComponenteActivo ? (
         <div className="space-y-6">
           <section className="min-w-0">
-            <ComponenteActivo />
+            <Suspense fallback={
+              <div className="grid min-h-[40vh] place-items-center rounded-3xl border border-dashed border-slate-300 bg-white/70 p-8 text-sm font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
+                Cargando módulo…
+              </div>
+            }>
+              <ComponenteActivo />
+            </Suspense>
           </section>
         </div>
       ) : (

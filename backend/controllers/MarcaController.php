@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../helpers/response.php';
 require_once __DIR__ . '/../models/Marca.php';
+require_once __DIR__ . '/../core/Authz.php';
 
 class MarcaController
 {
@@ -39,6 +40,7 @@ class MarcaController
     public function crear(): void
     {
         try {
+            Authz::requiere('marcas.crear');
             $datos = json_decode(file_get_contents('php://input'), true);
             if (!is_array($datos)) {
                 responder(false, 'Cuerpo de peticion invalido. Se espera JSON', 400);
@@ -62,6 +64,7 @@ class MarcaController
     public function actualizar(int $id): void
     {
         try {
+            Authz::requiere('marcas.editar');
             $actual = Marca::obtenerPorId($id);
             if (!$actual) {
                 responder(false, "Marca con ID #{$id} no encontrada", 404);
@@ -90,6 +93,7 @@ class MarcaController
     public function eliminar(int $id): void
     {
         try {
+            Authz::requiere('marcas.eliminar');
             $fisico = isset($_GET['fisico']) && (int) $_GET['fisico'] === 1;
 
             if ($fisico) {

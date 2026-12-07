@@ -1,22 +1,9 @@
-﻿import ExcelJS from 'exceljs';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import { api } from '../services/api';
-
-let empresaCache = null;
-let empresaPromise = null;
+﻿import { getEmpresa } from '../hooks/useEmpresa';
 
 const limpiar = (v) => (v === null || v === undefined ? '' : String(v));
 
 async function obtenerEmpresa() {
-  if (empresaCache) return empresaCache;
-  if (!empresaPromise) {
-    empresaPromise = api.get('empresa').then((r) => {
-      empresaCache = r?.success ? (r.datos || {}) : {};
-      return empresaCache;
-    }).catch(() => (empresaCache = {}));
-  }
-  return empresaPromise;
+  return getEmpresa();
 }
 
 function resolverLogoUrl(raw) {
@@ -193,7 +180,13 @@ function descargarBlob(blob, nombre) {
   URL.revokeObjectURL(url);
 }
 
+let _ultimoExcel = 0;
 export async function exportarExcel({ nombre = 'reporte', hoja = 'Datos', titulo = 'Reporte', filtros = [], columnas = [], filas = [], secciones = null, orientacion = 'portrait' }) {
+  const ahora = Date.now();
+  if (ahora - _ultimoExcel < 1200) return;
+  _ultimoExcel = ahora;
+  // Carga diferida: ExcelJS solo se descarga al exportar.
+  const { default: ExcelJS } = await import('exceljs');
   const emp = await obtenerEmpresa();
   const empNombre = nombreEmpresa(emp);
   const empRif = emp?.rif ? `RIF: ${emp.rif}` : 'RIF: —';
@@ -349,7 +342,16 @@ export async function exportarExcel({ nombre = 'reporte', hoja = 'Datos', titulo
   descargarBlob(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${nombre}.xlsx`);
 }
 
+let _ultimoPdf = 0;
 export async function exportarPDF({ nombre = 'reporte', titulo = 'Reporte', filtros = [], columnas = [], filas = [], orientacion = 'portrait', secciones = null }) {
+  const ahora = Date.now();
+  if (ahora - _ultimoPdf < 1200) return;
+  _ultimoPdf = ahora;
+  // Carga diferida: jsPDF solo se descarga al exportar.
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
   const emp = await obtenerEmpresa();
   const logo = await cargarLogoDataUrl(emp?.logo_data_url || emp?.logo_url || emp?.logo);
   const doc = new jsPDF({ orientation: orientacion, unit: 'pt', format: 'a4' });

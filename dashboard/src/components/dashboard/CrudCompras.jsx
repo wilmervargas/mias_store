@@ -12,6 +12,8 @@ import ModalCompra from './ModalCompra';
 import Modal from '../ui/Modal';
 import { Campo, Input, TextArea } from '../ui/Campo';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 const fmtUSD = (v) => { const n = Number(v); return Number.isFinite(n) ? `USD ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '—'; };
 const fmtBs = (v) => { const n = Number(v); return Number.isFinite(n) ? `Bs ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}` : '-'; };
@@ -176,13 +178,14 @@ export default function CrudCompras() {
   const exportar = async (tipo) => {
     if (!items.length) { toast.error('No hay compras para exportar'); return; }
 
-    const detalles = await Promise.all(items.map(async (c) => {
-      try {
-        const res = await api.get(`compras/${c.id}`);
-        if (res.success && res.datos) return { ...c, _detalle: Array.isArray(res.datos.detalle) ? res.datos.detalle : [] };
-      } catch {}
-      return { ...c, _detalle: [] };
-    }));
+    // Una sola peticion con los detalles incluidos (sin N+1 por compra).
+    const params = new URLSearchParams({ con_detalle: '1' });
+    if (qDebounced) params.append('q', qDebounced);
+    if (estado) params.append('estado', estado);
+    const res = await api.get('compras', params.toString());
+    const detalles = (res.success ? (res.datos || []) : [])
+      .filter((c) => estado || c.estado !== 'anulada');
+    if (!detalles.length) { toast.error('No hay compras para exportar'); return; }
 
     const fmtFecha = (v) => {
       if (!v) return '-';
@@ -193,7 +196,7 @@ export default function CrudCompras() {
 
     const filas = [];
     detalles.forEach((c) => {
-      const det = Array.isArray(c._detalle) ? c._detalle : [];
+      const det = Array.isArray(c.detalle) ? c.detalle : [];
       const base = {
         numero: c.numero_compra || '',
         fecha: c.fecha_compra || '',
@@ -255,6 +258,9 @@ export default function CrudCompras() {
     if (tipo === 'excel') exportarExcel({ ...payload, hoja: 'Compras' });
     else exportarPDF(payload);
   };
+
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, estado });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(items, 50, resetKeyPaginacion);
 
   return (
     <div className="space-y-4">
@@ -332,7 +338,7 @@ export default function CrudCompras() {
           <Th align="right">Acciones</Th>
         </>}
       >
-        {items.map((c) => (
+        {itemsPagina.map((c) => (
           <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
             <Td><span className="font-mono text-[10px] text-sky-500">{c.numero_compra}</span></Td>
             <Td>{c.fecha_compra || '—'}</Td>
@@ -372,6 +378,7 @@ export default function CrudCompras() {
           </tr>
         ))}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={desde} hasta={hasta} porPagina={porPagina} onChange={setPagina} />
 
       {modal && (
         <ModalCompra

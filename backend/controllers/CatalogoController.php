@@ -3,9 +3,16 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../helpers/response.php';
 require_once __DIR__ . '/../models/Catalogo.php';
+require_once __DIR__ . '/../core/Authz.php';
 
 class CatalogoController
 {
+    /** Mapea la tabla del catalogo al prefijo de permiso correspondiente. */
+    private function permiso(string $tabla, string $accion): string
+    {
+        return ($tabla === 'unidades' ? 'unidades.' : 'catalogos.') . $accion;
+    }
+
     public function listar(string $tabla): void
     {
         try {
@@ -38,6 +45,7 @@ class CatalogoController
     public function crear(string $tabla): void
     {
         try {
+            Authz::requiere($this->permiso($tabla, 'crear'));
             $datos = json_decode(file_get_contents('php://input'), true);
             if (!is_array($datos)) {
                 responder(false, 'Cuerpo de peticion invalido. Se espera JSON', 400);
@@ -60,6 +68,7 @@ class CatalogoController
     public function actualizar(string $tabla, int $id): void
     {
         try {
+            Authz::requiere($this->permiso($tabla, 'editar'));
             $actual = Catalogo::obtenerPorId($tabla, $id);
             if (!$actual) {
                 responder(false, "Registro #{$id} no encontrado en {$tabla}", 404);
@@ -80,6 +89,7 @@ class CatalogoController
     public function eliminar(string $tabla, int $id): void
     {
         try {
+            Authz::requiere($this->permiso($tabla, 'eliminar'));
             $fisico = isset($_GET['fisico']) && (int) $_GET['fisico'] === 1;
 
             if ($fisico) {

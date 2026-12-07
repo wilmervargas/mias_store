@@ -25,10 +25,13 @@ class DeudaCobro
         'moneda' => "VARCHAR(10) NOT NULL DEFAULT 'USD' AFTER `notas`",
         'tasa_cambio' => "DECIMAL(18,6) NOT NULL DEFAULT 1.000000 AFTER `moneda`",
         'registrado_por' => "INT(11) NULL DEFAULT NULL AFTER `tasa_cambio`",
+        'comprobante' => "VARCHAR(255) NULL DEFAULT NULL AFTER `notas`",
     ];
 
     public static function asegurarTabla(PDO $db): void
     {
+        // El esquema ya fue verificado por el bootstrap (una sola vez).
+        if (!Database::bootstrapPendiente()) return;
         if (self::$tablaVerificada) return;
         self::$tablaVerificada = true;
 
@@ -79,6 +82,7 @@ class DeudaCobro
             correo VARCHAR(150) NULL,
             referencia VARCHAR(100) NULL,
             notas TEXT NULL,
+            comprobante VARCHAR(255) NULL,
             moneda VARCHAR(10) NOT NULL DEFAULT 'USD',
             tasa_cambio DECIMAL(18,6) NOT NULL DEFAULT 1,
             registrado_por INT NULL,
@@ -306,25 +310,42 @@ class DeudaCobro
         $fechaPago = trim((string) ($datos['fecha_pago'] ?? ''));
         if ($fechaPago === '' && in_array($estado, ['pagado', 'parcial'], true)) $fechaPago = date('Y-m-d');
         if ($fechaPago !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaPago)) $fechaPago = date('Y-m-d');
-        if ($estado === 'pendiente') $fechaPago = '';
 
+        $conservarDetalle = !empty($datos['conservar_detalle']);
         $esPendiente = $estado === 'pendiente';
+        $limpiarDetalle = $esPendiente && !$conservarDetalle;
+        if ($limpiarDetalle) $fechaPago = '';
+
+        // Comprobante (captura): null = conservar existente, '' = quitar, valor = nuevo nombre.
+        $comprobanteActual = self::textoOVacio($dc['comprobante'] ?? null);
+        $comprobante = $comprobanteActual;
+        if (array_key_exists('comprobante', $datos)) {
+            $nuevoComp = self::textoOVacio($datos['comprobante'] ?? null);
+            $comprobante = $limpiarDetalle ? null : $nuevoComp;
+        } elseif ($limpiarDetalle) {
+            $comprobante = null;
+        }
+
+        $tasaCambio = isset($datos['tasa_cambio']) && is_numeric($datos['tasa_cambio']) ? (float) $datos['tasa_cambio'] : null;
+        if ($tasaCambio !== null && $tasaCambio <= 0) $tasaCambio = null;
+
         $params = [
             ':estado' => $estado,
             ':monto_pagado' => $montoPagado,
-            ':forma_pago' => $esPendiente ? null : self::textoOVacio($datos['forma_pago'] ?? null),
-            ':banco' => $esPendiente ? null : self::textoOVacio($datos['banco'] ?? null),
-            ':cedula' => $esPendiente ? null : self::textoOVacio($datos['cedula'] ?? null),
-            ':titular' => $esPendiente ? null : self::textoOVacio($datos['titular'] ?? null),
-            ':correo' => $esPendiente ? null : self::textoOVacio($datos['correo'] ?? null),
-            ':referencia' => $esPendiente ? null : self::textoOVacio($datos['referencia'] ?? null),
-            ':notas' => self::textoOVacio($datos['notas'] ?? null),
+            ':forma_pago' => $limpiarDetalle ? null : (self::textoOVacio($datos['forma_pago'] ?? null) ?? self::textoOVacio($dc['forma_pago'] ?? null)),
+            ':banco' => $limpiarDetalle ? null : (self::textoOVacio($datos['banco'] ?? null) ?? self::textoOVacio($dc['banco'] ?? null)),
+            ':cedula' => $limpiarDetalle ? null : (self::textoOVacio($datos['cedula'] ?? null) ?? self::textoOVacio($dc['cedula'] ?? null)),
+            ':titular' => $limpiarDetalle ? null : (self::textoOVacio($datos['titular'] ?? null) ?? self::textoOVacio($dc['titular'] ?? null)),
+            ':correo' => $limpiarDetalle ? null : (self::textoOVacio($datos['correo'] ?? null) ?? self::textoOVacio($dc['correo'] ?? null)),
+            ':referencia' => $limpiarDetalle ? null : (self::textoOVacio($datos['referencia'] ?? null) ?? self::textoOVacio($dc['referencia'] ?? null)),
+            ':notas' => self::textoOVacio($datos['notas'] ?? null) ?? ($conservarDetalle ? self::textoOVacio($dc['notas'] ?? null) : null),
+            ':comprobante' => $comprobante,
             ':fecha_pago' => $fechaPago !== '' ? $fechaPago : null,
             ':registrado_por' => isset($datos['usuario_id']) && (int) $datos['usuario_id'] > 0 ? (int) $datos['usuario_id'] : null,
             ':id' => $id,
         ];
 
-        $db->prepare("UPDATE deudas_cobros SET
+        $sql = "UPDATE deudas_cobros SET
                 estado = :estado,
                 monto_pagado = :monto_pagado,
                 forma_pago = :forma_pago,
@@ -334,10 +355,15 @@ class DeudaCobro
                 correo = :correo,
                 referencia = :referencia,
                 notas = :notas,
+                comprobante = :comprobante,
                 fecha_pago = :fecha_pago,
-                registrado_por = :registrado_por
-            WHERE id = :id")
-            ->execute($params);
+                registrado_por = :registrado_por";
+        if ($tasaCambio !== null) {
+            $sql .= ", tasa_cambio = :tasa_cambio";
+            $params[':tasa_cambio'] = $tasaCambio;
+        }
+        $sql .= " WHERE id = :id";
+        $db->prepare($sql)->execute($params);
 
         $stmt = $db->prepare("SELECT dc.*, c.nombre AS cliente_nombre, p.numero_pedido
                               FROM deudas_cobros dc
@@ -547,6 +573,7 @@ class DeudaCobro
         }
 
         $r['pago_estado'] = $r['cuotas_total'] > 0 && $r['cuotas_pendientes'] === 0 ? 'pagado' : 'pendiente';
+        $r['estado_pago'] = $r['pago_estado']; // alias compat frontend
         foreach (['monto_total', 'monto_pagado', 'saldo_pendiente'] as $k) $r[$k] = round($r[$k], 2);
         return $r;
     }

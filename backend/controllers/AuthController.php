@@ -22,6 +22,9 @@ class AuthController
                 // Mensaje generico: evita revelar si el correo existe.
                 responder(false, 'Correo electrónico o contraseña incorrectos.', 401);
             }
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                unset($_SESSION['cliente_id']);
+            }
 
             responder(true, Auth::payloadSesion(), 200);
         } catch (Throwable $e) {

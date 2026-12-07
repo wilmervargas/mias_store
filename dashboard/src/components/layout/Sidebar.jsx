@@ -1,8 +1,7 @@
-﻿import { useEffect, useState } from 'react';
-import Icono from '../ui/Icono';
+﻿import Icono from '../ui/Icono';
 import { useAuth } from '../../context/AuthContext';
 import { ACCESO_MODULO, GRUPOS_MENU } from '../../config/navegacion';
-import { api } from '../../services/api';
+import { useEmpresa } from '../../hooks/useEmpresa';
 
 const iniciales = (nombre = '') => {
   const partes = String(nombre).trim().split(/\s+/).filter(Boolean).slice(0, 2);
@@ -11,19 +10,7 @@ const iniciales = (nombre = '') => {
 
 export default function Sidebar({ open, onClose, moduloActivo, onSelect }) {
   const { puede, puedeSeguridad, usuario, esSuperusuario, logout } = useAuth();
-  const [empresa, setEmpresa] = useState(null);
-
-  useEffect(() => {
-    const cargar = async () => {
-      try {
-        const res = await api.get('empresa');
-        if (res.success) setEmpresa(res.datos || null);
-      } catch { /* ignore */ }
-    };
-    cargar();
-    window.addEventListener('mias:empresa-actualizada', cargar);
-    return () => window.removeEventListener('mias:empresa-actualizada', cargar);
-  }, []);
+  const empresa = useEmpresa();
 
   const groups = GRUPOS_MENU
     .map((group) => ({

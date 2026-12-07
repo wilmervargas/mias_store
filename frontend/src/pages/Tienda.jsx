@@ -1,8 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ModalProducto from '../components/ModalProducto';
+import Paginacion from '../components/Paginacion';
 import { useCarrito } from '../context/CarritoContext';
 import { useEmpresa, nombreEmpresa } from '../hooks/useEmpresa';
 import { API_BASE, imagenProductoUrl, IMAGEN_SIN_FOTO } from '../utils/api';
+import { formatearUSD } from '../utils/formato';
+
+const POR_PAGINA = 20;
 
 export default function Tienda() {
   const { agregarAlCarrito } = useCarrito();
@@ -16,6 +20,8 @@ export default function Tienda() {
   const [categoriaActiva, setCategoriaActiva] = useState('Todas');
   const [productoModal, setProductoModal] = useState(null);
   const [seleccion, setSeleccion] = useState({});
+  const [pagina, setPagina] = useState(1);
+  const gridRef = useRef(null);
 
   useEffect(() => {
     fetch(`${API_BASE}/index.php?url=productos`)
@@ -24,20 +30,25 @@ export default function Tienda() {
         return res.json();
       })
       .then((data) => {
-        if (data.success && Array.isArray(data.datos)) {
+        if (data.success) {
           setProductos(data.datos);
         } else {
-          throw new Error('Formato de datos no reconocido');
+          throw new Error('La API respondió un error interno');
         }
-        setCargando(false);
       })
       .catch((err) => {
+        console.error('Error cargando tienda:', err);
         setError(err.message);
-        setCargando(false);
-      });
+      })
+      .finally(() => setCargando(false));
   }, []);
 
-  const categorias = ['Todas', 'Tecnología', 'Hogar & Decoración', 'Maquinaria & Línea Blanca'];
+  const categorias = useMemo(() => {
+    const set = new Set(
+      productos.map((p) => p.categoria).filter((c) => c && c.trim())
+    );
+    return ['Todas', ...Array.from(set).sort((a, b) => a.localeCompare(b, 'es'))];
+  }, [productos]);
 
   const productosFiltrados = useMemo(() => productos.filter((prod) => {
     const texto = busqueda.toLowerCase();
@@ -60,6 +71,33 @@ export default function Tienda() {
     });
     return Array.from(mapa.entries()).map(([clave, variantes]) => ({ clave, variantes }));
   }, [productosFiltrados]);
+
+  // Reinicia la paginación cuando cambian los filtros.
+  useEffect(() => { setPagina(1); }, [busqueda, categoriaActiva]);
+
+  const totalPaginas = Math.max(1, Math.ceil(grupos.length / POR_PAGINA));
+
+  // Ajusta la página si los filtros reducen resultados.
+  useEffect(() => {
+    setPagina((actual) => Math.min(actual, totalPaginas));
+  }, [totalPaginas]);
+
+  const indiceInicio = (pagina - 1) * POR_PAGINA;
+  const gruposVisibles = useMemo(
+    () => grupos.slice(indiceInicio, indiceInicio + POR_PAGINA),
+    [grupos, indiceInicio]
+  );
+  const desde = grupos.length === 0 ? 0 : indiceInicio + 1;
+  const hasta = Math.min(indiceInicio + POR_PAGINA, grupos.length);
+
+  const irAPagina = (nueva) => {
+    setPagina(Math.min(Math.max(1, nueva), totalPaginas));
+    const top = gridRef.current?.getBoundingClientRect().top;
+    if (typeof top === 'number') {
+      const destino = window.scrollY + top - 120;
+      window.scrollTo({ top: Math.max(0, destino), behavior: 'smooth' });
+    }
+  };
 
   const varianteDe = (grupo) => {
     const id = seleccion[grupo.clave];
@@ -222,14 +260,13 @@ export default function Tienda() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-              {grupos.map((grupo) => {
+            <div ref={gridRef} className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              {gruposVisibles.map((grupo) => {
                 const prod = varianteDe(grupo);
                 const stockGrupo = stockTotalGrupo(grupo);
                 const colores = [...new Map(grupo.variantes.map((v) => [v.idcolor, v])).values()];
                 const tallas = [...new Map(grupo.variantes.map((v) => [v.idtalla, v])).values()];
                 const tieneVariantes = grupo.variantes.length > 1;
-
                 return (
                   <article
                     key={grupo.clave}
@@ -239,6 +276,8 @@ export default function Tienda() {
                       <img
                         src={imagenProductoUrl(prod.imagen)}
                         alt={prod.nombre}
+                        loading="lazy"
+                        decoding="async"
                         className="absolute inset-0 h-full w-full object-contain p-6 transition-transform duration-500 group-hover:scale-105"
                         onError={(e) => {
                           e.target.onerror = null;
@@ -338,11 +377,11 @@ export default function Tienda() {
                       <div className="mt-auto flex items-end justify-between gap-2 border-t border-cream-200/80 pt-3 dark:border-plum-700/70">
                         <div>
                           <span className="font-display text-xl font-semibold text-plum-800 dark:text-cream-50">
-                            ${prod.precio}
+                            {formatearUSD(prod.precio)}
                           </span>
                           {prod.preciofull && Number(prod.preciofull) > 0 && (
-                            <span className="block text-[10px] line-through text-plum-400 dark:text-cream-200/40">
-                              ${prod.preciofull}
+                            <span className="block text-[10px] text-plum-400 line-through dark:text-cream-200/40">
+                              {formatearUSD(prod.preciofull)}
                             </span>
                           )}
                         </div>
@@ -370,6 +409,16 @@ export default function Tienda() {
               })}
             </div>
           )}
+
+          <Paginacion
+            pagina={pagina}
+            totalPaginas={totalPaginas}
+            total={grupos.length}
+            desde={desde}
+            hasta={hasta}
+            etiqueta={etiquetaArticulos}
+            onChange={irAPagina}
+          />
         </>
       )}
 

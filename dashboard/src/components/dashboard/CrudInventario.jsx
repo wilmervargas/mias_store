@@ -12,6 +12,8 @@ import { Acciones, Tabla, Td, Th } from '../ui/Tabla';
 import SelectorUbicacion from '../ui/SelectorUbicacion';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
 import { fmtNumero } from '../../utils/formato';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 const fmtMoneda = (v) => {
   const n = Number(v);
@@ -236,6 +238,9 @@ const CrudInventario = () => {
 
   const esTransferencia = ['transferencia', 'migracion'].includes(ajuste?.concepto);
 
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, almacen: filtros.almacen, ubicacion: filtros.ubicacion, solo_con_stock: filtros.solo_con_stock });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(grupos, 50, resetKeyPaginacion);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -299,7 +304,7 @@ const CrudInventario = () => {
           </>
         }
       >
-        {grupos.map((g) => (
+        {itemsPagina.map((g) => (
           <React.Fragment key={`g-${g.key}`}>
             <tr className="bg-slate-100/80 dark:bg-slate-800/60 border-y border-slate-200 dark:border-slate-700">
               <td className="px-3 py-2">
@@ -368,6 +373,7 @@ const CrudInventario = () => {
           </React.Fragment>
         ))}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={desde} hasta={hasta} porPagina={porPagina} onChange={setPagina} />
 
       {ajuste && (
         <Modal

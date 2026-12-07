@@ -1,0 +1,10 @@
+2026-12-07T14:56:49+00:00	wilmere.vargas@yahoo.com	MAIL_OK	141313
+2026-12-07T15:00:29+00:00	wilmere.vargas@gmail.com	MAIL_OK	173608
+2026-12-07T15:07:37+00:00	wilmere.vargas@gmail.com	MAIL_OK	226303
+2026-12-07T15:15:25+00:00	wilmere.vargas@gmail.com	MAIL_FAIL	320174	Falta la contraseña SMTP en backend/config/mail.php.
+2026-12-07T15:21:58+00:00	wilmere.vargas@gmail.com	MAIL_FAIL	240684	AUTH PASS falló: 535-5.7.8 Username and Password not accepted. For more information, go to  535 5.7.8  https://support.google.com/mail/?p=BadCredentials 956f58d0204a3-67f0cd0378dsm4908319d50.9 - gsmtp
+2026-12-07T15:23:58+00:00	wilmere.vargas@gmail.com	MAIL_FAIL	903636	AUTH PASS falló: 535-5.7.8 Username and Password not accepted. For more information, go to  535 5.7.8  https://support.google.com/mail/?p=BadCredentials 00721157ae682-8b6603fef77sm47524927b3.6 - gsmtp
+2026-12-07T16:09:45+00:00	04244032682	WA_OK	863873
+2026-12-07T16:10:48+00:00	04244032682	WA_OK	129816
+2026-12-07T16:12:40+00:00	04244032682	WA_OK	860111
+2026-12-07T16:16:00+00:00	04144979139	WA_OK	950679

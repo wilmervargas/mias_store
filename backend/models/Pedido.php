@@ -29,7 +29,7 @@ class Pedido
         $db = Database::conectar();
         DeudaCobro::asegurarTabla($db);
         $sql = "SELECT c.*,
-                       p.nombre AS cliente_nombre, p.rif AS cliente_rif,
+                       p.nombre AS cliente_nombre, p.rif AS cliente_rif, p.telefono AS cliente_telefono,
                        a.nombre AS almacen_nombre, a.codigo AS almacen_codigo,
                        u.ruta_nombre AS ubicacion_nombre, u.codigo AS ubicacion_codigo,
                        uc.full_name AS usuario_nombre,
@@ -117,7 +117,7 @@ class Pedido
         DeudaCobro::asegurarTabla($db);
         $stmt = $db->prepare(
             "SELECT c.*,
-                    p.nombre AS cliente_nombre, p.rif AS cliente_rif,
+                    p.nombre AS cliente_nombre, p.rif AS cliente_rif, p.telefono AS cliente_telefono,
                     a.nombre AS almacen_nombre, a.codigo AS almacen_codigo,
                     u.ruta_nombre AS ubicacion_nombre, u.codigo AS ubicacion_codigo,
                     uc.full_name AS usuario_nombre,
@@ -197,10 +197,10 @@ class Pedido
             $stmt = $db->prepare(
                 "INSERT INTO pedidos
                     (numero_pedido, cliente_id, factura_numero, fecha_factura, fecha_pedido, almacen_id, ubicacion_id,
-                     subtotal, descuento, descuento_giftcard, iva_tasa, iva_monto, igtf_tasa, igtf_monto, total, estado, tipo_pago, num_cuotas, periodo_dias, observaciones, usuario_id, moneda, tasa_cambio, modo_tasa, es_delivery, tipo_entrega)
+                     subtotal, descuento, descuento_giftcard, iva_tasa, iva_monto, igtf_tasa, igtf_monto, total, estado, tipo_pago, num_cuotas, periodo_dias, observaciones, direccion_envio, usuario_id, moneda, tasa_cambio, modo_tasa, es_delivery, tipo_entrega)
                  VALUES
                     (:numero, :cliente_id, :factura, :fecha_factura, :fecha, :almacen_id, :ubicacion_id,
-                     :subtotal, :descuento, :descuento_giftcard, :iva_tasa, :iva_monto, :igtf_tasa, :igtf_monto, :total, 'borrador', :tipo_pago, :num_cuotas, :periodo_dias, :obs, :usuario_id, :moneda, :tasa_cambio, :modo_tasa, :es_delivery, :tipo_entrega)"
+                     :subtotal, :descuento, :descuento_giftcard, :iva_tasa, :iva_monto, :igtf_tasa, :igtf_monto, :total, 'borrador', :tipo_pago, :num_cuotas, :periodo_dias, :obs, :direccion_envio, :usuario_id, :moneda, :tasa_cambio, :modo_tasa, :es_delivery, :tipo_entrega)"
             );
             $stmt->execute([
                 ':numero' => $numero,
@@ -222,6 +222,7 @@ class Pedido
                 ':num_cuotas' => $enc['num_cuotas'],
                 ':periodo_dias' => $enc['periodo_dias'],
                 ':obs' => $enc['observaciones'],
+                ':direccion_envio' => $enc['direccion_envio'],
                 ':usuario_id' => $usuarioId > 0 ? $usuarioId : null,
                 ':moneda' => $enc['moneda'],
                 ':tasa_cambio' => $enc['tasa_cambio'],
@@ -281,6 +282,7 @@ class Pedido
                     igtf_tasa = :igtf_tasa, igtf_monto = :igtf_monto,
                     total = :total, tipo_pago = :tipo_pago,
                     num_cuotas = :num_cuotas, periodo_dias = :periodo_dias, observaciones = :obs,
+                    direccion_envio = :direccion_envio,
                     moneda = :moneda, tasa_cambio = :tasa_cambio, modo_tasa = :modo_tasa,
                     es_delivery = :es_delivery,
                     tipo_entrega = :tipo_entrega
@@ -307,6 +309,7 @@ class Pedido
                 ':num_cuotas' => $enc['num_cuotas'],
                 ':periodo_dias' => $enc['periodo_dias'],
                 ':obs' => $enc['observaciones'],
+                ':direccion_envio' => $enc['direccion_envio'],
                 ':moneda' => $enc['moneda'],
                 ':tasa_cambio' => $enc['tasa_cambio'],
                 ':modo_tasa' => $enc['modo_tasa'],
@@ -547,6 +550,8 @@ class Pedido
      */
     private static function asegurarTablaDetalle(PDO $db): void
     {
+        // El esquema ya fue verificado por el bootstrap (una sola vez).
+        if (!Database::bootstrapPendiente()) return;
         try {
             $columnasInfo = $db->query("SHOW COLUMNS FROM pedido_detalle")->fetchAll(PDO::FETCH_ASSOC);
         } catch (Throwable $e) {
@@ -604,6 +609,7 @@ class Pedido
         $factura = self::nuloOVacio($datos['factura_numero'] ?? $actual['factura_numero'] ?? null);
         $fechaFactura = self::nuloOVacio($datos['fecha_factura'] ?? $actual['fecha_factura'] ?? null);
         $obs = self::nuloOVacio($datos['observaciones'] ?? $actual['observaciones'] ?? null);
+        $direccionEnvio = self::nuloOVacio($datos['direccion_envio'] ?? $actual['direccion_envio'] ?? null);
         $tipoPago = strtolower(trim((string) ($datos['tipo_pago'] ?? $actual['tipo_pago'] ?? 'contado')));
         if (!in_array($tipoPago, ['contado', 'credito'], true)) $tipoPago = 'contado';
         $numCuotas = isset($datos['num_cuotas']) ? max(1, (int) $datos['num_cuotas']) : (isset($actual['num_cuotas']) ? max(1, (int) $actual['num_cuotas']) : 2);
@@ -641,6 +647,7 @@ class Pedido
             'factura_numero' => $factura,
             'fecha_factura' => $fechaFactura,
             'observaciones' => $obs,
+            'direccion_envio' => $direccionEnvio,
             'tipo_pago' => $tipoPago,
             'num_cuotas' => $tipoPago === 'credito' ? $numCuotas : null,
             'periodo_dias' => $tipoPago === 'credito' ? $periodoDias : null,

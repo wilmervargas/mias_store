@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../helpers/response.php';
+require_once __DIR__ . '/../core/Authz.php';
 
 class WhatsAppController
 {
@@ -9,7 +10,7 @@ class WhatsAppController
     {
         $url = getenv('WHATSAPP_WS_URL');
         if (!$url || trim($url) === '') {
-            $url = 'http://127.0.0.1:3000';
+            $url = 'http://127.0.0.1:3001';
         }
         return rtrim(trim($url), '/');
     }
@@ -75,6 +76,8 @@ class WhatsAppController
     public function estado(): void
     {
         try {
+            // Sonda de salud usada por el indicador global: basta con estar autenticado.
+            Authz::requiereAutenticado();
             $res = $this->request('/api/whatsapp/status', 'GET');
             if ($res['status'] >= 400) {
                 $msg = $res['data']['error'] ?? ('Error HTTP ' . $res['status']);
@@ -89,6 +92,7 @@ class WhatsAppController
     public function enviar(): void
     {
         try {
+            Authz::requiere('whatsapp.crear');
             $datos = json_decode(file_get_contents('php://input'), true);
             if (!is_array($datos)) {
                 responder(false, 'Cuerpo de petición inválido. Se espera JSON', 400);
@@ -113,6 +117,7 @@ class WhatsAppController
     public function reiniciar(): void
     {
         try {
+            Authz::requiere('whatsapp.editar');
             $res = $this->request('/api/whatsapp/restart', 'POST');
             if ($res['status'] >= 400) {
                 $msg = $res['data']['error'] ?? ('Error HTTP ' . $res['status']);
@@ -127,6 +132,7 @@ class WhatsAppController
     public function cerrarSesion(): void
     {
         try {
+            Authz::requiere('whatsapp.editar');
             $res = $this->request('/api/whatsapp/logout', 'POST');
             if ($res['status'] >= 400) {
                 $msg = $res['data']['error'] ?? ('Error HTTP ' . $res['status']);

@@ -121,11 +121,110 @@ class Producto
         return $filas;
     }
 
-    private static function formatearFila(array $p): array
+    /**
+     * Carga las presentaciones de varias cabeceras en bloque (evita N+1).
+     * Devuelve [productoBaseId => filas[]] usando solo 3 consultas.
+     */
+    public static function obtenerFilasPorBases(array $baseIds): array
+    {
+        $baseIds = array_values(array_unique(array_filter(array_map('intval', $baseIds))));
+        if (!$baseIds) return [];
+
+        $db = Database::conectar();
+        $marcadores = implode(',', array_fill(0, count($baseIds), '?'));
+        $stmt = $db->prepare(
+            self::selectBase()
+            . " WHERE d.producto_id IN ({$marcadores})
+                ORDER BY d.producto_id ASC, d.id ASC"
+        );
+        $stmt->execute($baseIds);
+        $hijos = $stmt->fetchAll();
+        if (!$hijos) return [];
+
+        $detalleIds = array_map(static fn(array $h): int => (int) $h['id'], $hijos);
+        $stockMap = self::stockPorAlmacenVarios($detalleIds);
+        $ubicMap = self::inventarioPorUbicacionVarios($detalleIds);
+
+        $porBase = [];
+        foreach ($hijos as $hijo) {
+            $detalleId = (int) $hijo['id'];
+            $porBase[(int) $hijo['producto_base_id']][] = self::formatearFila(
+                $hijo,
+                $stockMap[$detalleId] ?? [],
+                $ubicMap[$detalleId] ?? []
+            );
+        }
+
+        return $porBase;
+    }
+
+    /** Stock por almacen de varios detalles en una sola consulta. */
+    private static function stockPorAlmacenVarios(array $detalleIds): array
+    {
+        if (!$detalleIds) return [];
+        $db = Database::conectar();
+        $marcadores = implode(',', array_fill(0, count($detalleIds), '?'));
+        $stmt = $db->prepare(
+            "SELECT pa.producto_id AS detalle_id, a.id AS almacen_id, a.codigo, a.nombre AS almacen,
+                    pa.id AS producto_almacen_id, pa.sku_almacen,
+                    pa.stock_minimo, pa.stock_maximo,
+                    pa.idestatus AS vinculo_estatus,
+                    pa.ubicacion_preferida_id,
+                    COALESCE(SUM(i.cantidad), 0) AS stock
+             FROM producto_almacen pa
+             JOIN almacenes a ON a.id = pa.almacen_id
+             LEFT JOIN ubicaciones u ON u.almacen_id = a.id
+             LEFT JOIN inventario i ON i.ubicacion_id = u.id AND i.producto_id = pa.producto_id
+             WHERE pa.producto_id IN ({$marcadores})
+             GROUP BY pa.producto_id, a.id, a.codigo, a.nombre, pa.id, pa.sku_almacen,
+                      pa.stock_minimo, pa.stock_maximo, pa.idestatus, pa.ubicacion_preferida_id
+             ORDER BY pa.producto_id, a.nombre"
+        );
+        $stmt->execute($detalleIds);
+
+        $mapa = [];
+        foreach ($stmt->fetchAll() as $fila) {
+            $id = (int) $fila['detalle_id'];
+            unset($fila['detalle_id']);
+            $mapa[$id][] = $fila;
+        }
+        return $mapa;
+    }
+
+    /** Inventario por ubicacion de varios detalles en una sola consulta. */
+    private static function inventarioPorUbicacionVarios(array $detalleIds): array
+    {
+        if (!$detalleIds) return [];
+        $db = Database::conectar();
+        $marcadores = implode(',', array_fill(0, count($detalleIds), '?'));
+        $stmt = $db->prepare(
+            "SELECT i.producto_id AS detalle_id, i.id, i.ubicacion_id, i.cantidad, i.lote, i.fecha_vencimiento,
+                    u.codigo AS ubicacion_codigo, u.ruta, u.ruta_nombre, u.profundidad,
+                    a.id AS almacen_id, a.codigo AS almacen_codigo, a.nombre AS almacen,
+                    t.nombre AS tipo_ubicacion
+             FROM inventario i
+             JOIN ubicaciones u ON u.id = i.ubicacion_id
+             JOIN almacenes a ON a.id = u.almacen_id
+             JOIN tipos_ubicacion t ON t.id = u.idtipo_ubicacion
+             WHERE i.producto_id IN ({$marcadores}) AND i.cantidad > 0
+             ORDER BY i.producto_id, a.nombre, u.ruta"
+        );
+        $stmt->execute($detalleIds);
+
+        $mapa = [];
+        foreach ($stmt->fetchAll() as $fila) {
+            $id = (int) $fila['detalle_id'];
+            unset($fila['detalle_id']);
+            $mapa[$id][] = $fila;
+        }
+        return $mapa;
+    }
+
+    private static function formatearFila(array $p, ?array $stockPorAlmacen = null, ?array $ubicaciones = null): array
     {
         $detalleId = (int) $p['id'];
-        $stockPorAlmacen = Inventario::stockPorAlmacen($detalleId);
-        $ubicaciones = self::inventarioPorUbicacion($detalleId);
+        $stockPorAlmacen = $stockPorAlmacen ?? Inventario::stockPorAlmacen($detalleId);
+        $ubicaciones = $ubicaciones ?? self::inventarioPorUbicacion($detalleId);
         $primeraUbic = $ubicaciones[0] ?? null;
         $primerAlmacen = $stockPorAlmacen[0] ?? null;
 
@@ -350,6 +449,7 @@ class Producto
         $porPagina = isset($f['por_pagina']) ? (int) $f['por_pagina'] : (isset($f['limit']) ? (int) $f['limit'] : 0);
         $paginado = $pagina > 0 || $porPagina > 0 || !empty($f['paginado']);
 
+        $paginacion = null;
         if ($paginado) {
             $pagina = max(1, $pagina);
             $porPagina = max(1, min(100, $porPagina > 0 ? $porPagina : 20));
@@ -357,18 +457,34 @@ class Producto
             $totalPaginas = max(1, (int) ceil($total / $porPagina));
             $pagina = min($pagina, $totalPaginas);
             $offset = ($pagina - 1) * $porPagina;
+            $visibles = array_slice($all, $offset, $porPagina);
+            $paginacion = [
+                'total' => $total,
+                'pagina' => $pagina,
+                'por_pagina' => $porPagina,
+                'total_paginas' => $totalPaginas,
+            ];
+        } else {
+            $visibles = array_slice($all, 0, 500);
+        }
+
+        // Presentaciones en bloque: una sola tanda de consultas para toda la pagina.
+        if (!empty($f['con_filas']) && $visibles) {
+            $mapa = self::obtenerFilasPorBases(array_column($visibles, 'id'));
+            foreach ($visibles as &$producto) {
+                $producto['filas'] = $mapa[(int) $producto['id']] ?? [];
+            }
+            unset($producto);
+        }
+
+        if ($paginado) {
             return [
-                'productos' => array_slice($all, $offset, $porPagina),
-                'paginacion' => [
-                    'total' => $total,
-                    'pagina' => $pagina,
-                    'por_pagina' => $porPagina,
-                    'total_paginas' => $totalPaginas,
-                ],
+                'productos' => $visibles,
+                'paginacion' => $paginacion,
             ];
         }
 
-        return array_slice($all, 0, 500);
+        return $visibles;
     }
 
     private static function resolverUnidad(PDO $db, array $datos): array
@@ -1224,32 +1340,34 @@ class Producto
         $db  = Database::conectar();
         $sql = "SELECT
                     COUNT(*)                                                AS total_productos,
-                    COALESCE(SUM(p.stock), 0)                               AS total_unidades,
-                    COALESCE(SUM(p.costo * p.stock), 0)                     AS valor_costo,
-                    COALESCE(SUM(p.precio * p.stock), 0)                    AS valor_venta,
-                    COALESCE(SUM(p.precio * p.stock), 0)                    AS valor_inventario,
-                    SUM(CASE WHEN p.stock < 10 THEN 1 ELSE 0 END)           AS criticos,
-                    SUM(CASE WHEN p.stock = 0  THEN 1 ELSE 0 END)           AS agotados,
+                    COALESCE(SUM(d.stock), 0)                               AS total_unidades,
+                    COALESCE(SUM(d.costo * d.stock), 0)                     AS valor_costo,
+                    COALESCE(SUM(d.precio * d.stock), 0)                    AS valor_venta,
+                    COALESCE(SUM(d.precio * d.stock), 0)                    AS valor_inventario,
+                    SUM(CASE WHEN d.stock < 10 THEN 1 ELSE 0 END)           AS criticos,
+                    SUM(CASE WHEN d.stock = 0  THEN 1 ELSE 0 END)           AS agotados,
                     COUNT(DISTINCT p.idmarca)                               AS total_marcas,
                     COUNT(DISTINCT p.idcategoria)                           AS total_categorias
-                FROM productos p
-                WHERE p.idestatus = 1 AND p.es_base = 0";
+                FROM producto_detalles d
+                JOIN productos p ON p.id = d.producto_id
+                WHERE d.idestatus = 1 AND p.idestatus = 1";
         return $db->query($sql)->fetch();
     }
 
     public static function stockCritico(int $umbral = 10): array
     {
         $db  = Database::conectar();
-        $sql = "SELECT p.id, p.nombre, p.sku_base, p.stock, p.precio, p.costo,
+        $sql = "SELECT d.id, p.nombre, d.sku AS sku_base, d.stock, d.precio, d.costo,
                        c.nombre AS categoria, m.nombre AS marca,
                        co.nombre AS color, t.nombre AS talla
-                FROM productos p
+                FROM producto_detalles d
+                JOIN productos p ON p.id = d.producto_id
                 LEFT JOIN categorias c ON c.id = p.idcategoria
                 LEFT JOIN marcas m     ON m.id = p.idmarca
-                LEFT JOIN colores co   ON co.id = p.idcolor
-                LEFT JOIN tallas t     ON t.id = p.idtalla
-                WHERE p.idestatus = 1 AND p.es_base = 0 AND p.stock < :umbral
-                ORDER BY p.stock ASC
+                LEFT JOIN colores co   ON co.id = d.idcolor
+                LEFT JOIN tallas t     ON t.id = d.idtalla
+                WHERE d.idestatus = 1 AND p.idestatus = 1 AND d.stock < :umbral
+                ORDER BY d.stock ASC
                 LIMIT 200";
         $stmt = $db->prepare($sql);
         $stmt->execute([':umbral' => $umbral]);
@@ -1260,12 +1378,13 @@ class Producto
     {
         $db  = Database::conectar();
         $sql = "SELECT c.nombre AS categoria,
-                       COUNT(p.id) AS productos,
-                       COALESCE(SUM(p.stock), 0) AS unidades,
-                       COALESCE(SUM(p.costo * p.stock), 0) AS valor_costo,
-                       COALESCE(SUM(p.precio * p.stock), 0) AS valor
+                       COUNT(d.id) AS productos,
+                       COALESCE(SUM(d.stock), 0) AS unidades,
+                       COALESCE(SUM(d.costo * d.stock), 0) AS valor_costo,
+                       COALESCE(SUM(d.precio * d.stock), 0) AS valor
                 FROM categorias c
-                LEFT JOIN productos p ON p.idcategoria = c.id AND p.idestatus = 1 AND p.es_base = 0
+                LEFT JOIN productos p ON p.idcategoria = c.id AND p.idestatus = 1
+                LEFT JOIN producto_detalles d ON d.producto_id = p.id AND d.idestatus = 1
                 GROUP BY c.id, c.nombre
                 ORDER BY valor DESC";
         return $db->query($sql)->fetchAll();
@@ -1277,12 +1396,12 @@ class Producto
         $sql = "SELECT a.id, a.codigo, a.nombre,
                        COUNT(DISTINCT i.producto_id) AS productos,
                        COALESCE(SUM(i.cantidad), 0)  AS unidades,
-                       COALESCE(SUM(i.cantidad * p.costo), 0)  AS valor_costo,
-                       COALESCE(SUM(i.cantidad * p.precio), 0) AS valor_venta
+                       COALESCE(SUM(i.cantidad * d.costo), 0)  AS valor_costo,
+                       COALESCE(SUM(i.cantidad * d.precio), 0) AS valor_venta
                 FROM almacenes a
                 LEFT JOIN ubicaciones u ON u.almacen_id = a.id
                 LEFT JOIN inventario i  ON i.ubicacion_id = u.id
-                LEFT JOIN productos p   ON p.id = i.producto_id AND p.es_base = 0
+                LEFT JOIN producto_detalles d ON d.id = i.producto_id
                 WHERE a.idestatus = 1
                 GROUP BY a.id, a.codigo, a.nombre
                 ORDER BY a.nombre";
@@ -1292,11 +1411,12 @@ class Producto
     public static function valorInventario(): array
     {
         $db = Database::conectar();
-        $sql = "SELECT p.id, p.nombre, p.sku_base, p.costo, p.precio, p.stock,
-                       (p.stock * p.costo)  AS valor_costo,
-                       (p.stock * p.precio) AS valor_venta
-                FROM productos p
-                WHERE p.idestatus = 1 AND p.es_base = 0
+        $sql = "SELECT d.id, p.nombre, d.sku AS sku_base, d.costo, d.precio, d.stock,
+                       (d.stock * d.costo)  AS valor_costo,
+                       (d.stock * d.precio) AS valor_venta
+                FROM producto_detalles d
+                JOIN productos p ON p.id = d.producto_id
+                WHERE d.idestatus = 1 AND p.idestatus = 1
                 ORDER BY valor_costo DESC
                 LIMIT 500";
         return $db->query($sql)->fetchAll();
@@ -1314,7 +1434,6 @@ class Producto
                 JOIN almacenes a ON a.id = u.almacen_id
                 JOIN tipos_ubicacion t ON t.id = u.idtipo_ubicacion
                 LEFT JOIN inventario i ON i.ubicacion_id = u.id
-                LEFT JOIN productos p ON p.id = i.producto_id AND p.es_base = 0
                 WHERE u.idestatus = 1";
         $params = [];
         if ($almacenId !== null && $almacenId > 0) {

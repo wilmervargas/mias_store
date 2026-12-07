@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../helpers/response.php';
 require_once __DIR__ . '/../models/Inventario.php';
 require_once __DIR__ . '/../models/Producto.php';
+require_once __DIR__ . '/../core/Authz.php';
 
 class InventarioController
 {
@@ -11,6 +12,7 @@ class InventarioController
     public function listar(): void
     {
         try {
+            Authz::requiere('inventario.ver');
             $filtros = [
                 'almacen'         => $_GET['almacen'] ?? '',
                 'ubicacion'       => $_GET['ubicacion'] ?? '',
@@ -28,6 +30,7 @@ class InventarioController
     public function movimientos(): void
     {
         try {
+            Authz::requiere('movimientos.ver');
             $filtros = [
                 'producto' => $_GET['producto'] ?? '',
                 'tipo'     => $_GET['tipo'] ?? '',
@@ -48,6 +51,7 @@ class InventarioController
     public function registrar(): void
     {
         try {
+            Authz::requiere('movimientos.crear');
             $datos = json_decode(file_get_contents('php://input'), true);
             if (!is_array($datos)) {
                 responder(false, 'Cuerpo de peticion invalido. Se espera JSON', 400);
@@ -65,6 +69,7 @@ class InventarioController
     public function stockProducto(int $productoId): void
     {
         try {
+            Authz::requiere('inventario.ver');
             responder(true, Inventario::stockPorAlmacen($productoId), 200);
         } catch (Throwable $e) {
             responder(false, $e->getMessage(), 500);
@@ -78,6 +83,7 @@ class InventarioController
     public function listado(): void
     {
         try {
+            Authz::requiere('inventario.ver');
             $soloActivos = !isset($_GET['todos']) && !isset($_GET['incluir_inactivos']);
             $filtros = [
                 'q'             => $_GET['q'] ?? '',
@@ -102,6 +108,7 @@ class InventarioController
     public function actualizar(int $id): void
     {
         try {
+            Authz::requiere('inventario.editar');
             $datos = json_decode(file_get_contents('php://input'), true);
             if (!is_array($datos)) {
                 responder(false, 'Cuerpo de peticion invalido. Se espera JSON', 400);
@@ -119,6 +126,7 @@ class InventarioController
     public function eliminar(int $id): void
     {
         try {
+            Authz::requiere('inventario.editar');
             Inventario::eliminar($id);
             responder(true, ['mensaje' => 'Registro de inventario eliminado correctamente'], 200);
         } catch (RuntimeException $e) {

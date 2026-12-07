@@ -19,6 +19,7 @@ class CompraController
                 'proveedor_id' => $_GET['proveedor_id'] ?? '',
                 'desde' => $_GET['desde'] ?? '',
                 'hasta' => $_GET['hasta'] ?? '',
+                'con_detalle' => $_GET['con_detalle'] ?? '',
             ];
             responder(true, Compra::obtenerTodas($filtros), 200);
         } catch (Throwable $e) {

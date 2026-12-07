@@ -190,6 +190,8 @@ class PedidoController
             Authz::requiere('pedidos.editar');
             $datos = json_decode(file_get_contents('php://input'), true);
             if (!is_array($datos)) $datos = [];
+            if (!isset($datos['forma_pago']) && isset($datos['metodo'])) $datos['forma_pago'] = $datos['metodo'];
+            if (!isset($datos['monto_pagado']) && isset($datos['monto'])) $datos['monto_pagado'] = $datos['monto'];
             $datos['usuario_id'] = (int) (Auth::id() ?? 0);
             $pedido = Pedido::registrarPagoContado($id, $datos);
             responder(true, ['pedido' => $pedido, 'mensaje' => 'Pago registrado en deudas y cobros'], 200);

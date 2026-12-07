@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useCarrito } from '../context/CarritoContext';
 import { useEmpresa, nombreEmpresa } from '../hooks/useEmpresa';
 import { imagenProductoUrl, IMAGEN_SIN_FOTO } from '../utils/api';
+import { formatearUSD } from '../utils/formato';
 
 export default function ModalProducto({ producto, onClose }) {
     const { agregarAlCarrito } = useCarrito();
@@ -20,23 +21,24 @@ export default function ModalProducto({ producto, onClose }) {
         }, 1200);
     };
 
-    const ahorro = producto.preciofull ? (producto.preciofull - producto.precio) : 0;
+    const ahorro = producto.preciofull ? (Number(producto.preciofull) - Number(producto.precio)) : 0;
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-plum-900/60 p-4 backdrop-blur-md">
-            <div className="animate-rise relative w-full max-w-2xl overflow-hidden rounded-[2rem] border border-cream-200 bg-cream-50 text-plum-800 shadow-2xl shadow-plum-900/30 dark:border-plum-700 dark:bg-plum-800 dark:text-cream-50">
-                {/* Botón Cerrar */}
+            <div className="animate-rise relative w-full max-w-2xl overflow-hidden rounded-[2rem] border border-cream-200/80 bg-cream-50/95 shadow-[0_30px_80px_-30px_rgba(74,47,59,0.7)] dark:border-plum-700/70 dark:bg-plum-800/95">
+
+                {/* Botón cerrar */}
                 <button
                     onClick={onClose}
-                    className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/85 text-sm font-bold text-plum-600 shadow-sm backdrop-blur transition hover:bg-blush-500 hover:text-white dark:bg-plum-900/70 dark:text-cream-100 dark:hover:bg-blush-500"
-                    aria-label="Cerrar"
+                    className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full border border-cream-200 bg-white/80 text-sm font-bold text-plum-600 transition hover:border-blush-300 hover:text-blush-600 dark:border-plum-700 dark:bg-plum-900/60 dark:text-cream-100"
                 >
                     ✕
                 </button>
 
-                <div className="grid md:grid-cols-2">
-                    {/* Imagen */}
-                    <div className="flex items-center justify-center border-b border-cream-200 bg-gradient-to-br from-cream-100 via-cream-50 to-peach-100 p-8 md:border-b-0 md:border-r dark:border-plum-700 dark:from-plum-900/70 dark:via-plum-800/50 dark:to-plum-700/50">
+                <div className="grid grid-cols-1 md:grid-cols-2">
+
+                    {/* Imagen del producto */}
+                    <div className="flex items-center justify-center bg-gradient-to-br from-cream-100 via-cream-50 to-peach-100 p-8 dark:from-plum-900/70 dark:via-plum-800/50 dark:to-plum-700/40">
                         <img
                             src={imagenProductoUrl(producto.imagen)}
                             alt={producto.nombre}
@@ -98,17 +100,17 @@ export default function ModalProducto({ producto, onClose }) {
                             <div className="mb-4 rounded-2xl border border-cream-200 bg-white/70 p-4 dark:border-plum-700 dark:bg-plum-900/40">
                                 <div className="flex items-baseline gap-3">
                                     <span className="font-display text-3xl font-semibold text-plum-800 dark:text-cream-50">
-                                        ${producto.precio}
+                                        {formatearUSD(producto.precio)}
                                     </span>
-                                    {producto.preciofull && (
+                                    {producto.preciofull && Number(producto.preciofull) > 0 && (
                                         <span className="text-sm text-plum-400 line-through dark:text-cream-200/40">
-                                            ${producto.preciofull}
+                                            {formatearUSD(producto.preciofull)}
                                         </span>
                                     )}
                                 </div>
                                 {ahorro > 0 && (
                                     <span className="mt-1 block text-[11px] font-semibold text-sage-500 dark:text-emerald-300">
-                                        🌸 Ahorras ${Number(ahorro).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} con Mia&apos;s Store
+                                        🌸 Ahorras {formatearUSD(ahorro)} con Mia&apos;s Store
                                     </span>
                                 )}
                             </div>
@@ -116,22 +118,27 @@ export default function ModalProducto({ producto, onClose }) {
 
                         {/* Controles de compra */}
                         <div>
-                            <div className="mb-4 flex items-center gap-3">
-                                <span className="text-xs font-semibold text-plum-600 dark:text-cream-200/80">Cantidad:</span>
-                                <div className="flex items-center overflow-hidden rounded-full border border-cream-200 bg-white/80 dark:border-plum-700 dark:bg-plum-900/40">
-                                    <button
-                                        onClick={() => setCantidad(Math.max(1, cantidad - 1))}
-                                        className="px-3 py-1.5 font-bold text-plum-600 transition hover:bg-blush-100 dark:text-cream-100 dark:hover:bg-plum-700"
-                                    >
-                                        -
-                                    </button>
-                                    <span className="px-3 py-1.5 font-mono text-xs font-bold">{cantidad}</span>
-                                    <button
-                                        onClick={() => setCantidad(Math.min(Number(producto.stock) || 1, cantidad + 1))}
-                                        className="px-3 py-1.5 font-bold text-plum-600 transition hover:bg-blush-100 dark:text-cream-100 dark:hover:bg-plum-700"
-                                    >
-                                        +
-                                    </button>
+                            <div className="mb-4 flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-3">
+                                    <span className="text-xs font-semibold text-plum-600 dark:text-cream-200/80">Cantidad:</span>
+                                    <div className="flex items-center overflow-hidden rounded-full border border-cream-200 bg-white/80 dark:border-plum-700 dark:bg-plum-900/40">
+                                        <button
+                                            onClick={() => setCantidad(Math.max(1, cantidad - 1))}
+                                            className="px-3 py-1.5 font-bold text-plum-600 transition hover:bg-blush-100 dark:text-cream-100 dark:hover:bg-plum-700"
+                                        >
+                                            -
+                                        </button>
+                                        <span className="px-3 py-1.5 font-mono text-xs font-bold">{cantidad}</span>
+                                        <button
+                                            onClick={() => setCantidad(Math.min(Number(producto.stock) || 1, cantidad + 1))}
+                                            className="px-3 py-1.5 font-bold text-plum-600 transition hover:bg-blush-100 dark:text-cream-100 dark:hover:bg-plum-700"
+                                        >
+                                            +
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <p className="text-xs font-bold text-plum-700 dark:text-cream-100">{formatearUSD(Number(producto.precio) * cantidad)}</p>
                                 </div>
                             </div>
 

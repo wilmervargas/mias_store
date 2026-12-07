@@ -54,7 +54,32 @@ class Compra
         $sql .= " ORDER BY c.id DESC LIMIT 100";
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
-        return $stmt->fetchAll();
+        $compras = $stmt->fetchAll();
+
+        // Carga masiva de detalles: evita N+1 al exportar el listado.
+        if (empty($filtros['con_detalle']) || !$compras) {
+            return $compras;
+        }
+
+        $ids = array_map(static fn(array $c): int => (int) $c['id'], $compras);
+        $marcadores = implode(',', array_fill(0, count($ids), '?'));
+        $stmtDet = $db->prepare(
+            self::consultaDetalle()
+            . " WHERE cd.compra_id IN ({$marcadores})
+                ORDER BY cd.compra_id ASC, cd.id ASC"
+        );
+        $stmtDet->execute($ids);
+
+        $mapa = [];
+        foreach ($stmtDet->fetchAll() as $fila) {
+            $mapa[(int) $fila['compra_id']][] = $fila;
+        }
+        foreach ($compras as &$compra) {
+            $compra['detalle'] = $mapa[(int) $compra['id']] ?? [];
+        }
+        unset($compra);
+
+        return $compras;
     }
 
     public static function obtenerPorId(int $id): ?array
@@ -88,7 +113,18 @@ class Compra
     {
         $db = Database::conectar();
         $stmt = $db->prepare(
-            "SELECT cd.*,
+            self::consultaDetalle()
+            . " WHERE cd.compra_id = :id
+                ORDER BY cd.id ASC"
+        );
+        $stmt->execute([':id' => $compraId]);
+        return $stmt->fetchAll();
+    }
+
+    /** SELECT base del detalle de compra, reutilizado por las cargas individual y masiva. */
+    private static function consultaDetalle(): string
+    {
+        return "SELECT cd.*,
                     pd.id AS detalle_id,
                     pd.producto_id AS producto_cabecera_id,
                     p.nombre AS producto_nombre,
@@ -108,12 +144,7 @@ class Compra
              LEFT JOIN tallas t ON t.id = pd.idtalla
              LEFT JOIN marcas m ON m.id = p.idmarca
              LEFT JOIN almacenes a ON a.id = cd.almacen_id
-             LEFT JOIN ubicaciones u ON u.id = cd.ubicacion_id
-             WHERE cd.compra_id = :id
-             ORDER BY cd.id ASC"
-        );
-        $stmt->execute([':id' => $compraId]);
-        return $stmt->fetchAll();
+             LEFT JOIN ubicaciones u ON u.id = cd.ubicacion_id";
     }
 
     public static function crear(array $datos, int $usuarioId = 0): int

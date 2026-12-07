@@ -9,6 +9,8 @@ import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
 import { Campo, Input, Select } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 const vacio = { codigo: '', nombre: '', direccion: '', telefono: '' };
 
@@ -182,6 +184,9 @@ const CrudAlmacenes = () => {
     else exportarPDF({ nombre: 'reporte_almacenes', titulo: 'Reporte de Almacenes', filtros: filtrosRep, columnas: cols, filas: almacenes });
   };
 
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, estatus: filtros.estatus });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(almacenes, 50, resetKeyPaginacion);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -238,7 +243,7 @@ const CrudAlmacenes = () => {
           </>
         }
       >
-        {almacenes.map((almacen) => {
+        {itemsPagina.map((almacen) => {
           const activo = Number(almacen.idestatus) === 1;
           return (
             <tr key={almacen.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
@@ -271,6 +276,7 @@ const CrudAlmacenes = () => {
           );
         })}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={desde} hasta={hasta} porPagina={porPagina} onChange={setPagina} />
 
       {modalAbierto && (
         <Modal

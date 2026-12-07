@@ -61,6 +61,12 @@ if ($url === '' && $metodo === 'GET') {
 require_once __DIR__ . '/core/Auth.php';
 Auth::iniciar();
 
+// Las lecturas no modifican la sesion: liberar el lock para permitir
+// peticiones concurrentes del dashboard (login/logout son POST).
+if ($metodo === 'GET') {
+    Auth::liberarSesion();
+}
+
 // ==============================================================
 // 4. ENRUTADOR MODULAR DE LA API
 // ==============================================================

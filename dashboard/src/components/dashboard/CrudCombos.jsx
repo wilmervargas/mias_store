@@ -11,6 +11,8 @@ import { Select } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
 import ModalCombo from './ModalCombo';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 const fmtBs = (v) => {
   const n = Number(v);
@@ -121,6 +123,9 @@ export default function CrudCombos() {
 
   const hayFiltros = Boolean(q) || estatus !== '';
 
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, estatus });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(items, 50, resetKeyPaginacion);
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -161,7 +166,7 @@ export default function CrudCombos() {
           <Th align="right">Acciones</Th>
         </>}
       >
-        {items.map((c) => (
+        {itemsPagina.map((c) => (
           <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
             <Td>
               {c.imagen_url ? (
@@ -197,6 +202,7 @@ export default function CrudCombos() {
           </tr>
         ))}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={desde} hasta={hasta} porPagina={porPagina} onChange={setPagina} />
 
       {modal && (
         <ModalCombo

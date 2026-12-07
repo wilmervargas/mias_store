@@ -10,6 +10,8 @@ import { Campo, Input, Select } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
 import { fmtNumero } from '../../utils/formato';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 const CAMPOS = ['general', 'area', 'zona', 'sector', 'pasillo', 'estante', 'nivel', 'posicion', 'caja', 'vitrina'];
 const ORDEN = ['area', 'zona', 'sector', 'pasillo', 'estante', 'nivel', 'posicion', 'caja', 'vitrina'];
@@ -131,18 +133,21 @@ const CrudUbicaciones = () => {
     (u) => esGeneral(u) && String(u.id) !== String(editando?.id)
   );
 
-  // Filas consecutivas del mismo almacén: se combina la celda Almacén para no repetirla.
+  const resetKeyPaginacion = JSON.stringify({ q: qDebounced, ...filtros });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(ubicaciones, 50, resetKeyPaginacion);
+
+  // Filas consecutivas del mismo almacen: se combina la celda Almacen para no repetirla.
   const gruposAlmacen = useMemo(() => {
     const mapa = new Map();
     let i = 0;
-    while (i < ubicaciones.length) {
+    while (i < itemsPagina.length) {
       let j = i + 1;
-      while (j < ubicaciones.length && String(ubicaciones[j].almacen_id) === String(ubicaciones[i].almacen_id)) j++;
+      while (j < itemsPagina.length && String(itemsPagina[j].almacen_id) === String(itemsPagina[i].almacen_id)) j++;
       mapa.set(i, j - i);
       i = j;
     }
     return mapa;
-  }, [ubicaciones]);
+  }, [itemsPagina]);
 
   const abrirCrear = (base = null) => {
     const almacenInicial = base?.almacen_id || filtros.almacen || almacenes[0]?.id || '';
@@ -672,7 +677,7 @@ const CrudUbicaciones = () => {
           </>
         }
       >
-        {ubicaciones.map((ubicacion, index) => {
+        {itemsPagina.map((ubicacion, index) => {
           const activa = Number(ubicacion.idestatus) === 1;
           const general = esGeneral(ubicacion);
           const filasGrupo = gruposAlmacen.get(index) || 0;
@@ -755,6 +760,7 @@ const CrudUbicaciones = () => {
           );
         })}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={desde} hasta={hasta} porPagina={porPagina} onChange={setPagina} />
 
       {modalAbierto && (
         <Modal

@@ -4,7 +4,7 @@ import MiClaveModal from '../auth/MiClaveModal';
 import EstadoServicios from './EstadoServicios';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
-import { api } from '../../services/api';
+import { useEmpresa } from '../../hooks/useEmpresa';
 
 const iniciales = (nombre = '') => {
   const partes = String(nombre).trim().split(/\s+/).filter(Boolean).slice(0, 2);
@@ -17,21 +17,8 @@ export default function Header({ onMenu, moduloActual }) {
 
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [claveAbierta, setClaveAbierta] = useState(false);
-  const [empresa, setEmpresa] = useState(null);
+  const empresa = useEmpresa();
   const menuRef = useRef(null);
-
-  useEffect(() => {
-    const cargarEmpresa = async () => {
-      try {
-        const res = await api.get('empresa');
-        if (res.success) setEmpresa(res.datos || null);
-      } catch { /* ignore */ }
-    };
-    cargarEmpresa();
-    const onUpdate = () => cargarEmpresa();
-    window.addEventListener('mias:empresa-actualizada', onUpdate);
-    return () => window.removeEventListener('mias:empresa-actualizada', onUpdate);
-  }, []);
 
   useEffect(() => {
     if (!menuAbierto) return undefined;

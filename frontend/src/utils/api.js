@@ -16,3 +16,38 @@ export const imagenProductoUrl = (imagen) => {
   if (/^(?:https?:|data:)/i.test(valor)) return valor;
   return `${API_BASE}/imagenes/${valor.replace(/^\/+/, '').replace(/^imagenes\//i, '')}`;
 };
+
+const leerRespuesta = async (res) => {
+  const texto = await res.text();
+  try { return JSON.parse(texto); } catch { return { success: false, error: `Respuesta inválida (HTTP ${res.status})` }; }
+};
+
+export const api = {
+  get: async (recurso, params = '') => {
+    try {
+      const res = await fetch(`${API_URL}${recurso}${params ? '&' + params : ''}`, { credentials: 'include' });
+      return await leerRespuesta(res);
+    } catch { return { success: false, error: 'No se pudo conectar con el servidor.' }; }
+  },
+  post: async (recurso, datos) => {
+    try {
+      const res = await fetch(`${API_URL}${recurso}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(datos ?? {}),
+      });
+      return await leerRespuesta(res);
+    } catch { return { success: false, error: 'No se pudo conectar con el servidor.' }; }
+  },
+  postForm: async (recurso, formData) => {
+    try {
+      const res = await fetch(`${API_URL}${recurso}`, {
+        method: 'POST',
+        credentials: 'include',
+        body: formData,
+      });
+      return await leerRespuesta(res);
+    } catch { return { success: false, error: 'No se pudo conectar con el servidor.' }; }
+  },
+};

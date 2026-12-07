@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../helpers/response.php';
 require_once __DIR__ . '/../models/TasaCambio.php';
+require_once __DIR__ . '/../core/Authz.php';
 
 class TasaCambioController
 {
@@ -42,6 +43,7 @@ class TasaCambioController
     public function sincronizar(): void
     {
         try {
+            Authz::requiereAutenticado();
             $resultado = TasaCambio::asegurarDelDia(null, true);
             if ($resultado === null) {
                 $resultado = TasaCambio::sincronizar();
@@ -76,6 +78,7 @@ class TasaCambioController
     public function crear(): void
     {
         try {
+            Authz::requiereAutenticado();
             $datos = $this->leerJson();
             $errores = $this->validar($datos);
             if ($errores) {
@@ -95,6 +98,7 @@ class TasaCambioController
     public function actualizar(int $id): void
     {
         try {
+            Authz::requiereAutenticado();
             $actual = TasaCambio::obtenerPorId($id);
             if (!$actual) {
                 responder(false, "Tasa con ID #{$id} no encontrada", 404);
@@ -117,6 +121,7 @@ class TasaCambioController
     public function eliminar(int $id): void
     {
         try {
+            Authz::requiereAutenticado();
             $actual = TasaCambio::obtenerPorId($id);
             if (!$actual) {
                 responder(false, "Tasa con ID #{$id} no encontrada", 404);

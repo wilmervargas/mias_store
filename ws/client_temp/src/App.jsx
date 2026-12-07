@@ -176,7 +176,7 @@ export default function App() {
 
           {backendDown && (
             <div className="notice notice--error">
-              No se pudo contactar al backend en <code>http://localhost:3000</code>. Verifica que
+              No se pudo contactar al backend en <code>http://localhost:3001</code>. Verifica que
               el servidor esté ejecutándose.
             </div>
           )}

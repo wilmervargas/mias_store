@@ -42,7 +42,7 @@ function responder(bool $success, mixed $contenido, int $codigo = 200): void
             $respuesta['total'] = count($contenido);
         }
 
-        echo json_encode($respuesta, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        echo json_encode($respuesta, JSON_UNESCAPED_UNICODE);
     } else {
         // Si recibimos varios errores de validacion, mostramos el primero y la lista completa
         $mensaje = is_array($contenido) ? implode(' | ', $contenido) : (string) $contenido;
@@ -51,7 +51,7 @@ function responder(bool $success, mixed $contenido, int $codigo = 200): void
             'success' => false,
             'error'   => $mensaje,
             'errores' => is_array($contenido) ? $contenido : [],
-        ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        ], JSON_UNESCAPED_UNICODE);
     }
 
     exit; // Una respuesta por peticion.

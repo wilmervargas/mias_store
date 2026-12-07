@@ -19,6 +19,7 @@ class Auth
     private static ?array $usuario = null;
     private static bool $cargado = false;
     private static ?array $cachePermisos = null;
+    private static ?int $idSesion = null;
 
     /**
      * Configura la cookie de sesion y la inicia.
@@ -51,6 +52,20 @@ class Auth
         session_start();
     }
 
+    /**
+     * Libera el bloqueo del archivo de sesion en peticiones de solo lectura.
+     * El ID de usuario se conserva en memoria para no volver a abrir la sesion.
+     */
+    public static function liberarSesion(): void
+    {
+        if (self::$idSesion === null) {
+            self::$idSesion = (int) ($_SESSION['user_id'] ?? 0);
+        }
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+    }
+
     public static function normalizarEmail(string $email): string
     {
         $email = trim($email);
@@ -73,7 +88,7 @@ class Auth
         }
 
         self::$cargado = true;
-        $id = (int) ($_SESSION['user_id'] ?? 0);
+        $id = self::$idSesion ?? (int) ($_SESSION['user_id'] ?? 0);
 
         if ($id <= 0) {
             self::$usuario = null;
@@ -173,6 +188,7 @@ class Auth
         self::$usuario = null;
         self::$cargado = false;
         self::$cachePermisos = null;
+        self::$idSesion = null;
     }
 
     /**

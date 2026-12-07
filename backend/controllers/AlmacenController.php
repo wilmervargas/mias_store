@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../helpers/response.php';
 require_once __DIR__ . '/../models/Almacen.php';
+require_once __DIR__ . '/../core/Authz.php';
 
 class AlmacenController
 {
@@ -36,6 +37,7 @@ class AlmacenController
     public function crear(): void
     {
         try {
+            Authz::requiere('almacenes.crear');
             $datos = json_decode(file_get_contents('php://input'), true);
             if (!is_array($datos)) {
                 responder(false, 'Cuerpo de peticion invalido. Se espera JSON', 400);
@@ -54,6 +56,7 @@ class AlmacenController
     public function actualizar(int $id): void
     {
         try {
+            Authz::requiere('almacenes.editar');
             $actual = Almacen::obtenerPorId($id);
             if (!$actual) {
                 responder(false, "Almacen con ID #{$id} no encontrado", 404);
@@ -77,6 +80,7 @@ class AlmacenController
     public function eliminar(int $id): void
     {
         try {
+            Authz::requiere('almacenes.eliminar');
             $fisico = isset($_GET['fisico']) && (int) $_GET['fisico'] === 1;
 
             if ($fisico) {

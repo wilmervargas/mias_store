@@ -29,6 +29,8 @@ require_once __DIR__ . '/../controllers/ClienteController.php';
 require_once __DIR__ . '/../controllers/CompraController.php';
 require_once __DIR__ . '/../controllers/PedidoController.php';
 require_once __DIR__ . '/../controllers/DeudaCobroController.php';
+require_once __DIR__ . '/../controllers/ClienteAuthController.php';
+require_once __DIR__ . '/../controllers/ClientePedidoController.php';
 
 $ctrlProd  = new ProductoController();
 $ctrlCat   = new CategoriaController();
@@ -53,6 +55,8 @@ $ctrlCli   = new ClienteController();
 $ctrlComp  = new CompraController();
 $ctrlPed   = new PedidoController();
 $ctrlDeuda = new DeudaCobroController();
+$ctrlClienteAuth = new ClienteAuthController();
+$ctrlClientePedido = new ClientePedidoController();
 
 // ==============================================================
 // 0. AUTENTICACION Y CONTROL DE ACCESOS
@@ -67,6 +71,40 @@ if ($metodo === 'GET' && ($url === 'auth/me' || $url === 'api/auth/me')) {
 }
 if ($metodo === 'POST' && ($url === 'auth/logout' || $url === 'api/auth/logout')) {
     $ctrlAuth->logout();
+    exit;
+}
+
+// Auth de clientes (tienda / portal)
+if ($metodo === 'POST' && ($url === 'cliente-auth/registrar' || $url === 'api/cliente-auth/registrar')) {
+    $ctrlClienteAuth->registrar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'cliente-auth/login' || $url === 'api/cliente-auth/login')) {
+    $ctrlClienteAuth->login();
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'cliente-auth/me' || $url === 'api/cliente-auth/me')) {
+    $ctrlClienteAuth->me();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'cliente-auth/logout' || $url === 'api/cliente-auth/logout')) {
+    $ctrlClienteAuth->logout();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'cliente-auth/pregunta-seguridad' || $url === 'api/cliente-auth/pregunta-seguridad')) {
+    $ctrlClienteAuth->preguntaSeguridad();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'cliente-auth/recuperar-clave' || $url === 'api/cliente-auth/recuperar-clave')) {
+    $ctrlClienteAuth->recuperarClave();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'cliente-auth/recuperar-telefono' || $url === 'api/cliente-auth/recuperar-telefono')) {
+    $ctrlClienteAuth->solicitarCodigoTelefono();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'cliente-auth/confirmar-recuperacion-telefono' || $url === 'api/cliente-auth/confirmar-recuperacion-telefono')) {
+    $ctrlClienteAuth->confirmarRecuperacionTelefono();
     exit;
 }
 
@@ -691,6 +729,30 @@ if (($metodo === 'PUT' || $metodo === 'POST') && preg_match('#^(?:api/)?deudas-c
 }
 if ($metodo === 'POST' && preg_match('#^(?:api/)?deudas-cobros/([0-9]+)/pago$#', $url, $m)) {
     $ctrlDeuda->registrarPago((int) $m[1]);
+    exit;
+}
+
+// ==============================================================
+// 9.y PORTAL CLIENTE (mis pedidos / pagos)
+// ==============================================================
+if ($metodo === 'GET' && ($url === 'mis-pedidos' || $url === 'api/mis-pedidos')) {
+    $ctrlClientePedido->listar();
+    exit;
+}
+if ($metodo === 'GET' && preg_match('#^(?:api/)?mis-pedidos/([0-9]+)$#', $url, $m)) {
+    $ctrlClientePedido->mostrar((int) $m[1]);
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'mis-pedidos/cotizar' || $url === 'api/mis-pedidos/cotizar')) {
+    $ctrlClientePedido->cotizar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'mis-pedidos/checkout' || $url === 'api/mis-pedidos/checkout')) {
+    $ctrlClientePedido->checkout();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'mis-pedidos/pago' || $url === 'api/mis-pedidos/pago')) {
+    $ctrlClientePedido->registrarPago();
     exit;
 }
 

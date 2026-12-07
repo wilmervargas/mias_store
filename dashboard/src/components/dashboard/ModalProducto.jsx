@@ -8,7 +8,14 @@ import Boton from '../ui/Boton';
 import Icono from '../ui/Icono';
 import { Campo, Input, Select, TextArea } from '../ui/Campo';
 import SelectorUbicacion from '../ui/SelectorUbicacion';
-import { parsearNumeroEs, formatearInputNumero, fmtNumero } from '../../utils/formato';
+import { parsearNumeroEs, formatearInputNumero, formatearNumeroEnVivo, fmtNumero } from '../../utils/formato';
+
+const fmtNum = (v, dec = 2, permitirVacio = true) => {
+  if (v === '' || v === null || v === undefined) return permitirVacio ? '' : formatearInputNumero(0, { decimales: dec, permitirVacio: false });
+  const n = typeof v === 'number' ? v : parsearNumeroEs(v);
+  if (!Number.isFinite(n)) return permitirVacio ? '' : formatearInputNumero(0, { decimales: dec, permitirVacio: false });
+  return formatearInputNumero(n, { decimales: dec, permitirVacio });
+};
 
 const filaVacia = (defaults = {}) => ({
   _key: `n-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -24,8 +31,8 @@ const filaVacia = (defaults = {}) => ({
   preciofull: defaults.preciofull ?? '',
   stock_inicial: '',
   stock: '',
-  stock_minimo: defaults.stock_minimo ?? 1,
-  stock_maximo: defaults.stock_maximo ?? 100,
+  stock_minimo: fmtNum(defaults.stock_minimo ?? 1, 0, false),
+  stock_maximo: fmtNum(defaults.stock_maximo ?? 100, 0, true),
 });
 
 const normalizarFila = (f = {}, defaults = {}) => ({
@@ -37,13 +44,13 @@ const normalizarFila = (f = {}, defaults = {}) => ({
   idtalla: f.idtalla || 1,
   codigo_detalle: f.codigo_detalle || '',
   codigo_barras: f.codigo_barras || '',
-  costo: f.costo ?? defaults.costo ?? '',
-  precio: f.precio ?? defaults.precio ?? '',
-  preciofull: f.preciofull ?? defaults.preciofull ?? '',
-  stock_inicial: f.stock_inicial ?? (f.id ? '' : (f.stock ?? '')),
-  stock: f.stock ?? '',
-  stock_minimo: f.stock_minimo ?? defaults.stock_minimo ?? 1,
-  stock_maximo: f.stock_maximo ?? defaults.stock_maximo ?? 100,
+  costo: f.costo === null || f.costo === undefined || f.costo === '' ? (defaults.costo ?? '') : fmtNum(f.costo, 2, true),
+  precio: f.precio === null || f.precio === undefined || f.precio === '' ? (defaults.precio ?? '') : fmtNum(f.precio, 2, true),
+  preciofull: f.preciofull === null || f.preciofull === undefined || f.preciofull === '' ? (defaults.preciofull ?? '') : fmtNum(f.preciofull, 2, true),
+  stock_inicial: f.stock_inicial === null || f.stock_inicial === undefined || f.stock_inicial === '' ? (f.id ? '' : (f.stock === null || f.stock === undefined || f.stock === '' ? '' : fmtNum(f.stock, 0, true))) : fmtNum(f.stock_inicial, 0, true),
+  stock: f.stock === null || f.stock === undefined || f.stock === '' ? '' : fmtNum(f.stock, 0, true),
+  stock_minimo: fmtNum(f.stock_minimo ?? defaults.stock_minimo ?? 1, 0, false),
+  stock_maximo: (f.stock_maximo === null || f.stock_maximo === undefined || f.stock_maximo === '') ? (defaults.stock_maximo === null || defaults.stock_maximo === undefined || defaults.stock_maximo === '' ? '' : fmtNum(defaults.stock_maximo, 0, true)) : fmtNum(f.stock_maximo, 0, true),
 });
 
 const SelectorColor = ({ colores, value, onChange }) => {
@@ -457,7 +464,7 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
         costo,
         precio,
         preciofull,
-        stock_inicial: fd.stock_inicial === '' ? 0 : Number(fd.stock_inicial),
+        stock_inicial: fd.stock_inicial === '' ? 0 : (parsearNumeroEs(fd.stock_inicial) ?? 0),
         stock_minimo: stockMinimo,
         stock_maximo: stockMaximo,
         unidad_medida: abreviaturaUnidad,
@@ -480,8 +487,8 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
             costo: fCosto,
             precio: fPrecio,
             preciofull: fPrecioFull,
-            stock_inicial: f.stock_inicial === '' ? 0 : Number(f.stock_inicial),
-            stock: f.stock === '' ? 0 : Number(f.stock),
+            stock_inicial: f.stock_inicial === '' ? 0 : (parsearNumeroEs(f.stock_inicial) ?? 0),
+            stock: f.stock === '' ? 0 : (parsearNumeroEs(f.stock) ?? 0),
             stock_minimo: fSMin,
             stock_maximo: fSMax,
           };
@@ -572,16 +579,16 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
 
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <Campo label="Costo ($)">
-              <Input type="text" inputMode="decimal" value={formData.costo} onChange={(e) => set('costo', e.target.value)} onBlur={(e) => set('costo', formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
+              <Input type="text" inputMode="decimal" value={formData.costo} onChange={(e) => set('costo', formatearNumeroEnVivo(e.target.value, { decimales: 2 }))} onBlur={(e) => set('costo', formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
             </Campo>
             <Campo label="Precio ($)" required>
-              <Input type="text" inputMode="decimal" required value={formData.precio} onChange={(e) => set('precio', e.target.value)} onBlur={(e) => set('precio', formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
+              <Input type="text" inputMode="decimal" required value={formData.precio} onChange={(e) => set('precio', formatearNumeroEnVivo(e.target.value, { decimales: 2 }))} onBlur={(e) => set('precio', formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
             </Campo>
             <Campo label="Precio especial ($)">
-              <Input type="text" inputMode="decimal" value={formData.preciofull} onChange={(e) => set('preciofull', e.target.value)} onBlur={(e) => set('preciofull', formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
+              <Input type="text" inputMode="decimal" value={formData.preciofull} onChange={(e) => set('preciofull', formatearNumeroEnVivo(e.target.value, { decimales: 2 }))} onBlur={(e) => set('preciofull', formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
             </Campo>
             <Campo label="Stock mínimo">
-              <Input type="text" inputMode="numeric" value={formData.stock_minimo} onChange={(e) => set('stock_minimo', e.target.value)} onBlur={(e) => set('stock_minimo', formatearInputNumero(e.target.value, { decimales: 0, permitirVacio: false }))} placeholder="0" />
+              <Input type="text" inputMode="numeric" value={formData.stock_minimo} onChange={(e) => set('stock_minimo', formatearNumeroEnVivo(e.target.value, { decimales: 0 }))} onBlur={(e) => set('stock_minimo', formatearInputNumero(e.target.value, { decimales: 0, permitirVacio: false }))} placeholder="0" />
             </Campo>
             <Campo label="Stock máximo">
               <Input type="text" inputMode="numeric" value={formData.stock_maximo} onChange={(e) => set('stock_maximo', e.target.value)} onBlur={(e) => set('stock_maximo', formatearInputNumero(e.target.value, { decimales: 0 }))} placeholder="Sin límite" />
@@ -721,13 +728,13 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
 
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <Campo label="Costo">
-                      <Input type="text" inputMode="decimal" value={fila.costo} onChange={(e) => setFila(fila._key, 'costo', e.target.value)} onBlur={(e) => setFila(fila._key, 'costo', e.target.value === '' ? '' : formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
+                      <Input type="text" inputMode="decimal" value={fila.costo} onChange={(e) => setFila(fila._key, 'costo', formatearNumeroEnVivo(e.target.value, { decimales: 2 }))} onBlur={(e) => setFila(fila._key, 'costo', e.target.value === '' ? '' : formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
                     </Campo>
                     <Campo label="Precio">
-                      <Input type="text" inputMode="decimal" value={fila.precio} onChange={(e) => setFila(fila._key, 'precio', e.target.value)} onBlur={(e) => setFila(fila._key, 'precio', e.target.value === '' ? '' : formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
+                      <Input type="text" inputMode="decimal" value={fila.precio} onChange={(e) => setFila(fila._key, 'precio', formatearNumeroEnVivo(e.target.value, { decimales: 2 }))} onBlur={(e) => setFila(fila._key, 'precio', e.target.value === '' ? '' : formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
                     </Campo>
                     <Campo label="P. Oferta">
-                      <Input type="text" inputMode="decimal" value={fila.preciofull} onChange={(e) => setFila(fila._key, 'preciofull', e.target.value)} onBlur={(e) => setFila(fila._key, 'preciofull', e.target.value === '' ? '' : formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
+                      <Input type="text" inputMode="decimal" value={fila.preciofull} onChange={(e) => setFila(fila._key, 'preciofull', formatearNumeroEnVivo(e.target.value, { decimales: 2 }))} onBlur={(e) => setFila(fila._key, 'preciofull', e.target.value === '' ? '' : formatearInputNumero(e.target.value, { decimales: 2 }))} placeholder="0,00" />
                     </Campo>
                     <Campo label="Código barras">
                       <Input value={fila.codigo_barras} onChange={(e) => setFila(fila._key, 'codigo_barras', e.target.value)} />
@@ -736,16 +743,52 @@ const ModalProducto = ({ productoEditar, onClose, onGuardado, soloLectura = fals
 
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <Campo label="Stock inicial" hint={fila.id ? 'No editable' : 'Entrada inicial'}>
-                      <Input type="number" min="0" value={fila.stock_inicial} onChange={(e) => { const v = e.target.value; setFilas((prev) => prev.map((x) => (x._key === fila._key ? { ...x, stock_inicial: v, ...(x.id ? {} : { stock: v }) } : x))); }} disabled={Boolean(fila.id)} />
+                      <Input
+                        type="text"
+                        inputMode="numeric"
+                        value={fila.stock_inicial}
+                        onChange={(e) => {
+                          const v = formatearNumeroEnVivo(e.target.value, { decimales: 0 });
+                          setFilas((prev) => prev.map((x) => (x._key === fila._key ? { ...x, stock_inicial: v, ...(x.id ? {} : { stock: v }) } : x)));
+                        }}
+                        onBlur={(e) => {
+                          const fmt = e.target.value === '' ? '' : formatearInputNumero(e.target.value, { decimales: 0 });
+                          setFilas((prev) => prev.map((x) => (x._key === fila._key ? { ...x, stock_inicial: fmt, ...(x.id ? {} : { stock: fmt }) } : x)));
+                        }}
+                        disabled={Boolean(fila.id)}
+                        placeholder="0"
+                      />
                     </Campo>
                     <Campo label="Stock actual" hint={fila.id ? 'Solo ajustes' : 'Igual a inicial'}>
-                      <Input type="number" min="0" value={fila.stock} onChange={(e) => setFila(fila._key, 'stock', e.target.value)} disabled={Boolean(fila.id)} />
+                      <Input
+                        type="text"
+                        inputMode="numeric"
+                        value={fila.stock}
+                        onChange={(e) => setFila(fila._key, 'stock', formatearNumeroEnVivo(e.target.value, { decimales: 0 }))}
+                        onBlur={(e) => setFila(fila._key, 'stock', e.target.value === '' ? '' : formatearInputNumero(e.target.value, { decimales: 0 }))}
+                        disabled={Boolean(fila.id)}
+                        placeholder="0"
+                      />
                     </Campo>
                     <Campo label="Stock mín.">
-                      <Input type="number" min="0" value={fila.stock_minimo ?? 1} onChange={(e) => setFila(fila._key, 'stock_minimo', e.target.value)} />
+                      <Input
+                        type="text"
+                        inputMode="numeric"
+                        value={fila.stock_minimo ?? 1}
+                        onChange={(e) => setFila(fila._key, 'stock_minimo', formatearNumeroEnVivo(e.target.value, { decimales: 0 }))}
+                        onBlur={(e) => setFila(fila._key, 'stock_minimo', e.target.value === '' ? '' : formatearInputNumero(e.target.value, { decimales: 0 }))}
+                        placeholder="0"
+                      />
                     </Campo>
                     <Campo label="Stock máx.">
-                      <Input type="number" min="0" value={fila.stock_maximo ?? 100} onChange={(e) => setFila(fila._key, 'stock_maximo', e.target.value)} />
+                      <Input
+                        type="text"
+                        inputMode="numeric"
+                        value={fila.stock_maximo ?? 100}
+                        onChange={(e) => setFila(fila._key, 'stock_maximo', formatearNumeroEnVivo(e.target.value, { decimales: 0 }))}
+                        onBlur={(e) => setFila(fila._key, 'stock_maximo', e.target.value === '' ? '' : formatearInputNumero(e.target.value, { decimales: 0 }))}
+                        placeholder="0"
+                      />
                     </Campo>
                   </div>
 

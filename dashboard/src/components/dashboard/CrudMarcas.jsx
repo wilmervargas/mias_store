@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from 'react';
+﻿import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from 'react';
 import { api } from '../../services/api';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useConfirm } from '../ui/ConfirmProvider';
@@ -9,6 +9,8 @@ import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
 import { Campo, Input, Select } from '../ui/Campo';
 import { Acciones, BadgeEstado, Tabla, Td, Th } from '../ui/Tabla';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
+import { usePaginacion } from '../../hooks/usePaginacion';
+import Paginacion from '../ui/Paginacion';
 
 const formVacio = { nombre: '' };
 
@@ -103,10 +105,10 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
 
     const ok = await confirmar({
       titulo: 'Desactivar marca',
-      mensaje: `¿Deseas desactivar la marca "${marca.nombre}"?`,
+      mensaje: `Â¿Deseas desactivar la marca "${marca.nombre}"?`,
       variante: 'advertencia',
-      textoConfirmar: 'Sí, desactivar',
-      detalle: ['Dejará de mostrarse en la tienda.', 'Podrás reactivarla más adelante.'],
+      textoConfirmar: 'SÃ­, desactivar',
+      detalle: ['DejarÃ¡ de mostrarse en la tienda.', 'PodrÃ¡s reactivarla mÃ¡s adelante.'],
     });
     if (!ok) return;
 
@@ -122,9 +124,9 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
   const reactivar = async (marca) => {
     const ok = await confirmar({
       titulo: 'Reactivar marca',
-      mensaje: `¿Deseas reactivar la marca "${marca.nombre}"?`,
+      mensaje: `Â¿Deseas reactivar la marca "${marca.nombre}"?`,
       variante: 'exito',
-      textoConfirmar: 'Sí, reactivar',
+      textoConfirmar: 'SÃ­, reactivar',
     });
     if (!ok) return;
 
@@ -145,14 +147,14 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
 
     const ok = await confirmar({
       titulo: 'Eliminar marca definitivamente',
-      mensaje: `Esta acción eliminará la marca "${marca.nombre}" de forma permanente.`,
+      mensaje: `Esta acciÃ³n eliminarÃ¡ la marca "${marca.nombre}" de forma permanente.`,
       variante: 'peligro',
-      textoConfirmar: 'Sí, eliminar',
+      textoConfirmar: 'SÃ­, eliminar',
       detalle: [
         'No se puede deshacer.',
         'Solo se permite porque no tiene productos ni modelos vinculados.',
       ],
-      checkLabel: 'Entiendo que esta acción es permanente y no se puede deshacer.',
+      checkLabel: 'Entiendo que esta acciÃ³n es permanente y no se puede deshacer.',
     });
     if (!ok) return;
 
@@ -190,7 +192,7 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
       { header: 'Estatus', valor: (r) => Number(r.idestatus) === 1 ? 'Activo' : 'Inactivo' },
     ];
     const filtrosRep = [];
-    if (filtros.q) filtrosRep.push({ label: 'Búsqueda', value: filtros.q });
+    if (filtros.q) filtrosRep.push({ label: 'BÃºsqueda', value: filtros.q });
     if (filtros.estatus !== '') filtrosRep.push({ label: 'Estatus', value: filtros.estatus === '1' ? 'Activo' : 'Inactivo' });
     const opts = { nombre: 'reporte_marcas', titulo: 'Reporte de Marcas', filtros: filtrosRep, columnas: cols, filas: marcas };
     if (tipo === 'excel') await exportarExcel({ ...opts, hoja: 'Marcas' });
@@ -198,6 +200,9 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
   };
 
   useImperativeHandle(ref, () => ({ exportar, abrirCrear }), [exportar, abrirCrear]);
+
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, estatus: filtros.estatus });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(marcas, 50, resetKeyPaginacion);
 
   return (
     <div className="space-y-4">
@@ -254,12 +259,12 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
           </>
         }
       >
-        {marcas.map((marca) => {
+        {itemsPagina.map((marca) => {
           const activa = Number(marca.idestatus) === 1;
           return (
             <tr key={marca.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
               <Td className="font-mono text-slate-500">#{marca.id}</Td>
-              <Td className="font-bold text-white text-sm">{marca.nombre}</Td>
+              <Td className="font-bold text-slate-900 dark:text-white text-sm">{marca.nombre}</Td>
               <Td className="text-slate-500 dark:text-slate-400 max-w-[260px] truncate" title={(modelosPorMarca[String(marca.id)] || []).join(', ')}>{(modelosPorMarca[String(marca.id)] || []).join(', ') || <span className="text-slate-400">Sin modelos</span>}</Td>
               <Td align="right" className="text-sky-400 font-bold">{marca.total_productos}</Td>
               <Td><BadgeEstado activo={activa} activoLabel="Activa" inactivoLabel="Inactiva" /></Td>
@@ -271,7 +276,7 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
                       variante="advertencia"
                       icono="poder"
                       disabled={!marca.puede_desactivar}
-                      title={!marca.puede_desactivar ? 'Tiene productos vinculados. Reasígnalos primero.' : undefined}
+                      title={!marca.puede_desactivar ? 'Tiene productos vinculados. ReasÃ­gnalos primero.' : undefined}
                       onClick={() => desactivar(marca)}
                      aria-label="Desactivar"></Boton>
                   ) : (
@@ -291,11 +296,12 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
           );
         })}
       </Tabla>
+      <Paginacion pagina={pagina} totalPaginas={totalPaginas} total={total} desde={desde} hasta={hasta} porPagina={porPagina} onChange={setPagina} />
 
       {modalAbierto && (
         <Modal
           titulo={marcaEditar ? 'Editar marca' : 'Nueva marca'}
-          subtitulo={marcaEditar ? `ID #${marcaEditar.id}` : 'Registra una marca en el catálogo'}
+          subtitulo={marcaEditar ? `ID #${marcaEditar.id}` : 'Registra una marca en el catÃ¡logo'}
           icono="marca"
           onClose={() => setModalAbierto(false)}
           footer={
@@ -327,3 +333,4 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
 });
 
 export default CrudMarcas;
+
