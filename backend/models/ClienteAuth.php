@@ -44,6 +44,12 @@ class ClienteAuth
         if (!isset($tieneClientes['origen'])) {
             $db->exec('ALTER TABLE clientes ADD COLUMN origen VARCHAR(20) NULL AFTER usuario_id');
         }
+        if (!isset($tieneClientes['credito_aprobado'])) {
+            $db->exec("ALTER TABLE clientes ADD COLUMN credito_aprobado TINYINT(1) NOT NULL DEFAULT 0 AFTER origen");
+        }
+        if (!isset($tieneClientes['max_cuotas_credito'])) {
+            $db->exec("ALTER TABLE clientes ADD COLUMN max_cuotas_credito INT NOT NULL DEFAULT 1 AFTER credito_aprobado");
+        }
 
         // Rol CLIENTEWEB (sin permisos del panel).
         $db->prepare(

@@ -185,10 +185,15 @@ class CheckoutCliente
         if (!$pedido) throw new RuntimeException('No se pudo cargar el pedido creado.');
 
         try {
-            self::registrarPagoPendiente($pedido, $datos);
-            $pedido = Pedido::obtenerPorId($pedidoId) ?: $pedido;
+            if (($pedidoPayload['tipo_pago'] ?? 'contado') === 'credito') {
+                // Credito: las cuotas las crea Pedido::crear/sincronizarCuotas (reglas dashboard).
+                $pedido = Pedido::obtenerPorId($pedidoId) ?: $pedido;
+            } else {
+                self::registrarPagoPendiente($pedido, $datos);
+                $pedido = Pedido::obtenerPorId($pedidoId) ?: $pedido;
+            }
         } catch (Throwable $e) {
-            // El pedido ya fue procesado; la deuda pendiente base existe por sincronización.
+            // El pedido ya fue procesado; la deuda pendiente base existe por sincronizacion.
             $pedido['advertencia_pago'] = 'Pedido creado, pero no se pudo guardar el detalle del pago: ' . $e->getMessage();
         }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Icono from '../ui/Icono';
 import MiClaveModal from '../auth/MiClaveModal';
 import EstadoServicios from './EstadoServicios';
+import NotificacionPanel from './NotificacionPanel';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useEmpresa } from '../../hooks/useEmpresa';
@@ -76,6 +77,7 @@ export default function Header({ onMenu, moduloActual }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <NotificacionPanel />
           <EstadoServicios />
           <button
             type="button"

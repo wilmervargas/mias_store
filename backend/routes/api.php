@@ -32,6 +32,7 @@ require_once __DIR__ . '/../controllers/DeudaCobroController.php';
 require_once __DIR__ . '/../controllers/ClienteAuthController.php';
 require_once __DIR__ . '/../controllers/ClientePedidoController.php';
 require_once __DIR__ . '/../controllers/NotificacionClienteController.php';
+require_once __DIR__ . '/../controllers/NotificacionPanelController.php';
 
 $ctrlProd  = new ProductoController();
 $ctrlCat   = new CategoriaController();
@@ -59,6 +60,7 @@ $ctrlDeuda = new DeudaCobroController();
 $ctrlClienteAuth = new ClienteAuthController();
 $ctrlClientePedido = new ClientePedidoController();
 $ctrlNotifCliente = new NotificacionClienteController();
+$ctrlNotifPanel = new NotificacionPanelController();
 
 // ==============================================================
 // 0. AUTENTICACION Y CONTROL DE ACCESOS
@@ -755,6 +757,22 @@ if ($metodo === 'POST' && ($url === 'mis-pedidos/checkout' || $url === 'api/mis-
 }
 if ($metodo === 'POST' && ($url === 'mis-pedidos/pago' || $url === 'api/mis-pedidos/pago')) {
     $ctrlClientePedido->registrarPago();
+    exit;
+}
+
+// ==============================================================
+// 9.z NOTIFICACIONES DEL PANEL (admin/vendedores)
+// ==============================================================
+if ($metodo === 'GET' && ($url === 'notificaciones-panel' || $url === 'api/notificaciones-panel')) {
+    $ctrlNotifPanel->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'notificaciones-panel/leer-todas' || $url === 'api/notificaciones-panel/leer-todas')) {
+    $ctrlNotifPanel->leerTodas();
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?notificaciones-panel/([0-9]+)/leer$#', $url, $m)) {
+    $ctrlNotifPanel->leer((int) $m[1]);
     exit;
 }
 

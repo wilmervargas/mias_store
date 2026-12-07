@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../helpers/response.php';
 require_once __DIR__ . '/../models/ClienteAuth.php';
+require_once __DIR__ . '/../models/NotificacionPanel.php';
 require_once __DIR__ . '/../core/Auth.php';
 
 class ClienteAuthController
@@ -52,6 +53,14 @@ class ClienteAuthController
             $_SESSION['cliente_id'] = (int) $res['cliente_id'];
             $_SESSION['tienda_user_id'] = (int) $res['usuario_id'];
             unset($_SESSION['user_id']);
+
+            // Notificar al panel (admin/vendedores) y por WhatsApp (best-effort).
+            $this->notificarNuevoCliente([
+                'cliente_id' => (int) $res['cliente_id'],
+                'nombre' => $nombre,
+                'email' => $email,
+                'telefono' => $telefono,
+            ]);
 
             responder(true, ['cliente' => $res['cliente'], 'mensaje' => 'Cuenta creada correctamente.'], 201);
         } catch (Throwable $e) {
@@ -141,6 +150,65 @@ class ClienteAuthController
             responder(true, ['mensaje' => 'Contraseña actualizada. Ya puedes iniciar sesión.'], 200);
         } catch (Throwable $e) {
             responder(false, 'No se pudo recuperar la clave: ' . $e->getMessage(), 500);
+        }
+    }
+
+    private function notificarNuevoCliente(array $cliente): void
+    {
+        $nombre = trim((string) ($cliente['nombre'] ?? 'Cliente'));
+        $email = trim((string) ($cliente['email'] ?? ''));
+        $telefono = trim((string) ($cliente['telefono'] ?? ''));
+        $clienteId = (int) ($cliente['cliente_id'] ?? 0);
+
+        // 1) Notificación en panel (dashboard/vendedores)
+        try {
+            $partes = ["Nombre: {$nombre}"];
+            if ($email !== '') $partes[] = "Correo: {$email}";
+            if ($telefono !== '') $partes[] = "Teléfono: {$telefono}";
+            $partes[] = 'Acceso a crédito: pendiente (solo contado).';
+            NotificacionPanel::crear(
+                'cliente_nuevo',
+                'Nuevo cliente registrado',
+                implode(' | ', $partes),
+                [
+                    'cliente_id' => $clienteId,
+                    'nombre' => $nombre,
+                    'email' => $email,
+                    'telefono' => $telefono,
+                    'origen' => 'web',
+                    'credito_aprobado' => 0,
+                ]
+            );
+        } catch (Throwable $e) {
+            error_log('[ClienteAuth][notif_panel] ' . $e->getMessage());
+        }
+
+        // 2) WhatsApp a administradores/vendedores (best-effort)
+        try {
+            $destinos = NotificacionPanel::telefonosDestinatariosStaff();
+            if (!$destinos) return;
+
+            $lineas = [
+                "*Mia's Store*",
+                '',
+                'Nuevo cliente registrado en la web:',
+                "- Nombre: {$nombre}",
+            ];
+            if ($email !== '') $lineas[] = "- Correo: {$email}";
+            if ($telefono !== '') $lineas[] = "- Teléfono: {$telefono}";
+            $lineas[] = '- Estado: Nuevo (solo contado hasta aprobar crédito)';
+            $lineas[] = '';
+            $lineas[] = 'Ingresa al panel de Clientes para revisar y aprobar crédito si corresponde.';
+            $mensaje = implode("\n", $lineas);
+
+            foreach ($destinos as $tel) {
+                $r = $this->enviarWhatsApp($tel, $mensaje);
+                if (empty($r['ok'])) {
+                    error_log('[ClienteAuth][whatsapp] No se pudo notificar a ' . $tel . ': ' . ($r['error'] ?? 'error'));
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('[ClienteAuth][whatsapp] ' . $e->getMessage());
         }
     }
 

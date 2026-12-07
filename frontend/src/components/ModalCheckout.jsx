@@ -10,7 +10,7 @@ const inputCls = 'w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py
 const TIPOS_ENTREGA = ['Local', 'Delivery Gratis', 'Delivery Pago', 'Encomienda', 'Punto de Encuentro', 'Otro'];
 const FORMAS_PAGO = [
   { value: 'transferencia', label: 'Transferencia' },
-  { value: 'pago_movil', label: 'Pago móvil' },
+  { value: 'pago_movil', label: 'Pago movil' },
   { value: 'efectivo', label: 'Efectivo' },
   { value: 'punto', label: 'Punto' },
   { value: 'zelle', label: 'Zelle' },
@@ -34,6 +34,8 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
     direccion_envio: '',
     telefono: '',
     notas: '',
+    tipo_pago: 'contado',
+    num_cuotas: 1,
     forma_pago: 'transferencia',
     banco: '',
     cedula: '',
@@ -54,6 +56,8 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
       titular: cliente?.nombre || f.titular || '',
       direccion_envio: cliente?.direccion || f.direccion_envio || '',
       fecha_pago: new Date().toISOString().slice(0, 10),
+      tipo_pago: 'contado',
+      num_cuotas: 1,
     }));
   }, [abierto, cliente]);
 
@@ -75,12 +79,15 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
   const items = cotizacion?.items?.length ? cotizacion.items : carrito;
   const requiereDireccion = form.tipo_entrega !== 'Local';
   const requiereReferencia = form.forma_pago !== 'efectivo';
+  const puedeCredito = Number(cliente?.credito_aprobado) === 1;
+  const maxCuotas = Math.max(1, Number(cliente?.max_cuotas_credito || 1));
+  const esCredito = puedeCredito && form.tipo_pago === 'credito';
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const puedeSeguir = () => {
-    if (requiereDireccion && !form.direccion_envio.trim()) return 'Indica la dirección o referencia de entrega.';
-    if (!form.telefono.trim()) return 'Indica un teléfono de contacto.';
+    if (requiereDireccion && !form.direccion_envio.trim()) return 'Indica la direccion o referencia de entrega.';
+    if (!form.telefono.trim()) return 'Indica un telefono de contacto.';
     return '';
   };
 
@@ -89,8 +96,9 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
     setError('');
     const errPaso = puedeSeguir();
     if (errPaso) { setPaso(1); return setError(errPaso); }
-    if (requiereReferencia && !form.referencia.trim()) return setError('Indica la referencia del pago (o selecciona efectivo).');
-    if (!carrito.length) return setError('El carrito está vacío.');
+    if (!esCredito && requiereReferencia && !form.referencia.trim()) return setError('Indica la referencia del pago (o selecciona efectivo).');
+    if (esCredito && (Number(form.num_cuotas) < 1 || Number(form.num_cuotas) > maxCuotas)) return setError(`El numero de cuotas debe estar entre 1 y ${maxCuotas}.`);
+    if (!carrito.length) return setError('El carrito esta vacio.');
 
     setEnviando(true);
     const payload = {
@@ -99,6 +107,9 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
       direccion_envio: form.direccion_envio,
       telefono: form.telefono,
       notas: form.notas,
+      tipo_pago: esCredito ? 'credito' : 'contado',
+      num_cuotas: esCredito ? Number(form.num_cuotas || 1) : undefined,
+      periodo_dias: esCredito ? 15 : undefined,
       forma_pago: form.forma_pago,
       banco: form.banco,
       cedula: form.cedula,
@@ -117,7 +128,7 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
       const fd = new FormData();
       Object.entries(payload).forEach(([k, v]) => {
         if (k === 'items') fd.append('items', JSON.stringify(v));
-        else fd.append(k, v ?? '');
+        else if (v !== undefined && v !== null) fd.append(k, v);
       });
       fd.append('comprobante', comprobante);
       res = await api.postForm('mis-pedidos/checkout', fd);
@@ -141,18 +152,23 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
             <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-blush-500 dark:text-blush-300">Checkout</p>
             <h2 className="mt-1 font-display text-2xl font-semibold text-plum-800 dark:text-cream-50">{exito ? 'Pedido recibido' : 'Confirmar pedido'}</h2>
           </div>
-          <button onClick={onCerrar} className="grid h-9 w-9 place-items-center rounded-full border border-cream-200 bg-white/80 text-plum-600 dark:border-plum-700 dark:bg-plum-900/60 dark:text-cream-100">✕</button>
+          <button onClick={onCerrar} className="grid h-9 w-9 place-items-center rounded-full border border-cream-200 bg-white/80 text-plum-600 dark:border-plum-700 dark:bg-plum-900/60 dark:text-cream-100">X</button>
         </div>
 
         <div className="max-h-[calc(92vh-88px)] overflow-y-auto px-6 py-5">
           {exito ? (
             <div className="space-y-4 text-center">
-              <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-100 text-3xl">✓</div>
+              <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-100 text-3xl">OK</div>
               <p className="text-lg font-semibold text-plum-800 dark:text-cream-50">Pedido {exito.numero_pedido || `#${exito.id}`} creado</p>
-              <p className="text-sm text-plum-500 dark:text-cream-200/70">Tu pago quedó registrado como <b>pendiente de verificación</b>. La tienda lo confirmará.</p>
+              <p className="text-sm text-plum-500 dark:text-cream-200/70">
+                {String(exito.tipo_pago || '').toLowerCase() === 'credito'
+                  ? 'Tu pedido a credito fue registrado. Puedes ver el detalle en Mis pedidos.'
+                  : 'Tu pago quedo registrado como pendiente de verificacion. La tienda lo confirmara.'}
+              </p>
               <div className="rounded-2xl bg-cream-100/80 p-4 text-left text-sm dark:bg-plum-900/40">
                 <p><span className="text-plum-500">Total:</span> <b className="text-plum-800 dark:text-cream-50">{formatearUSD(exito.total)}</b></p>
                 <p><span className="text-plum-500">Entrega:</span> {exito.tipo_entrega || 'Local'}</p>
+                <p><span className="text-plum-500">Tipo:</span> {String(exito.tipo_pago || (esCredito ? 'credito' : 'contado')).toLowerCase() === 'credito' ? 'Credito' : 'Contado'}</p>
               </div>
               <div className="flex gap-2">
                 <button onClick={onCerrar} className="flex-1 rounded-full border border-cream-200 bg-white/80 px-4 py-3 text-xs font-bold uppercase tracking-wide text-plum-700 dark:border-plum-700 dark:bg-plum-900/40 dark:text-cream-100">Seguir viendo</button>
@@ -169,7 +185,7 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
                       <img src={imagenProductoUrl(item.imagen)} alt="" className="h-14 w-14 rounded-xl bg-cream-100 object-contain p-1" onError={(e) => { e.target.onerror = null; e.target.src = IMAGEN_SIN_FOTO; }} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-plum-800 dark:text-cream-50">{item.nombre}</p>
-                        <p className="text-[11px] text-plum-500 dark:text-cream-200/60">x{item.cantidad} · {formatearUSD(item.precio)}</p>
+                        <p className="text-[11px] text-plum-500 dark:text-cream-200/60">x{item.cantidad} - {formatearUSD(item.precio)}</p>
                       </div>
                       <p className="text-sm font-bold text-plum-800 dark:text-cream-50">{formatearUSD((item.precio || 0) * (item.cantidad || 0))}</p>
                     </div>
@@ -186,7 +202,7 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
                 <div className="flex gap-2">
                   {[1, 2].map((n) => (
                     <button key={n} type="button" onClick={() => setPaso(n)} className={`rounded-full px-3 py-1.5 text-[11px] font-bold ${paso === n ? 'bg-blush-100 text-blush-700 dark:bg-plum-700 dark:text-blush-300' : 'text-plum-500 dark:text-cream-200/60'}`}>
-                      {n === 1 ? '1. Entrega' : '2. Pago'}
+                      {n === 1 ? '1. Entrega' : (esCredito ? '2. Confirmar' : '2. Pago')}
                     </button>
                   ))}
                 </div>
@@ -198,38 +214,69 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
                     <select className={inputCls} value={form.tipo_entrega} onChange={(e) => set('tipo_entrega', e.target.value)}>
                       {TIPOS_ENTREGA.map((t) => <option key={t} value={t}>{t}</option>)}
                     </select>
-                    <input className={inputCls} placeholder={requiereDireccion ? 'Dirección / referencia de entrega *' : 'Dirección / referencia (opcional)'} value={form.direccion_envio} onChange={(e) => set('direccion_envio', e.target.value)} />
-                    <input className={inputCls} placeholder="Teléfono de contacto *" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} />
+                    <input className={inputCls} placeholder={requiereDireccion ? 'Direccion / referencia de entrega *' : 'Direccion / referencia (opcional)'} value={form.direccion_envio} onChange={(e) => set('direccion_envio', e.target.value)} />
+                    <input className={inputCls} placeholder="Telefono de contacto *" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} />
                     <textarea className={inputCls} rows={3} placeholder="Notas para la tienda (opcional)" value={form.notas} onChange={(e) => set('notas', e.target.value)} />
-                    <button type="button" onClick={() => { const err = puedeSeguir(); if (err) return setError(err); setError(''); setPaso(2); }} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md">Continuar al pago</button>
+
+                    {puedeCredito && (
+                      <div className="rounded-2xl border border-cream-200/80 bg-cream-50/70 p-3 space-y-2 dark:border-plum-700 dark:bg-plum-900/30">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-plum-500 dark:text-cream-200/70">Tipo de compra</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button type="button" onClick={() => set('tipo_pago', 'contado')} className={`rounded-xl px-3 py-2 text-xs font-bold border ${!esCredito ? 'bg-blush-100 text-blush-700 border-blush-200' : 'bg-white/70 text-plum-600 border-cream-200 dark:bg-plum-900/40 dark:text-cream-100 dark:border-plum-700'}`}>Contado</button>
+                          <button type="button" onClick={() => set('tipo_pago', 'credito')} className={`rounded-xl px-3 py-2 text-xs font-bold border ${esCredito ? 'bg-blush-100 text-blush-700 border-blush-200' : 'bg-white/70 text-plum-600 border-cream-200 dark:bg-plum-900/40 dark:text-cream-100 dark:border-plum-700'}`}>Credito</button>
+                        </div>
+                        {esCredito && (
+                          <div>
+                            <label className="mb-1 block text-[11px] font-semibold text-plum-500 dark:text-cream-200/65">Numero de cuotas (max. {maxCuotas})</label>
+                            <input className={inputCls} type="number" min="1" max={maxCuotas} step="1" value={form.num_cuotas} onChange={(e) => set('num_cuotas', e.target.value)} />
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <button type="button" onClick={() => { const err = puedeSeguir(); if (err) return setError(err); if (esCredito && (Number(form.num_cuotas) < 1 || Number(form.num_cuotas) > maxCuotas)) return setError(`El numero de cuotas debe estar entre 1 y ${maxCuotas}.`); setError(''); setPaso(2); }} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md">{esCredito ? 'Continuar' : 'Continuar al pago'}</button>
                   </>
                 ) : (
-                  <>
-                    <select className={inputCls} value={form.forma_pago} onChange={(e) => set('forma_pago', e.target.value)}>
-                      {FORMAS_PAGO.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
-                    </select>
-                    <div className="grid grid-cols-2 gap-2">
-                      <input className={inputCls} placeholder="Banco (opcional)" value={form.banco} onChange={(e) => set('banco', e.target.value)} />
-                      <input className={inputCls} placeholder={requiereReferencia ? 'Referencia *' : 'Referencia (opcional)'} value={form.referencia} onChange={(e) => set('referencia', e.target.value)} />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <input className={inputCls} placeholder="Titular (opcional)" value={form.titular} onChange={(e) => set('titular', e.target.value)} />
-                      <input className={inputCls} placeholder="Cédula/RIF (opcional)" value={form.cedula} onChange={(e) => set('cedula', e.target.value)} />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <input className={inputCls} type="date" value={form.fecha_pago} onChange={(e) => set('fecha_pago', e.target.value)} />
-                      <input className={inputCls} placeholder="Correo (opcional)" value={form.correo} onChange={(e) => set('correo', e.target.value)} />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-plum-500 dark:text-cream-200/65">Comprobante (opcional)</label>
-                      <input type="file" accept="image/*" onChange={(e) => setComprobante(e.target.files?.[0] || null)} className="block w-full text-xs text-plum-500 file:mr-3 file:rounded-full file:border-0 file:bg-blush-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blush-700" />
-                    </div>
-                    <textarea className={inputCls} rows={2} placeholder="Nota del pago (opcional)" value={form.notas_pago} onChange={(e) => set('notas_pago', e.target.value)} />
-                    <p className="text-[11px] text-plum-400 dark:text-cream-200/55">El pago quedará pendiente hasta que la tienda lo verifique.</p>
-                    <button disabled={enviando || cotizando} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60">
-                      {enviando ? 'Procesando...' : `Confirmar pedido · ${formatearUSD(total)}`}
-                    </button>
-                  </>
+                  esCredito ? (
+                    <>
+                      <div className="rounded-2xl border border-cream-200/80 bg-cream-50/70 p-4 space-y-2 dark:border-plum-700 dark:bg-plum-900/30">
+                        <p className="text-sm font-semibold text-plum-800 dark:text-cream-50">Compra a credito</p>
+                        <p className="text-xs text-plum-500 dark:text-cream-200/70">Se creara el pedido a credito con {form.num_cuotas} cuota(s), siguiendo las reglas del sistema.</p>
+                        <p className="text-xs text-plum-500 dark:text-cream-200/70">Maximo permitido: {maxCuotas} cuota(s).</p>
+                      </div>
+                      <textarea className={inputCls} rows={2} placeholder="Nota (opcional)" value={form.notas_pago} onChange={(e) => set('notas_pago', e.target.value)} />
+                      <button disabled={enviando || cotizando} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60">
+                        {enviando ? 'Procesando...' : `Confirmar pedido a credito - ${formatearUSD(total)}`}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <select className={inputCls} value={form.forma_pago} onChange={(e) => set('forma_pago', e.target.value)}>
+                        {FORMAS_PAGO.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+                      </select>
+                      <div className="grid grid-cols-2 gap-2">
+                        <input className={inputCls} placeholder="Banco (opcional)" value={form.banco} onChange={(e) => set('banco', e.target.value)} />
+                        <input className={inputCls} placeholder={requiereReferencia ? 'Referencia *' : 'Referencia (opcional)'} value={form.referencia} onChange={(e) => set('referencia', e.target.value)} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <input className={inputCls} placeholder="Titular (opcional)" value={form.titular} onChange={(e) => set('titular', e.target.value)} />
+                        <input className={inputCls} placeholder="Cedula/RIF (opcional)" value={form.cedula} onChange={(e) => set('cedula', e.target.value)} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <input className={inputCls} type="date" value={form.fecha_pago} onChange={(e) => set('fecha_pago', e.target.value)} />
+                        <input className={inputCls} placeholder="Correo (opcional)" value={form.correo} onChange={(e) => set('correo', e.target.value)} />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold text-plum-500 dark:text-cream-200/65">Comprobante (opcional)</label>
+                        <input type="file" accept="image/*" onChange={(e) => setComprobante(e.target.files?.[0] || null)} className="block w-full text-xs text-plum-500 file:mr-3 file:rounded-full file:border-0 file:bg-blush-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blush-700" />
+                      </div>
+                      <textarea className={inputCls} rows={2} placeholder="Nota del pago (opcional)" value={form.notas_pago} onChange={(e) => set('notas_pago', e.target.value)} />
+                      <p className="text-[11px] text-plum-400 dark:text-cream-200/55">El pago quedara pendiente hasta que la tienda lo verifique.</p>
+                      <button disabled={enviando || cotizando} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60">
+                        {enviando ? 'Procesando...' : `Confirmar pedido - ${formatearUSD(total)}`}
+                      </button>
+                    </>
+                  )
                 )}
               </form>
             </div>

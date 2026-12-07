@@ -43,7 +43,7 @@ export default function CrudClientes() {
   const eliminar = async (p) => {
     const ok = await confirmar({
       titulo: 'Eliminar cliente',
-      mensaje: `Se eliminará o desactivará "${p.nombre}". Esta acción no se puede deshacer si tiene compras asociadas se desactivará.`,
+      mensaje: `Se eliminará o desactivará "${p.nombre}". Esta acción no se puede deshacer; si tiene pedidos asociados se desactivará.`,
       variante: 'peligro',
     });
     if (!ok) return;
@@ -66,10 +66,11 @@ export default function CrudClientes() {
       rif: p.rif || '',
       telefono: p.telefono || '',
       email: p.email || '',
+      tipo_cliente: Number(p.credito_aprobado) === 1 ? 'Con crédito' : 'Nuevo',
       contacto: p.contacto || '',
       direccion: p.direccion || '',
       giftcard: Number(p.tiene_giftcard) === 1 ? 'Sí' : 'No',
-      descuento_giftcard: Number(p.tiene_giftcard) === 1 ? `${Number(p.descuento_giftcard || 0).toFixed(2)}%` : '—',
+      descuento_giftcard: Number(p.tiene_giftcard) === 1 ? `${Number(p.descuento_giftcard || 0).toFixed(2)}%` : '-',
       total_compras: Number(p.total_pedidos || p.total_compras || 0),
       estatus: Number(p.idestatus) === 1 ? 'Activo' : 'Inactivo',
     }));
@@ -78,7 +79,8 @@ export default function CrudClientes() {
       { header: 'Cliente', valor: (r) => r.nombre },
       { header: 'RIF', valor: (r) => r.rif },
       { header: 'Teléfono', valor: (r) => r.telefono },
-      { header: 'Email', valor: (r) => r.email },
+      { header: 'Correo electrónico cliente web', valor: (r) => r.email },
+      { header: 'Tipo cliente', valor: (r) => r.tipo_cliente },
       { header: 'Contacto', valor: (r) => r.contacto },
       { header: 'Dirección', valor: (r) => r.direccion },
       { header: 'GiftCard', valor: (r) => r.giftcard },
@@ -92,7 +94,6 @@ export default function CrudClientes() {
   };
 
   const hayFiltros = Boolean(q) || estatus !== '';
-
   const resetKeyPaginacion = JSON.stringify({ qDebounced, estatus });
   const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(items, 50, resetKeyPaginacion);
 
@@ -123,16 +124,15 @@ export default function CrudClientes() {
       <Tabla
         cargando={cargando}
         vacio={items.length === 0}
-        colSpan={10}
+        colSpan={9}
         textoVacio="No hay clientes"
         cabecera={<>
           <Th>Código</Th>
           <Th>Cliente</Th>
           <Th>RIF</Th>
           <Th>Teléfono</Th>
-          <Th>Email</Th>
-          <Th>GiftCard</Th>
-          <Th align="right">Porcentaje</Th>
+          <Th>Correo electrónico cliente web</Th>
+          <Th>Tipo cliente</Th>
           <Th align="right">Pedidos</Th>
           <Th>Estatus</Th>
           <Th align="right">Acciones</Th>
@@ -143,17 +143,23 @@ export default function CrudClientes() {
             <Td><span className="font-mono text-[10px] text-sky-500">{p.codigo || '—'}</span></Td>
             <Td>
               <div className="font-semibold text-slate-900 dark:text-white">{p.nombre}</div>
-              {p.contacto ? <div className="text-[10px] text-slate-500">{p.contacto}</div> : null}
+              <div className="flex items-center gap-1.5 mt-0.5">
+                {p.contacto ? <span className="text-[10px] text-slate-500">{p.contacto}</span> : null}
+                {String(p.origen || '').toUpperCase() === 'CLIENTEWEB' && (
+                  <span className="inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">WEB</span>
+                )}
+              </div>
             </Td>
             <Td>{p.rif || '—'}</Td>
             <Td>{p.telefono || '—'}</Td>
             <Td><span className="text-[11px]">{p.email || '—'}</span></Td>
             <Td>
-              <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${Number(p.tiene_giftcard) === 1 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
-                {Number(p.tiene_giftcard) === 1 ? 'Sí' : 'No'}
-              </span>
+              {Number(p.credito_aprobado) === 1 ? (
+                <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">Con crédito</span>
+              ) : (
+                <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Nuevo</span>
+              )}
             </Td>
-            <Td className="text-right">{Number(p.tiene_giftcard) === 1 ? `${Number(p.descuento_giftcard || 0).toFixed(2)}%` : '—'}</Td>
             <Td className="text-right">{Number(p.total_pedidos || p.total_compras || 0)}</Td>
             <Td><BadgeEstado activo={Number(p.idestatus) === 1} /></Td>
             <Td>

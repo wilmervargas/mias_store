@@ -5,15 +5,32 @@ require_once __DIR__ . '/../config/Database.php';
 
 class Cliente
 {
+    private static bool $colCreditoVerificada = false;
+
+    private static function asegurarColCredito(PDO $db): void
+    {
+        if (self::$colCreditoVerificada) return;
+        self::$colCreditoVerificada = true;
+        $cols = $db->query("SHOW COLUMNS FROM clientes")->fetchAll(PDO::FETCH_COLUMN);
+        $tiene = array_fill_keys(array_map('strtolower', $cols), true);
+        if (!isset($tiene['credito_aprobado'])) {
+            $db->exec("ALTER TABLE clientes ADD COLUMN credito_aprobado TINYINT(1) NOT NULL DEFAULT 0");
+        }
+        if (!isset($tiene['max_cuotas_credito'])) {
+            $db->exec("ALTER TABLE clientes ADD COLUMN max_cuotas_credito INT NOT NULL DEFAULT 1");
+        }
+    }
+
     public static function obtenerTodos(array $filtros = []): array
     {
         $db = Database::conectar();
-        // Los clientes creados desde la tienda web se administran en el modulo
-        // Usuarios (rol CLIENTEWEB); aqui solo se muestran los clientes reales.
+        self::asegurarColCredito($db);
+        // Incluye clientes reales y clientes registrados desde la tienda web
+        // (CLIENTEWEB) para que el panel pueda aprobarlos para crédito.
         $sql = "SELECT p.*,
                        (SELECT COUNT(*) FROM pedidos pe WHERE pe.cliente_id = p.id) AS total_pedidos
                 FROM clientes p
-                WHERE (p.origen IS NULL OR p.origen <> 'CLIENTEWEB')";
+                WHERE 1=1";
         $params = [];
 
         if (!empty($filtros['q'])) {
@@ -39,6 +56,7 @@ class Cliente
     public static function obtenerPorId(int $id): ?array
     {
         $db = Database::conectar();
+        self::asegurarColCredito($db);
         $stmt = $db->prepare("SELECT * FROM clientes WHERE id = :id LIMIT 1");
         $stmt->execute([':id' => $id]);
         $fila = $stmt->fetch();
@@ -48,6 +66,7 @@ class Cliente
     public static function crear(array $datos): int
     {
         $db = Database::conectar();
+        self::asegurarColCredito($db);
         self::validar($datos);
 
         $codigo = self::normalizarCodigo($datos['codigo'] ?? null);
@@ -55,8 +74,8 @@ class Cliente
         self::asegurarCodigoUnico($db, $codigo);
 
         $stmt = $db->prepare(
-            "INSERT INTO clientes (codigo, nombre, rif, telefono, email, direccion, contacto, observaciones, limite_credito, tiene_giftcard, descuento_giftcard, idestatus)
-             VALUES (:codigo, :nombre, :rif, :telefono, :email, :direccion, :contacto, :observaciones, :limite_credito, :tiene_giftcard, :descuento_giftcard, :idestatus)"
+            "INSERT INTO clientes (codigo, nombre, rif, telefono, email, direccion, contacto, observaciones, limite_credito, tiene_giftcard, descuento_giftcard, idestatus, credito_aprobado, max_cuotas_credito)
+             VALUES (:codigo, :nombre, :rif, :telefono, :email, :direccion, :contacto, :observaciones, :limite_credito, :tiene_giftcard, :descuento_giftcard, :idestatus, :credito_aprobado, :max_cuotas_credito)"
         );
         $stmt->execute([
             ':codigo' => $codigo,
@@ -71,6 +90,8 @@ class Cliente
             ':tiene_giftcard' => !empty($datos['tiene_giftcard']) ? 1 : 0,
             ':descuento_giftcard' => max(0, min(100, (float) ($datos['descuento_giftcard'] ?? 0))),
             ':idestatus' => isset($datos['idestatus']) ? (int) $datos['idestatus'] : 1,
+            ':credito_aprobado' => !empty($datos['credito_aprobado']) ? 1 : 0,
+            ':max_cuotas_credito' => max(1, (int) ($datos['max_cuotas_credito'] ?? 1)),
         ]);
         return (int) $db->lastInsertId();
     }
@@ -90,7 +111,7 @@ class Cliente
             "UPDATE clientes SET
                 codigo = :codigo, nombre = :nombre, rif = :rif, telefono = :telefono,
                 email = :email, direccion = :direccion, contacto = :contacto,
-                observaciones = :observaciones, limite_credito = :limite_credito, tiene_giftcard = :tiene_giftcard, descuento_giftcard = :descuento_giftcard, idestatus = :idestatus
+                observaciones = :observaciones, limite_credito = :limite_credito, tiene_giftcard = :tiene_giftcard, descuento_giftcard = :descuento_giftcard, idestatus = :idestatus, credito_aprobado = :credito_aprobado, max_cuotas_credito = :max_cuotas_credito
              WHERE id = :id"
         );
         return $stmt->execute([
@@ -107,6 +128,8 @@ class Cliente
             ':tiene_giftcard' => array_key_exists('tiene_giftcard', $datos) ? (!empty($datos['tiene_giftcard']) ? 1 : 0) : (int) ($actual['tiene_giftcard'] ?? 0),
             ':descuento_giftcard' => array_key_exists('descuento_giftcard', $datos) ? max(0, min(100, (float) $datos['descuento_giftcard'])) : max(0, (float) ($actual['descuento_giftcard'] ?? 0)),
             ':idestatus' => isset($datos['idestatus']) ? (int) $datos['idestatus'] : (int) $actual['idestatus'],
+            ':credito_aprobado' => array_key_exists('credito_aprobado', $datos) ? (!empty($datos['credito_aprobado']) ? 1 : 0) : (int) ($actual['credito_aprobado'] ?? 0),
+            ':max_cuotas_credito' => array_key_exists('max_cuotas_credito', $datos) ? max(1, (int) $datos['max_cuotas_credito']) : max(1, (int) ($actual['max_cuotas_credito'] ?? 1)),
         ]);
     }
 

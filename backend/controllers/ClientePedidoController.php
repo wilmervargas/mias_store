@@ -8,6 +8,7 @@ require_once __DIR__ . '/../models/ClienteAuth.php';
 require_once __DIR__ . '/../models/DeudaCobro.php';
 require_once __DIR__ . '/../models/CheckoutCliente.php';
 require_once __DIR__ . '/../models/NotificacionCliente.php';
+require_once __DIR__ . '/../models/NotificacionPanel.php';
 
 class ClientePedidoController
 {
@@ -209,9 +210,146 @@ class ClientePedidoController
             ];
             if ($comprobante) $pago['comprobante'] = $comprobante;
             $deuda = DeudaCobro::registrarPago($deudaId, $pago);
-            responder(true, ['mensaje' => 'Pago/confirmación registrado. Será verificado por la tienda.', 'pago' => $deuda], 201);
+
+            // Notificar a administraci?n por WhatsApp (best-effort).
+            $this->notificarConfirmacionPagoAdmin($pedidoId, $clienteId, $pago, (float) ($pedido['total'] ?? $monto));
+
+            responder(true, ['mensaje' => 'Pago/confirmaci??n registrado. Ser? verificado por la tienda.', 'pago' => $deuda], 201);
         } catch (Throwable $e) {
             responder(false, 'No se pudo registrar el pago: ' . $e->getMessage(), 500);
         }
+    }
+
+    private function notificarConfirmacionPagoAdmin(int $pedidoId, int $clienteId, array $pago, float $totalPedido): void
+    {
+        try {
+            $db = Database::conectar();
+            $stmt = $db->prepare("SELECT c.id, c.codigo, c.nombre, c.email, c.telefono, c.rif, c.origen,
+                                         p.numero_pedido, p.factura_numero, p.total, p.moneda, p.modo_tasa, p.tasa_cambio
+                                  FROM clientes c
+                                  LEFT JOIN pedidos p ON p.id = :pid
+                                  WHERE c.id = :cid LIMIT 1");
+            $stmt->execute([':pid' => $pedidoId, ':cid' => $clienteId]);
+            $info = $stmt->fetch() ?: [];
+
+            $clienteNombre = trim((string) ($info['nombre'] ?? 'Cliente'));
+            $clienteCodigo = trim((string) ($info['codigo'] ?? ''));
+            $clienteEmail = trim((string) ($info['email'] ?? ''));
+            $clienteTel = trim((string) ($info['telefono'] ?? ''));
+            $clienteRif = trim((string) ($info['rif'] ?? ''));
+            $origen = strtoupper(trim((string) ($info['origen'] ?? ''))) === 'CLIENTEWEB' ? 'Cliente web (nuevo/tienda)' : 'Cliente';
+            $numPedido = trim((string) ($info['numero_pedido'] ?? ''));
+            if ($numPedido === '') $numPedido = (string) $pedidoId;
+            $factura = trim((string) ($info['factura_numero'] ?? ''));
+            $moneda = trim((string) ($info['moneda'] ?? 'USD'));
+
+            $lineas = [
+                "*Mia's Store - Confirmacion de pago*",
+                '',
+                'Un cliente envio una confirmacion de pago desde la web.',
+                '',
+                '*Datos del cliente:*',
+                "- Nombre: {$clienteNombre}",
+            ];
+            if ($clienteCodigo !== '') $lineas[] = "- Codigo: {$clienteCodigo}";
+            if ($clienteRif !== '') $lineas[] = "- RIF/CI: {$clienteRif}";
+            if ($clienteTel !== '') $lineas[] = "- Telefono: {$clienteTel}";
+            if ($clienteEmail !== '') $lineas[] = "- Correo: {$clienteEmail}";
+            $lineas[] = "- Tipo: {$origen}";
+
+            $lineas[] = '';
+            $lineas[] = '*Datos del pedido/pago:*';
+            $lineas[] = "- Pedido: {$numPedido}";
+            if ($factura !== '') $lineas[] = "- Factura: {$factura}";
+            $lineas[] = '- Monto pedido: ' . number_format((float) ($info['total'] ?? $totalPedido), 2, ',', '.') . ' ' . $moneda;
+            $montoReportado = (float) ($pago['monto_pagado'] ?? 0);
+            if ($montoReportado <= 0) $montoReportado = $totalPedido;
+            $lineas[] = '- Monto reportado: ' . number_format($montoReportado, 2, ',', '.') . ' ' . $moneda;
+            if (!empty($pago['forma_pago'])) $lineas[] = '- Forma de pago: ' . $pago['forma_pago'];
+            if (!empty($pago['banco'])) $lineas[] = '- Banco: ' . $pago['banco'];
+            if (!empty($pago['referencia'])) $lineas[] = '- Referencia: ' . $pago['referencia'];
+            if (!empty($pago['titular'])) $lineas[] = '- Titular: ' . $pago['titular'];
+            if (!empty($pago['cedula'])) $lineas[] = '- C?dula/RIF pago: ' . $pago['cedula'];
+            if (!empty($pago['correo'])) $lineas[] = '- Correo pago: ' . $pago['correo'];
+            if (!empty($pago['fecha_pago'])) $lineas[] = '- Fecha pago: ' . $pago['fecha_pago'];
+            if (!empty($pago['notas'])) $lineas[] = '- Notas: ' . $pago['notas'];
+            if (!empty($pago['comprobante'])) $lineas[] = '- Comprobante: adjuntado en el sistema';
+
+            $lineas[] = '';
+            $lineas[] = 'Verificar en el panel: Deudas y Cobros / Pedidos.';
+
+            $mensaje = implode("\n", $lineas);
+
+            // Notificaci?n visible en el dashboard (campana).
+            try {
+                $resumenPanel = "Cliente: {$clienteNombre}";
+                if ($clienteCodigo !== '') $resumenPanel .= " ({$clienteCodigo})";
+                if ($clienteTel !== '') $resumenPanel .= "\nTel: {$clienteTel}";
+                if ($clienteEmail !== '') $resumenPanel .= "\nCorreo: {$clienteEmail}";
+                $resumenPanel .= "\nPedido: {$numPedido}";
+                $resumenPanel .= "\nMonto: " . number_format($montoReportado, 2, ',', '.') . " {$moneda}";
+                if (!empty($pago['forma_pago'])) $resumenPanel .= "\nForma: {$pago['forma_pago']}";
+                if (!empty($pago['banco'])) $resumenPanel .= "\nBanco: {$pago['banco']}";
+                if (!empty($pago['referencia'])) $resumenPanel .= "\nRef: {$pago['referencia']}";
+                if (!empty($pago['titular'])) $resumenPanel .= "\nTitular: {$pago['titular']}";
+                if (!empty($pago['cedula'])) $resumenPanel .= "\nCI/RIF: {$pago['cedula']}";
+                if (!empty($pago['notas'])) $resumenPanel .= "\nNotas: {$pago['notas']}";
+                NotificacionPanel::crear(
+                    'pago_confirmacion',
+                    'Confirmacion de pago recibida',
+                    $resumenPanel,
+                    [
+                        'pedido_id' => $pedidoId,
+                        'cliente_id' => $clienteId,
+                        'cliente_nombre' => $clienteNombre,
+                        'cliente_telefono' => $clienteTel,
+                        'cliente_email' => $clienteEmail,
+                        'numero_pedido' => $numPedido,
+                        'monto' => $montoReportado,
+                        'moneda' => $moneda,
+                        'forma_pago' => (string) ($pago['forma_pago'] ?? ''),
+                        'referencia' => (string) ($pago['referencia'] ?? ''),
+                    ]
+                );
+            } catch (Throwable $e) {
+                error_log('[ClientePedido][notif_panel_pago] ' . $e->getMessage());
+            }
+
+            $destinos = NotificacionPanel::telefonosDestinatariosStaff();
+            foreach ($destinos as $tel) {
+                $this->enviarWhatsApp($tel, $mensaje);
+            }
+        } catch (Throwable $e) {
+            error_log('[ClientePedido][notif_pago_wa] ' . $e->getMessage());
+        }
+    }
+
+    private function enviarWhatsApp(string $telefono, string $mensaje): array
+    {
+        $base = getenv('WHATSAPP_WS_URL') ?: 'http://127.0.0.1:3001';
+        $url = rtrim($base, '/') . '/api/whatsapp/send';
+        $payload = json_encode(['to' => $telefono, 'message' => $mensaje], JSON_UNESCAPED_UNICODE);
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json'],
+            CURLOPT_TIMEOUT => 20,
+            CURLOPT_CONNECTTIMEOUT => 5,
+        ]);
+        $body = curl_exec($ch);
+        $errno = curl_errno($ch);
+        $error = curl_error($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($errno !== 0 || $body === false) {
+            error_log('[ClientePedido][whatsapp] ' . $error);
+            return ['ok' => false, 'error' => $error];
+        }
+        $data = json_decode((string) $body, true);
+        $ok = $status >= 200 && $status < 300 && (!isset($data['success']) || $data['success'] === true);
+        if (!$ok) error_log('[ClientePedido][whatsapp] ' . ($data['error'] ?? 'error'));
+        return ['ok' => $ok, 'data' => $data];
     }
 }

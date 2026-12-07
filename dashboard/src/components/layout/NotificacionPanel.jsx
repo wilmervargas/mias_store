@@ -1,0 +1,132 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '../../services/api';
+import Icono from '../ui/Icono';
+
+const POLL_MS = 12000;
+
+export default function NotificacionPanel() {
+  const [abierto, setAbierto] = useState(false);
+  const [items, setItems] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [toast, setToast] = useState(null);
+  const conocidosRef = useRef(new Set());
+  const primeraRef = useRef(true);
+  const ref = useRef(null);
+
+  const cargar = useCallback(async () => {
+    const res = await api.get('notificaciones-panel');
+    if (!res?.success) return;
+    const lista = Array.isArray(res.datos?.items) ? res.datos.items : [];
+    const nuevoTotal = Number(res.datos?.total ?? lista.length) || 0;
+
+    // Detectar nuevos para mostrar toast (no en la primera carga)
+    if (!primeraRef.current) {
+      const nuevos = lista.filter((n) => !conocidosRef.current.has(n.id));
+      if (nuevos.length > 0) {
+        setToast(nuevos[0]);
+        window.setTimeout(() => setToast((t) => (t?.id === nuevos[0].id ? null : t)), 8000);
+      }
+    }
+    lista.forEach((n) => conocidosRef.current.add(n.id));
+    primeraRef.current = false;
+
+    setItems(lista);
+    setTotal(nuevoTotal);
+  }, []);
+
+  useEffect(() => {
+    cargar();
+    const t = window.setInterval(cargar, POLL_MS);
+    return () => window.clearInterval(t);
+  }, [cargar]);
+
+  useEffect(() => {
+    if (!abierto) return undefined;
+    const onDown = (e) => { if (ref.current && !ref.current.contains(e.target)) setAbierto(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setAbierto(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [abierto]);
+
+  const marcarLeida = async (id) => {
+    try { await api.post(`notificaciones-panel/${id}/leer`, {}); } catch { /* noop */ }
+    setItems((prev) => prev.filter((n) => n.id !== id));
+    setTotal((t) => Math.max(0, t - 1));
+  };
+
+  const marcarTodas = async () => {
+    try { await api.post('notificaciones-panel/leer-todas', {}); } catch { /* noop */ }
+    setItems([]);
+    setTotal(0);
+  };
+
+  const abrir = () => {
+    setAbierto((v) => !v);
+    setToast(null);
+  };
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={abrir}
+        className="relative inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white p-2 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        title="Notificaciones"
+        aria-label="Notificaciones"
+      >
+        <Icono nombre="alerta" className="h-4 w-4" />
+        {total > 0 && (
+          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-[18px] text-center">
+            {total > 9 ? '9+' : total}
+          </span>
+        )}
+      </button>
+
+      {abierto && (
+        <div className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+            <div>
+              <p className="text-xs font-black text-slate-900 dark:text-white">Notificaciones</p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">{total > 0 ? `${total} sin leer` : 'Sin novedades'}</p>
+            </div>
+            {items.length > 0 && (
+              <button type="button" onClick={marcarTodas} className="text-[10px] font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-300">
+                Marcar leídas
+              </button>
+            )}
+          </div>
+          <div className="max-h-80 overflow-y-auto">
+            {items.length === 0 ? (
+              <p className="px-4 py-6 text-center text-[11px] text-slate-500 dark:text-slate-400">No hay notificaciones nuevas.</p>
+            ) : items.map((n) => (
+              <div key={n.id} className="border-b border-slate-100 px-4 py-3 last:border-b-0 dark:border-slate-800">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[11px] font-bold text-slate-900 dark:text-white">{n.titulo || 'Notificación'}</p>
+                  <button type="button" onClick={() => marcarLeida(n.id)} className="shrink-0 text-[10px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" title="Marcar leída">✕</button>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300 whitespace-pre-line">{n.mensaje}</p>
+                {n.created_at && <p className="mt-1 text-[9px] text-slate-400">{String(n.created_at)}</p>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {toast && !abierto && (
+        <div className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-indigo-200 bg-white p-4 shadow-2xl dark:border-indigo-500/30 dark:bg-slate-900">
+          <div className="flex items-start gap-2">
+            <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+              <Icono nombre="usuario" className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-black text-slate-900 dark:text-white">{toast.titulo || 'Nuevo cliente'}</p>
+              <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300 whitespace-pre-line">{toast.mensaje}</p>
+            </div>
+            <button type="button" onClick={() => setToast(null)} className="text-slate-400 hover:text-slate-700">✕</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

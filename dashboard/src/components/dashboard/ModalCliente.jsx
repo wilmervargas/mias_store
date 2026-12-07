@@ -17,6 +17,7 @@ const VACIO = {
   limite_credito: 0,
   tiene_giftcard: 0,
   descuento_giftcard: 0,
+  credito_aprobado: 0,
   idestatus: 1,
 };
 
@@ -40,6 +41,7 @@ export default function ModalCliente({ clienteEditar, onClose, onGuardado }) {
         limite_credito: Number(clienteEditar.limite_credito ?? 0),
         tiene_giftcard: Number(clienteEditar.tiene_giftcard ?? 0) ? 1 : 0,
         descuento_giftcard: Number(clienteEditar.descuento_giftcard ?? 0),
+        credito_aprobado: Number(clienteEditar.credito_aprobado ?? 0) ? 1 : 0,
         idestatus: Number(clienteEditar.idestatus ?? 1),
       });
     } else {
@@ -59,6 +61,7 @@ export default function ModalCliente({ clienteEditar, onClose, onGuardado }) {
       tiene_giftcard: form.tiene_giftcard ? 1 : 0,
       descuento_giftcard: form.tiene_giftcard ? Math.max(0, Math.min(100, Number(form.descuento_giftcard || 0))) : 0,
       limite_credito: Math.max(0, Number(form.limite_credito || 0)),
+      credito_aprobado: form.credito_aprobado ? 1 : 0,
     };
     const res = esEdicion
       ? await api.put('clientes', clienteEditar.id, payload)
@@ -103,7 +106,7 @@ export default function ModalCliente({ clienteEditar, onClose, onGuardado }) {
           <Campo label="Teléfono">
             <Input value={form.telefono} onChange={(e) => set('telefono', e.target.value)} />
           </Campo>
-          <Campo label="Email">
+          <Campo label="Correo electrónico cliente web">
             <Input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} />
           </Campo>
           <Campo label="Contacto">
@@ -128,12 +131,28 @@ export default function ModalCliente({ clienteEditar, onClose, onGuardado }) {
         <Campo label="Observaciones">
           <TextArea value={form.observaciones} onChange={(e) => set('observaciones', e.target.value)} rows={3} />
         </Campo>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Campo label="Tipo cliente">
+            <Select value={form.credito_aprobado ? 1 : 0} onChange={(e) => set('credito_aprobado', Number(e.target.value) ? 1 : 0)}>
+              <option value={0}>Nuevo (solo contado)</option>
+              <option value={1}>Con credito</option>
+            </Select>
+          </Campo>
+          <Campo label="Numero de cuotas (max.)">
+            <Input type="number" min="1" step="1" value={form.max_cuotas_credito} onChange={(e) => set('max_cuotas_credito', e.target.value)} disabled={!form.credito_aprobado} />
+          </Campo>
+        </div>
         <Campo label="Estatus">
           <Select value={form.idestatus} onChange={(e) => set('idestatus', Number(e.target.value))}>
             <option value={1}>Activo</option>
             <option value={2}>Inactivo</option>
           </Select>
         </Campo>
+        {Number(form.credito_aprobado) !== 1 && (
+          <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            Este cliente está marcado como <strong>Nuevo</strong>: solo podrá comprar de contado hasta que un vendedor o administrador lo apruebe para crédito.
+          </p>
+        )}
       </form>
     </Modal>
   );
