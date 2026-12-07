@@ -62,7 +62,7 @@ const fmtMontoCuota = (monto, moneda) => {
   return `${m} ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
 };
 
-const construirMensajeCobro = ({ empresa, row, cuotas }) => {
+const construirMensajeCobro = ({ empresa, row, cuotas, tasaPersonalizada }) => {
   const nombreEmpresa = (empresa?.nombre_comercial || empresa?.razon_social || 'Nuestra empresa').trim();
   const cliente = row?.cliente_nombre || '-';
   const numero = row?.numero_pedido || '-';
@@ -100,6 +100,7 @@ const construirMensajeCobro = ({ empresa, row, cuotas }) => {
     );
     const moneda = ordenadas[0]?.moneda || 'USD';
 
+    const tasaTxt = Number(tasaPersonalizada) > 0 ? `*Tasa personalizada (pago):* Bs ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(tasaPersonalizada))} por USD` : null;
     return [
       `*${nombreEmpresa}*`,
       '',
@@ -110,11 +111,13 @@ const construirMensajeCobro = ({ empresa, row, cuotas }) => {
       ...lineas,
       '',
       `*Total pendiente:* ${fmtMontoCuota(totalPendiente, moneda)}`,
+      ...(tasaTxt ? [tasaTxt] : []),
       '',
       'Por favor, comuníquese con nosotros para coordinar su pago. ¡Gracias!',
     ].join('\n');
   }
 
+  const tasaTxt = Number(tasaPersonalizada) > 0 ? `*Tasa personalizada (pago):* Bs ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(tasaPersonalizada))} por USD` : null;
   return [
     `*${nombreEmpresa}*`,
     '',
@@ -123,6 +126,7 @@ const construirMensajeCobro = ({ empresa, row, cuotas }) => {
     '',
     `• *Pedido:* ${numero}`,
     `• *Saldo pendiente:* ${fmtUSD(row?.saldo_pendiente)}`,
+    ...(tasaTxt ? [tasaTxt] : []),
     '',
     'Por favor, comuníquese con nosotros para coordinar su pago. ¡Gracias!',
   ].join('\n');
@@ -247,13 +251,15 @@ const pagoVacio = () => ({
   comprobante: '',
   quitar_comprobante: false,
   tipo_persona: 'natural',
+  usar_tasa_personalizada: true,
+  tasa_pago: '',
 });
 
 export default function CrudDeudasCobros() {
   const toast = useToast();
   const [items, setItems] = useState([]);
   const [resumen, setResumen] = useState({ total: 0, pendiente: 0, pagado: 0, vencido: 0 });
-  const [tasasDia, setTasasDia] = useState({ USD: null, EUR: null, USDT: null });
+  const [tasasDia, setTasasDia] = useState({ USD: null, EUR: null, USDT: null, AJU: null });
   const [cargando, setCargando] = useState(true);
   const [q, setQ] = useState('');
   const [tipoPago, setTipoPago] = useState('');
@@ -315,9 +321,10 @@ export default function CrudDeudasCobros() {
       const res = await api.get('tasas-cambio/resumen');
       if (res.success) {
         const list = res.datos?.monedas || res.datos?.resumen?.monedas || res.datos || [];
-        const map = { USD: null, EUR: null, USDT: null };
+        const map = { USD: null, EUR: null, USDT: null, AJU: null };
         (Array.isArray(list) ? list : []).forEach((r) => {
-          if (r && map[r.moneda] !== undefined && r.tasa != null && r.tasa !== '') map[r.moneda] = Number(r.tasa);
+          const moneda = String(r?.moneda || r?.moneda_base || '').toUpperCase();
+          if (map[moneda] !== undefined && r.tasa != null && r.tasa !== '') map[moneda] = Number(r.tasa);
         });
         setTasasDia(map);
       }
@@ -346,6 +353,9 @@ export default function CrudDeudasCobros() {
     setPagoArchivo(null);
     setPagoArchivoPreview('');
     const pagado = (Number(r.monto_pagado) || 0) + 0.001 >= (Number(r.monto) || 0.001);
+    const tasaPedido = Number(r.tasa_cambio || 0);
+    const tasaPersonalizada = Number(tasasDia?.AJU || 0);
+    const tasaPorDefecto = tasaPersonalizada > 0 ? tasaPersonalizada : (tasaPedido > 0 ? tasaPedido : '');
     setPagoForm({
       estado: r.estado === 'pagado' ? 'pendiente' : 'pagado',
       monto_pagado: r.estado === 'pagado' || pagado ? '' : String(r.monto_pagado ?? ''),
@@ -360,6 +370,8 @@ export default function CrudDeudasCobros() {
       comprobante: r.comprobante || '',
       quitar_comprobante: false,
       tipo_persona: (r.cedula || '').match(/^[JGVEP]-?/i) ? 'comercio' : 'natural',
+      usar_tasa_personalizada: tasaPersonalizada > 0,
+      tasa_pago: tasaPorDefecto !== '' ? Number(tasaPorDefecto).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '',
     });
   };
 
@@ -375,7 +387,23 @@ export default function CrudDeudasCobros() {
       form.append('titular', pagoForm.titular || '');
       form.append('correo', pagoForm.correo || '');
       form.append('referencia', pagoForm.referencia || '');
-      form.append('notas', pagoForm.notas || '');
+      // Registrar tasa usada y monto en bolívares
+      let notasPago = pagoForm.notas || '';
+      const forma = String(pagoForm.forma_pago || '').toLowerCase();
+      const tasaNum = parseFloat(String(pagoForm.tasa_pago || '').replace(/\./g, '').replace(',', '.')) || Number(pagoDe?.tasa_cambio || tasasDia?.AJU || 0);
+      if (Number.isFinite(tasaNum) && tasaNum > 0) {
+        const montoUsd = pagoForm.estado === 'parcial' ? Number(pagoForm.monto_pagado || 0) : Number(pagoDe?.monto || 0);
+        if (montoUsd > 0) {
+          const montoBs = montoUsd * tasaNum;
+          const modoTasa = pagoForm.usar_tasa_personalizada ? 'Tasa personalizada' : 'Tasa de adquisición';
+          const lineaBs = `Monto Bs: ${montoBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${modoTasa}: ${tasaNum.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`;
+          notasPago = notasPago.replace(/\s*\|?\s*Monto Bs:[^|]*/i, '').trim();
+          notasPago = notasPago ? `${notasPago} | ${lineaBs}` : lineaBs;
+        }
+        form.append('tasa_cambio', String(tasaNum));
+        form.append('usar_tasa_personalizada', pagoForm.usar_tasa_personalizada ? '1' : '0');
+      }
+      form.append('notas', notasPago);
       if (pagoForm.estado === 'parcial') form.append('monto_pagado', String(Number(pagoForm.monto_pagado || 0)));
       if (pagoForm.estado !== 'pendiente') form.append('fecha_pago', pagoForm.fecha_pago || '');
       if (pagoForm.quitar_comprobante) form.append('quitar_comprobante', '1');
@@ -444,18 +472,28 @@ export default function CrudDeudasCobros() {
     setWaTitulo('Recordatorio de pago');
     setWaCuotas([]);
     setWaTelefono(normalizarTelefonoWa(r?.cliente_telefono));
-    setWaMensaje(construirMensajeCobro({ empresa, row: r }));
+    setWaMensaje(construirMensajeCobro({ empresa, row: r, tasaPersonalizada: tasasDia.AJU }));
     setWaModo('auto');
     setWaResultado(null);
+
+    // Traer teléfono desde la tabla del cliente (fuente principal)
+    if (r?.cliente_id) {
+      try {
+        const rCli = await api.get(`clientes/${r.cliente_id}`);
+        const telCliente = rCli?.datos?.telefono || rCli?.datos?.cliente?.telefono || '';
+        if (telCliente) setWaTelefono(normalizarTelefonoWa(telCliente));
+      } catch { /* se conserva el teléfono del row como respaldo */ }
+    }
+
     try {
       const res = await api.get(`deudas-cobros/pedido/${r.pedido_id}/cuotas`);
       const cuotas = res?.success ? (res.datos?.items || []) : [];
       setWaCuotas(cuotas);
-      setWaMensaje(construirMensajeCobro({ empresa, row: r, cuotas }));
+      setWaMensaje(construirMensajeCobro({ empresa, row: r, cuotas, tasaPersonalizada: tasasDia.AJU }));
     } catch { /* se conserva el mensaje de respaldo */ }
   };
 
-  const abrirWhatsAppPago = () => {
+  const abrirWhatsAppPago = async () => {
     if (!pedidoCuotas) return;
     const { pedido, cuotas } = pedidoCuotas;
     const esPagada = (c) => String(c.estado || '').toLowerCase() === 'pagado';
@@ -464,7 +502,7 @@ export default function CrudDeudasCobros() {
     const saldo = pendientes.reduce((s, c) => s + Math.max(0, Number(c.monto || 0) - Number(c.monto_pagado || 0)), 0);
     const row = {
       pedido_id: pedido.pedido_id, numero_pedido: pedido.numero_pedido, cliente_nombre: pedido.cliente_nombre,
-      cliente_telefono: pedido.cliente_telefono, saldo_pendiente: saldo, cuotas_pendientes: pendientes.length,
+      cliente_telefono: pedido.cliente_telefono, cliente_id: pedido.cliente_id, saldo_pendiente: saldo, cuotas_pendientes: pendientes.length,
       cuotas_vencidas: vencidas.length, total_cuotas: cuotas.length, monto_total: pedido.monto_total ?? pedido.total, monto_pagado: pedido.monto_pagado,
     };
     setWaDe(row);
@@ -474,6 +512,15 @@ export default function CrudDeudasCobros() {
     setWaMensaje(construirMensajePago({ empresa, row, cuotas }));
     setWaModo('auto');
     setWaResultado(null);
+
+    // Traer teléfono desde la tabla del cliente (fuente principal)
+    if (pedido?.cliente_id) {
+      try {
+        const rCli = await api.get(`clientes/${pedido.cliente_id}`);
+        const telCliente = rCli?.datos?.telefono || rCli?.datos?.cliente?.telefono || '';
+        if (telCliente) setWaTelefono(normalizarTelefonoWa(telCliente));
+      } catch { /* se conserva el teléfono del pedido como respaldo */ }
+    }
   };
 
   const telefonoWa = normalizarTelefonoWa(waTelefono);
@@ -825,6 +872,50 @@ export default function CrudDeudasCobros() {
                 <div className="rounded-lg border border-sky-200 dark:border-sky-800 bg-sky-50/40 dark:bg-sky-950/20 p-3 space-y-3">
                   <div className="text-sm font-semibold text-slate-900 dark:text-white">
                     {pagoForm.estado === 'pendiente' ? 'Revertir cobro' : 'Registrar cobro'} — Cuota #{pagoDe.numero_cuota || 1} · {fmtUSD(pagoDe.monto)}
+                  </div>
+
+                  <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/20 p-3 space-y-2">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(pagoForm.usar_tasa_personalizada)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          const tasaPersonalizada = Number(tasasDia?.AJU || 0);
+                          const tasaPedido = Number(pagoDe?.tasa_cambio || 0);
+                          const nuevaTasa = checked ? (tasaPersonalizada > 0 ? tasaPersonalizada : tasaPedido) : tasaPedido;
+                          setPagoForm((p) => ({
+                            ...p,
+                            usar_tasa_personalizada: checked,
+                            tasa_pago: nuevaTasa > 0 ? Number(nuevaTasa).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '',
+                          }));
+                        }}
+                      />
+                      Usar tasa personalizada (Monto personalizado)
+                    </label>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <Campo label={pagoForm.usar_tasa_personalizada ? 'Tasa personalizada (Bs)' : 'Tasa de adquisición (Bs)'}>
+                        <Input
+                          type="text"
+                          inputMode="decimal"
+                          value={pagoForm.tasa_pago || ''}
+                          onChange={(e) => setPagoForm((p) => ({ ...p, tasa_pago: e.target.value }))}
+                          placeholder="0,00"
+                        />
+                      </Campo>
+                      <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2">
+                        <div className="text-[10px] uppercase tracking-wide text-slate-500">Monto en Bs a realizar</div>
+                        <div className="mt-1 text-base font-black text-emerald-600 dark:text-emerald-400">
+                          {(() => {
+                            const tasa = parseFloat(String(pagoForm.tasa_pago || '').replace(/\./g, '').replace(',', '.'));
+                            const baseUsd = pagoForm.estado === 'parcial' ? Number(pagoForm.monto_pagado || 0) : Number(pagoDe?.monto || 0);
+                            const bs = (Number.isFinite(tasa) && tasa > 0 && baseUsd > 0) ? baseUsd * tasa : 0;
+                            return bs > 0 ? `Bs ${bs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—';
+                          })()}
+                        </div>
+                        <div className="text-[10px] text-slate-400 mt-1">{pagoForm.usar_tasa_personalizada ? 'Por defecto usa la tasa personalizada.' : 'Usando tasa de adquisición del pedido.'}</div>
+                      </div>
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <Campo label="Estado">

@@ -202,7 +202,7 @@ const CrudSubcategorias = forwardRef(({ embebido = false }, ref) => {
 
   useImperativeHandle(ref, () => ({ exportar, abrirCrear }), [exportar, abrirCrear]);
 
-  const resetKeyPaginacion = JSON.stringify({ qDebounced, idcategoria, estatus });
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, idcategoria: filtros.idcategoria, estatus: filtros.estatus });
   const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(subcategorias, 50, resetKeyPaginacion);
 
   return (

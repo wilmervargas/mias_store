@@ -43,9 +43,6 @@ const FiltroColor = ({ colores, value, onChange }) => {
     return () => document.removeEventListener('mousedown', fuera);
   }, [abierto]);
 
-  const resetKeyPaginacion = JSON.stringify({ qDebounced, filtros });
-  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(productos, 50, resetKeyPaginacion);
-
   return (
     <div className="relative w-full md:w-40" ref={ref}>
       <button
@@ -103,6 +100,8 @@ const CrudProductos = () => {
   const [detalles, setDetalles] = useState({});
 
   const qDebounced = useDebounce(filtros.q);
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, filtros });
+  const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(productos, 50, resetKeyPaginacion);
 
   useEffect(() => {
     api.get('categorias').then((r) => setCategorias(r.datos || []));
@@ -443,7 +442,7 @@ const CrudProductos = () => {
       { header: 'Almacén', valor: (r) => r.almacen || '' },
       { header: 'Ubicación', valor: (r) => r.ubicacion || '' },
       { header: 'Color', valor: (r) => r.color || '' },
-      { header: 'Talla', valor: (r) => r.talla || '' },
+      { header: 'Talla/Medida', valor: (r) => r.talla || '' },
       { header: 'Stock', valor: (r) => r.stock },
       { header: 'Unidades', valor: (r) => r.unidades || '' },
     ];
@@ -452,7 +451,7 @@ const CrudProductos = () => {
     if (filtros.idcategoria) filtrosRep.push({ label: 'Categoría', value: categorias.find((c) => String(c.id) === String(filtros.idcategoria))?.nombre || filtros.idcategoria });
     if (filtros.idmarca) filtrosRep.push({ label: 'Marca', value: marcas.find((m) => String(m.id) === String(filtros.idmarca))?.nombre || filtros.idmarca });
     if (filtros.idcolor) filtrosRep.push({ label: 'Color', value: colores.find((c) => String(c.id) === String(filtros.idcolor))?.nombre || filtros.idcolor });
-    if (filtros.idtalla) filtrosRep.push({ label: 'Talla', value: tallas.find((t) => String(t.id) === String(filtros.idtalla))?.nombre || filtros.idtalla });
+    if (filtros.idtalla) filtrosRep.push({ label: 'Talla/Medida', value: tallas.find((t) => String(t.id) === String(filtros.idtalla))?.nombre || filtros.idtalla });
     if (filtros.almacen) filtrosRep.push({ label: 'Almacén', value: almacenes.find((a) => String(a.id) === String(filtros.almacen))?.nombre || filtros.almacen });
     if (filtros.estatus !== '') filtrosRep.push({ label: 'Estatus', value: filtros.estatus === '1' ? 'Activo' : 'Inactivo' });
 
@@ -522,7 +521,7 @@ const CrudProductos = () => {
           onChange={(e) => setFiltros({ ...filtros, idtalla: e.target.value })}
           className="md:w-28"
         >
-          <option value="">Talla</option>
+          <option value="">Talla/Medida</option>
           {tallas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
         </Select>
         <Select
@@ -596,7 +595,7 @@ const CrudProductos = () => {
                 <thead>
                   <tr className="uppercase tracking-wide">
                     <th className="w-[40%] px-2 py-1 text-left font-bold">Almacén / Ubicación</th>
-                    <th className="w-[20%] px-2 py-1 text-left font-bold">C/Talla</th>
+                    <th className="w-[20%] px-2 py-1 text-left font-bold">Color/Talla-Medida</th>
                     <th className="w-[12%] px-2 py-1 text-right font-bold">Stock</th>
                     <th className="w-[14%] px-2 py-1 text-right font-bold">Precio</th>
                   </tr>

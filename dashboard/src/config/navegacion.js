@@ -48,7 +48,7 @@ export const GRUPOS_MENU = [
     title: 'Catálogos',
     items: [
       { id: 'clasificacion', label: 'Categorías y subcategorías', icono: 'categoria', hint: 'Clasificación comercial en pestañas' },
-      { id: 'catalogos', label: 'Marcas, modelos, colores y tallas', icono: 'catalogo', hint: 'Atributos de variantes y marcas' },
+      { id: 'catalogos', label: 'Marcas, modelos, colores y tallas/medidas', icono: 'catalogo', hint: 'Atributos de variantes y marcas' },
       { id: 'unidades', label: 'Unidades de medida', icono: 'inventario', hint: 'Pieza, docena, paquete, etc.' },
     ],
   },

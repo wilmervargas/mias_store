@@ -238,7 +238,7 @@ const CrudInventario = () => {
 
   const esTransferencia = ['transferencia', 'migracion'].includes(ajuste?.concepto);
 
-  const resetKeyPaginacion = JSON.stringify({ qDebounced, almacen, ubicacion, solo_con_stock });
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, almacen: filtros.almacen, ubicacion: filtros.ubicacion, solo_con_stock: filtros.solo_con_stock });
   const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(grupos, 50, resetKeyPaginacion);
 
   return (

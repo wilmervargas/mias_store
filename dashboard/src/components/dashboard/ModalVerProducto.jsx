@@ -186,7 +186,7 @@ export default function ModalVerProducto({ producto, onClose }) {
                       <tr>
                         <th className="px-3 py-2 text-left font-bold">Almacén</th>
                         <th className="px-3 py-2 text-left font-bold">Ubicación</th>
-                        <th className="px-3 py-2 text-left font-bold">Color / Talla</th>
+                        <th className="px-3 py-2 text-left font-bold">Color / Talla-Medida</th>
                         <th className="px-3 py-2 text-right font-bold">Stock</th>
                       </tr>
                     </thead>

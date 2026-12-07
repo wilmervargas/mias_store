@@ -184,7 +184,7 @@ const CrudAlmacenes = () => {
     else exportarPDF({ nombre: 'reporte_almacenes', titulo: 'Reporte de Almacenes', filtros: filtrosRep, columnas: cols, filas: almacenes });
   };
 
-  const resetKeyPaginacion = JSON.stringify({ qDebounced, estatus });
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, estatus: filtros.estatus });
   const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(almacenes, 50, resetKeyPaginacion);
 
   return (

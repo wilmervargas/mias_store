@@ -322,6 +322,9 @@ class DeudaCobro
             $comprobante = null;
         }
 
+        $tasaCambio = isset($datos['tasa_cambio']) && is_numeric($datos['tasa_cambio']) ? (float) $datos['tasa_cambio'] : null;
+        if ($tasaCambio !== null && $tasaCambio <= 0) $tasaCambio = null;
+
         $params = [
             ':estado' => $estado,
             ':monto_pagado' => $montoPagado,
@@ -338,7 +341,7 @@ class DeudaCobro
             ':id' => $id,
         ];
 
-        $db->prepare("UPDATE deudas_cobros SET
+        $sql = "UPDATE deudas_cobros SET
                 estado = :estado,
                 monto_pagado = :monto_pagado,
                 forma_pago = :forma_pago,
@@ -350,9 +353,13 @@ class DeudaCobro
                 notas = :notas,
                 comprobante = :comprobante,
                 fecha_pago = :fecha_pago,
-                registrado_por = :registrado_por
-            WHERE id = :id")
-            ->execute($params);
+                registrado_por = :registrado_por";
+        if ($tasaCambio !== null) {
+            $sql .= ", tasa_cambio = :tasa_cambio";
+            $params[':tasa_cambio'] = $tasaCambio;
+        }
+        $sql .= " WHERE id = :id";
+        $db->prepare($sql)->execute($params);
 
         $stmt = $db->prepare("SELECT dc.*, c.nombre AS cliente_nombre, p.numero_pedido
                               FROM deudas_cobros dc

@@ -177,7 +177,7 @@ const CrudMovimientos = () => {
     else exportarPDF({ nombre: 'reporte_movimientos', titulo: 'Reporte de Movimientos / Kardex', filtros: filtrosRep, columnas: cols, filas: movimientos, orientacion: 'landscape' });
   };
 
-  const resetKeyPaginacion = JSON.stringify({ qDebounced, producto, tipo, concepto, almacen, desde, hasta });
+  const resetKeyPaginacion = JSON.stringify({ qDebounced, producto: filtros.producto, tipo: filtros.tipo, concepto: filtros.concepto, almacen: filtros.almacen, desde: filtros.desde, hasta: filtros.hasta });
   const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(movimientos, 50, resetKeyPaginacion);
 
   return (

@@ -5,7 +5,7 @@ import Modal from '../ui/Modal';
 import Boton from '../ui/Boton';
 import Icono from '../ui/Icono';
 import { Campo, Input, Select } from '../ui/Campo';
-import { parsearNumeroEs, formatearInputNumero } from '../../utils/formato';
+import { parsearNumeroEs, formatearInputNumero, formatearNumeroEnVivo } from '../../utils/formato';
 
 const ModalPresentacion = ({ producto, fila, almacen, colores = [], tallas = [], onClose, onGuardado }) => {
   const toast = useToast();
@@ -143,7 +143,7 @@ const ModalPresentacion = ({ producto, fila, almacen, colores = [], tallas = [],
               type="text"
               inputMode="decimal"
               value={form.stock}
-              onChange={(e) => set('stock', e.target.value)}
+              onChange={(e) => set('stock', formatearNumeroEnVivo(e.target.value, { decimales: 0 }))}
               onBlur={(e) => set('stock', formatearInputNumero(e.target.value, { decimales: 0 }))}
               placeholder="0"
             />
@@ -162,7 +162,7 @@ const ModalPresentacion = ({ producto, fila, almacen, colores = [], tallas = [],
               </Select>
             </div>
           </Campo>
-          <Campo label="Talla">
+          <Campo label="Talla/Medida">
             <Select value={form.idtalla} onChange={(e) => set('idtalla', e.target.value)}>
               {tallas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
             </Select>
@@ -175,7 +175,7 @@ const ModalPresentacion = ({ producto, fila, almacen, colores = [], tallas = [],
               type="text"
               inputMode="decimal"
               value={form.costo}
-              onChange={(e) => set('costo', e.target.value)}
+              onChange={(e) => set('costo', formatearNumeroEnVivo(e.target.value, { decimales: 2 }))}
               onBlur={(e) => set('costo', formatearInputNumero(e.target.value, { decimales: 2 }))}
               placeholder="0,00"
             />
@@ -186,7 +186,7 @@ const ModalPresentacion = ({ producto, fila, almacen, colores = [], tallas = [],
               inputMode="decimal"
               required
               value={form.precio}
-              onChange={(e) => set('precio', e.target.value)}
+              onChange={(e) => set('precio', formatearNumeroEnVivo(e.target.value, { decimales: 2 }))}
               onBlur={(e) => set('precio', formatearInputNumero(e.target.value, { decimales: 2 }))}
               placeholder="0,00"
             />
@@ -196,7 +196,7 @@ const ModalPresentacion = ({ producto, fila, almacen, colores = [], tallas = [],
               type="text"
               inputMode="decimal"
               value={form.preciofull}
-              onChange={(e) => set('preciofull', e.target.value)}
+              onChange={(e) => set('preciofull', formatearNumeroEnVivo(e.target.value, { decimales: 2 }))}
               onBlur={(e) => set('preciofull', formatearInputNumero(e.target.value, { decimales: 2 }))}
               placeholder="0,00"
             />
@@ -205,7 +205,7 @@ const ModalPresentacion = ({ producto, fila, almacen, colores = [], tallas = [],
 
         <p className="text-[10px] text-slate-500 flex items-start gap-2">
           <Icono nombre="alerta" className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-500/70" />
-          Esta edición afecta únicamente a <strong>{tallaSeleccionada?.nombre || 'la talla'}</strong> /{' '}
+          Esta edición afecta únicamente a <strong>{tallaSeleccionada?.nombre || 'la talla/medida'}</strong> /{' '}
           <strong>{colorSeleccionado?.nombre || 'el color'}</strong> en el almacén {almacen?.codigo || ''}.
           Si cambias el stock se registrará un movimiento de ajuste.
         </p>

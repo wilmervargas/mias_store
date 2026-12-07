@@ -74,7 +74,7 @@ const MODULOS = {
   },
   catalogos: {
     componente: CrudCatalogos,
-    titulo: 'Marcas, modelos, colores y tallas',
+    titulo: 'Marcas, modelos, colores y tallas/medidas',
     descripcion: 'Gestiona marcas y atributos que definen las variantes de tus productos.',
     grupo: 'Catálogos',
   },

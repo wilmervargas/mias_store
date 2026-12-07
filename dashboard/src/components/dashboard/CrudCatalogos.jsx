@@ -273,7 +273,7 @@ const CrudCatalogos = ({ tabFijo = null }) => {
 
   const colSpan = tab === 'tallas' ? 7 : 6;
 
-  const resetKeyPaginacion = JSON.stringify({ tab, qDebounced, estatus, idmarca, tipo });
+  const resetKeyPaginacion = JSON.stringify({ tab, qDebounced, estatus: filtros.estatus, idmarca: filtros.idmarca, tipo: filtros.tipo });
   const { pagina, setPagina, totalPaginas, itemsPagina, total, desde, hasta, porPagina } = usePaginacion(items, 50, resetKeyPaginacion);
 
   return (
@@ -286,7 +286,7 @@ const CrudCatalogos = ({ tabFijo = null }) => {
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {tabFijo
               ? `Gestiona las ${tabActual.label.toLowerCase()} disponibles para los productos`
-              : 'Marcas, modelos, colores y tallas de los productos'}
+              : 'Marcas, modelos, colores y tallas/medidas de los productos'}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -362,7 +362,7 @@ const CrudCatalogos = ({ tabFijo = null }) => {
         cabecera={
           <>
             <Th>ID</Th>
-            <Th>Nombre</Th>
+            <Th>{tab === 'tallas' ? 'Talla/Medida' : 'Nombre'}</Th>
             {tab === 'modelos' && <Th>Marca</Th>}
             {tab === 'colores' && <Th>Muestra</Th>}
             {tab === 'tallas' && <Th>Tipo</Th>}

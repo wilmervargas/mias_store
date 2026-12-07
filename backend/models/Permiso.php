@@ -16,7 +16,7 @@ class Permiso
         'ubicaciones' => 'Ubicaciones',
         'categorias'  => 'Categorias',
         'marcas'      => 'Marcas',
-        'catalogos'   => 'Catalogos (modelos, colores y tallas)',
+        'catalogos'   => 'Catalogos (modelos, colores y tallas/medidas)',
         'unidades'    => 'Unidades de medida',
         'reportes'    => 'Reportes',
         'whatsapp'    => 'WhatsApp',

@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 06-12-2026 a las 16:03:13
+-- Tiempo de generación: 07-12-2026 a las 02:20:44
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -43,7 +43,8 @@ CREATE TABLE `almacenes` (
 --
 
 INSERT INTO `almacenes` (`id`, `codigo`, `nombre`, `direccion`, `telefono`, `idestatus`, `created_at`, `updated_at`) VALUES
-(1, 'ALM01', 'Almacen Principal', 'Sede principal', '', 1, '2026-10-29 22:22:09', '2026-11-12 00:01:19');
+(1, 'ALM01', 'Almacen Principal', 'Sede principal', '', 1, '2026-10-29 22:22:09', '2026-11-12 00:01:19'),
+(34, 'UNK', 'UNIKO', 'UNIKO', '', 1, '2026-12-07 00:07:49', '2026-12-07 00:07:49');
 
 -- --------------------------------------------------------
 
@@ -259,7 +260,8 @@ CREATE TABLE `compras` (
 --
 
 INSERT INTO `compras` (`id`, `numero_compra`, `proveedor_id`, `factura_numero`, `fecha_compra`, `fecha_recepcion`, `almacen_id`, `ubicacion_id`, `subtotal`, `descuento`, `iva_tasa`, `iva_monto`, `igtf_tasa`, `igtf_monto`, `total`, `estado`, `observaciones`, `motivo_anulacion`, `usuario_id`, `procesado_por`, `procesado_at`, `anulado_por`, `anulado_at`, `created_at`, `updated_at`) VALUES
-(35, 'COM-000001', 10004, '123', '2026-12-04', '2026-12-04 14:05:36', NULL, NULL, 240.00, 0.00, 0.00, 0.00, 0.00, 0.00, 240.00, 'procesada', 'CCSDFSDFSDF', NULL, 1, 1, '2026-12-04 14:05:36', NULL, NULL, '2026-12-04 18:05:36', '2026-12-04 18:05:36');
+(35, 'COM-000001', 10004, '123', '2026-12-04', '2026-12-04 14:05:36', NULL, NULL, 240.00, 0.00, 0.00, 0.00, 0.00, 0.00, 240.00, 'procesada', 'CCSDFSDFSDF', NULL, 1, 1, '2026-12-04 14:05:36', NULL, NULL, '2026-12-04 18:05:36', '2026-12-04 18:05:36'),
+(36, 'COM-000036', 10004, NULL, '2026-12-07', '2026-12-06 20:44:00', NULL, NULL, 102.00, 0.00, 16.00, 16.32, 0.00, 0.00, 118.32, 'procesada', NULL, NULL, 1, 1, '2026-12-06 20:44:00', NULL, NULL, '2026-12-07 00:43:55', '2026-12-07 00:44:00');
 
 -- --------------------------------------------------------
 
@@ -289,7 +291,10 @@ CREATE TABLE `compra_detalle` (
 --
 
 INSERT INTO `compra_detalle` (`id`, `compra_id`, `producto_id`, `almacen_id`, `ubicacion_id`, `cantidad`, `costo_unitario`, `precio`, `descuento`, `importe`, `lote`, `fecha_vencimiento`, `created_at`, `updated_at`) VALUES
-(45, 35, 502, 1, 109, 40, 6.00, 12.00, 0.00, 240.00, NULL, NULL, '2026-12-04 18:05:36', '2026-12-04 18:05:36');
+(45, 35, 502, 1, 109, 40, 6.00, 12.00, 0.00, 240.00, NULL, NULL, '2026-12-04 18:05:36', '2026-12-04 18:05:36'),
+(46, 36, 502, 1, 109, 5, 6.00, 12.00, 0.00, 30.00, NULL, NULL, '2026-12-07 00:43:55', '2026-12-07 00:43:55'),
+(47, 36, 503, 1, 1, 5, 6.00, 12.00, 0.00, 30.00, NULL, NULL, '2026-12-07 00:43:55', '2026-12-07 00:43:55'),
+(48, 36, 504, 1, 1, 7, 6.00, 12.00, 0.00, 42.00, NULL, NULL, '2026-12-07 00:43:55', '2026-12-07 00:43:55');
 
 -- --------------------------------------------------------
 
@@ -346,8 +351,17 @@ INSERT INTO `deudas_cobros` (`id`, `pedido_id`, `cliente_id`, `tipo_pago`, `cuot
 (42, 153, 10, 'credito', NULL, 4, 7.28, 0.00, '2027-01-30', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'USDT', 1093.000000, NULL, '2026-12-06 13:08:53', '2026-12-06 13:12:56'),
 (43, 153, 10, 'credito', NULL, 5, 7.28, 0.00, '2027-02-15', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'USDT', 1093.000000, NULL, '2026-12-06 13:08:53', '2026-12-06 13:12:56'),
 (44, 153, 10, 'credito', NULL, 6, 7.30, 0.00, '2027-02-28', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'USDT', 1093.000000, NULL, '2026-12-06 13:08:53', '2026-12-06 13:08:53'),
-(45, 154, 10, 'credito', NULL, 1, 5.23, 0.00, '2026-12-15', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'USD', 936.350000, NULL, '2026-12-06 14:35:51', '2026-12-06 14:35:51'),
-(46, 154, 10, 'credito', NULL, 2, 5.22, 0.00, '2026-12-30', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'USD', 936.350000, NULL, '2026-12-06 14:35:51', '2026-12-06 14:35:51');
+(45, 154, 10, 'credito', NULL, 1, 5.23, 5.23, '2026-12-15', '2026-12-07', 'pagado', 'Pago Móvil', '0156 - 100% Banco', NULL, NULL, NULL, NULL, 'Monto Bs: 4.897,11 (Tasa: 936,35)', NULL, 'USD', 936.350000, 1, '2026-12-06 14:35:51', '2026-12-07 01:01:11'),
+(46, 154, 10, 'credito', NULL, 2, 5.22, 5.22, '2026-12-30', '2026-12-07', 'pagado', 'Pago Móvil', '0151 - BFC Banco Fondo Común', '34234', '3423432', 'wilmere.vargas@gmail.com', '24234234', 'Monto Bs: 5.293,08 (Tasa personalizada: 1.014,00)', NULL, 'USD', 1014.000000, 1, '2026-12-06 14:35:51', '2026-12-07 01:16:36'),
+(59, 155, 10, 'credito', NULL, 1, 11.04, 0.00, '2026-12-06', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'EUR', 1013.250000, NULL, '2026-12-07 00:32:36', '2026-12-07 00:51:42'),
+(60, 155, 10, 'credito', NULL, 2, 11.04, 0.00, '2026-12-30', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'EUR', 1013.250000, NULL, '2026-12-07 00:32:36', '2026-12-07 00:32:36'),
+(61, 155, 10, 'credito', NULL, 3, 11.04, 0.00, '2027-01-14', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'EUR', 1013.250000, NULL, '2026-12-07 00:32:36', '2026-12-07 00:32:36'),
+(62, 155, 10, 'credito', NULL, 4, 11.04, 0.00, '2027-01-29', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'EUR', 1013.250000, NULL, '2026-12-07 00:32:36', '2026-12-07 00:32:36'),
+(63, 155, 10, 'credito', NULL, 5, 11.04, 0.00, '2027-02-13', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'EUR', 1013.250000, NULL, '2026-12-07 00:32:36', '2026-12-07 00:32:36'),
+(64, 155, 10, 'credito', NULL, 6, 11.04, 0.00, '2027-02-28', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'EUR', 1013.250000, NULL, '2026-12-07 00:32:36', '2026-12-07 00:32:36'),
+(65, 155, 10, 'credito', NULL, 7, 11.01, 0.00, '2027-03-15', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'EUR', 1013.250000, NULL, '2026-12-07 00:32:36', '2026-12-07 00:32:36'),
+(66, 156, 10, 'contado', NULL, 1, 47.10, 47.10, '2026-12-07', '2026-12-07', 'pagado', 'transferencia', '0151 - Banco Fondo Comun (BFC)', '232323', 'wwwwww', 'wilmere.vargas@gmail.com', '123123123', 'e213213123 | Monto Bs: 47.759,40 (Tasa: 1.014,00)', NULL, 'EUR', 1014.000000, 1, '2026-12-07 01:05:30', '2026-12-07 01:06:08'),
+(67, 157, 10, 'contado', NULL, 1, 10.45, 10.45, '2026-12-07', '2026-12-07', 'pagado', 'transferencia', '0171 - Banco Activo', '312312312', '21312312', 'wilmere.vargas@gmail.com', '213123', '333333 | Monto Bs: 10.596,30 (Tasa personalizada: 1.014,00)', NULL, 'USDT', 1014.000000, 1, '2026-12-07 01:07:38', '2026-12-07 01:15:20');
 
 -- --------------------------------------------------------
 
@@ -497,9 +511,12 @@ CREATE TABLE `inventario` (
 
 INSERT INTO `inventario` (`id`, `producto_id`, `ubicacion_id`, `cantidad`, `lote`, `fecha_vencimiento`, `updated_at`) VALUES
 (609, 502, 1, 0, NULL, NULL, '2026-12-04 18:01:37'),
-(610, 502, 109, 22, NULL, NULL, '2026-12-06 14:35:55'),
-(611, 503, 1, 9, NULL, NULL, '2026-12-06 13:10:24'),
-(612, 504, 1, 10, NULL, NULL, '2026-12-04 20:47:48');
+(610, 502, 109, 23, NULL, NULL, '2026-12-07 01:07:38'),
+(611, 503, 1, 14, NULL, NULL, '2026-12-07 00:44:00'),
+(612, 504, 1, 17, NULL, NULL, '2026-12-07 00:44:00'),
+(613, 555, 1, 54, NULL, NULL, '2026-12-07 00:32:37'),
+(614, 556, 1, 18, NULL, NULL, '2026-12-07 00:32:37'),
+(615, 557, 112, 21, NULL, NULL, '2026-12-07 01:05:30');
 
 --
 -- Disparadores `inventario`
@@ -657,7 +674,19 @@ INSERT INTO `movimientos_inventario` (`id`, `tipo`, `producto_id`, `almacen_orig
 (765, 'venta', 502, 1, NULL, 109, NULL, 1, 6.00, 'PED-000153', 'Procesamiento de pedido', 'pedido', 1, '2026-12-06 13:10:24', 'pedido', 153),
 (766, 'venta', 503, 1, NULL, 1, NULL, 1, 6.00, 'PED-000153', 'Procesamiento de pedido', 'pedido', 1, '2026-12-06 13:10:24', 'pedido', 153),
 (767, 'venta', 502, 1, NULL, 109, NULL, 4, 12.00, 'PED-000153', 'Procesamiento de pedido (combo COMBO ESPECIAL DAMAS)', 'pedido_combo', 1, '2026-12-06 13:10:24', 'pedido_combo', 153),
-(768, 'venta', 502, 1, NULL, 109, NULL, 2, 12.00, 'PED-000154', 'Procesamiento de pedido (combo COMBO ESPECIAL DAMAS)', 'pedido_combo', 1, '2026-12-06 14:35:55', 'pedido_combo', 154);
+(768, 'venta', 502, 1, NULL, 109, NULL, 2, 12.00, 'PED-000154', 'Procesamiento de pedido (combo COMBO ESPECIAL DAMAS)', 'pedido_combo', 1, '2026-12-06 14:35:55', 'pedido_combo', 154),
+(769, 'entrada', 555, NULL, 1, NULL, 1, 55, NULL, 'Ajuste manual', 'kjhkjhkjhkjhkjhkjh', 'compra', NULL, '2026-12-07 00:05:04', NULL, NULL),
+(770, 'entrada', 556, NULL, 1, NULL, 1, 20, 10.99, 'Stock inicial', 'Registro de producto', NULL, NULL, '2026-12-07 00:05:32', NULL, NULL),
+(771, 'entrada', 556, NULL, 1, NULL, 1, 1, NULL, 'Ajuste manual', 'compra', 'compra', NULL, '2026-12-07 00:06:26', NULL, NULL),
+(772, 'entrada', 557, NULL, 34, NULL, 112, 22, NULL, 'Ajuste manual', 'compra', 'compra', NULL, '2026-12-07 00:11:56', NULL, NULL),
+(773, 'venta', 555, 1, NULL, 1, NULL, 1, 10.99, 'PED-000155 / FAC 123456', 'Procesamiento de pedido', 'pedido', 1, '2026-12-07 00:32:37', 'pedido', 155),
+(774, 'venta', 556, 1, NULL, 1, NULL, 3, 10.99, 'PED-000155 / FAC 123456', 'Procesamiento de pedido', 'pedido', 1, '2026-12-07 00:32:37', 'pedido', 155),
+(775, 'venta', 502, 1, NULL, 109, NULL, 2, 12.00, 'PED-000155 / FAC 123456', 'Procesamiento de pedido (combo COMBO ESPECIAL DAMAS)', 'pedido_combo', 1, '2026-12-07 00:32:37', 'pedido_combo', 155),
+(776, 'compra', 502, NULL, 1, NULL, 109, 5, 6.00, 'COM-000036', 'Procesamiento de compra', 'compra', 1, '2026-12-07 00:44:00', 'compra', 36),
+(777, 'compra', 503, NULL, 1, NULL, 1, 5, 6.00, 'COM-000036', 'Procesamiento de compra', 'compra', 1, '2026-12-07 00:44:00', 'compra', 36),
+(778, 'compra', 504, NULL, 1, NULL, 1, 7, 6.00, 'COM-000036', 'Procesamiento de compra', 'compra', 1, '2026-12-07 00:44:00', 'compra', 36),
+(779, 'venta', 557, 34, NULL, 112, NULL, 1, 30.99, 'PED-000156', 'Procesamiento de pedido', 'pedido', 1, '2026-12-07 01:05:30', 'pedido', 156),
+(780, 'venta', 502, 1, NULL, 109, NULL, 2, 12.00, 'PED-000157', 'Procesamiento de pedido (combo COMBO ESPECIAL DAMAS)', 'pedido_combo', 1, '2026-12-07 01:07:38', 'pedido_combo', 157);
 
 -- --------------------------------------------------------
 
@@ -720,7 +749,10 @@ INSERT INTO `pedidos` (`id`, `numero_pedido`, `cliente_id`, `factura_numero`, `f
 (151, 'PED-000151', 10, NULL, '2026-12-05', '2026-12-05 04:00:00', NULL, NULL, 11.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 10.45, NULL, 1, 1, '2026-12-05 07:33:37', '2026-12-06 08:35:30', 1, '2026-12-05 07:33:37', 1, 'Delivery Gratis', NULL, NULL, NULL, 'procesada', 'EUR', 1013.250000, 'eur_bcv', 'contado', NULL, NULL, NULL, NULL),
 (152, 'PED-000152', 10, NULL, '2026-12-06', '2026-12-06 04:00:00', NULL, NULL, 12.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 11.40, NULL, 1, 1, '2026-12-06 08:45:13', '2026-12-06 10:13:11', 1, '2026-12-06 08:45:13', 1, 'Delivery Gratis', NULL, NULL, NULL, 'procesada', 'EUR', 1013.250000, 'eur_bcv', 'contado', NULL, NULL, NULL, NULL),
 (153, 'PED-000153', 10, NULL, '2026-12-06', '2026-12-06 04:00:00', NULL, NULL, 46.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 43.70, NULL, 1, 1, '2026-12-06 09:10:24', '2026-12-06 09:10:32', 1, '2026-12-06 09:10:24', 0, 'Local', NULL, NULL, NULL, 'procesada', 'USDT', 1093.000000, 'usdt', 'credito', 6, 15, NULL, NULL),
-(154, 'PED-000154', 10, NULL, '2026-12-06', '2026-12-06 04:00:00', NULL, NULL, 11.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 10.45, NULL, 1, 1, '2026-12-06 10:35:55', '2026-12-06 10:35:58', 1, '2026-12-06 10:35:55', 0, 'Local', NULL, NULL, NULL, 'procesada', 'USD', 936.350000, 'usd_bcv', 'credito', 2, 15, NULL, NULL);
+(154, 'PED-000154', 10, NULL, '2026-12-06', '2026-12-06 04:00:00', NULL, NULL, 11.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 10.45, NULL, 1, 1, '2026-12-06 10:35:55', '2026-12-06 10:35:58', 1, '2026-12-06 10:35:55', 0, 'Local', NULL, NULL, NULL, 'procesada', 'USD', 936.350000, 'usd_bcv', 'credito', 2, 15, NULL, NULL),
+(155, 'PED-000155', 10, '123456', '2026-12-07', '2026-12-07 04:00:00', NULL, NULL, 81.32, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 77.25, 'sdasdasdasdas', 1, 1, '2026-12-06 20:32:37', '2026-12-06 20:32:47', 1, '2026-12-06 20:32:37', 0, 'Local', NULL, NULL, NULL, 'procesada', 'EUR', 1013.250000, 'eur_bcv', 'credito', 7, 15, NULL, NULL),
+(156, 'PED-000156', 10, NULL, '2026-12-07', '2026-12-07 04:00:00', NULL, NULL, 49.58, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 47.10, NULL, 1, 1, '2026-12-06 21:05:30', '2026-12-06 21:06:24', 1, '2026-12-06 21:05:30', 0, 'Local', NULL, NULL, NULL, 'procesada', 'EUR', 1013.250000, 'eur_bcv', 'contado', NULL, NULL, NULL, NULL),
+(157, 'PED-000157', 10, NULL, '2026-12-07', '2026-12-07 04:00:00', NULL, NULL, 11.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 10.45, NULL, 1, 1, '2026-12-06 21:07:38', NULL, NULL, '2026-12-06 21:07:38', 0, 'Local', NULL, NULL, NULL, 'procesada', 'USDT', 1093.000000, 'usdt', 'contado', NULL, NULL, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -805,7 +837,12 @@ INSERT INTO `pedido_detalle` (`id`, `pedido_id`, `producto_id`, `tipo_linea`, `c
 (66, 153, 502, 'producto', NULL, 1, 109, 1, 6.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-06 13:08:53', '2026-12-06 13:08:53'),
 (67, 153, 503, 'producto', NULL, 1, 1, 1, 6.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-06 13:08:53', '2026-12-06 13:08:53'),
 (68, 153, NULL, 'combo', 27, NULL, NULL, 2, 0.00, 11.00, 0.00, 22.00, NULL, NULL, '2026-12-06 13:08:53', '2026-12-06 13:08:53'),
-(69, 154, NULL, 'combo', 27, NULL, NULL, 1, 0.00, 11.00, 0.00, 11.00, NULL, NULL, '2026-12-06 14:35:51', '2026-12-06 14:35:51');
+(69, 154, NULL, 'combo', 27, NULL, NULL, 1, 0.00, 11.00, 0.00, 11.00, NULL, NULL, '2026-12-06 14:35:51', '2026-12-06 14:35:51'),
+(76, 155, 555, 'producto', NULL, 1, 1, 1, 10.99, 17.58, 0.00, 17.58, NULL, NULL, '2026-12-07 00:32:36', '2026-12-07 00:32:36'),
+(77, 155, 556, 'producto', NULL, 1, 1, 3, 10.99, 17.58, 0.00, 52.74, NULL, NULL, '2026-12-07 00:32:36', '2026-12-07 00:32:36'),
+(78, 155, NULL, 'combo', 27, NULL, NULL, 1, 0.00, 11.00, 0.00, 11.00, NULL, NULL, '2026-12-07 00:32:36', '2026-12-07 00:32:36'),
+(79, 156, 557, 'producto', NULL, 34, 112, 1, 30.99, 49.58, 0.00, 49.58, NULL, NULL, '2026-12-07 01:05:16', '2026-12-07 01:05:16'),
+(80, 157, NULL, 'combo', 27, NULL, NULL, 1, 0.00, 11.00, 0.00, 11.00, NULL, NULL, '2026-12-07 01:07:34', '2026-12-07 01:07:34');
 
 -- --------------------------------------------------------
 
@@ -943,7 +980,107 @@ CREATE TABLE `productos` (
 --
 
 INSERT INTO `productos` (`id`, `producto_base_id`, `es_base`, `idestatus`, `idcategoria`, `idsubcategoria`, `idmarca`, `idmodelo`, `idcolor`, `idtalla`, `idunidad`, `nombre`, `descripcion`, `sku_base`, `codigo_producto`, `codigo_detalle`, `codigo_barras`, `tipo`, `estrellas`, `costo`, `precio`, `preciofull`, `stock`, `stock_inicial`, `stock_minimo`, `stock_maximo`, `unidad_medida`, `imagen`, `created_at`, `updated_at`) VALUES
-(495, NULL, 1, 1, 8, 34, 70, 2, 1, 1, 1, 'BLUSA CORTA', 'BLUSA A LA MEDIDA CORTAS', 'P-00495', 'P-00495', NULL, NULL, NULL, '5', 6.00, 12.00, 11.00, 0, 0, 1, 100, 'UND', 'prod_495_9f26a42c.jpg', '2026-12-04 17:56:50', '2026-12-06 14:46:24');
+(495, NULL, 1, 1, 8, 34, 70, 2, 1, 1, 1, 'BLUSA CORTA', 'BLUSA A LA MEDIDA CORTAS', 'P-00495', 'P-00495', NULL, NULL, NULL, '5', 6.00, 12.00, 11.00, 0, 0, 1, 100, 'UND', 'prod_495_9f26a42c.jpg', '2026-12-04 17:56:50', '2026-12-06 14:46:24'),
+(547, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 001', 'Producto de prueba generado automáticamente (001).', 'P-DEMO-001', 'P-DEMO-001', NULL, NULL, NULL, '5', 10.99, 17.58, 16.70, 0, 0, 1, 100, 'UND', 'sin-foto.png', '2026-12-06 15:21:59', '2026-12-07 00:02:45'),
+(548, NULL, 1, 1, 10, 37, 68, 2, 1, 1, 5, 'Producto Demo 002', 'Producto de prueba generado automáticamente (002).', 'P-DEMO-002', 'P-DEMO-002', NULL, NULL, NULL, '3', 30.99, 49.58, 47.10, 0, 0, 1, 100, 'CAJ', 'sin-foto.png', '2026-12-06 15:21:59', '2026-12-07 00:11:36'),
+(549, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 003', 'Producto de prueba generado automáticamente (003).', 'P-DEMO-003', 'P-DEMO-003', NULL, NULL, NULL, '3', 40.99, 65.58, 62.30, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(550, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 004', 'Producto de prueba generado automáticamente (004).', 'P-DEMO-004', 'P-DEMO-004', NULL, NULL, NULL, '3', 45.99, 73.58, 69.90, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(551, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 005', 'Producto de prueba generado automáticamente (005).', 'P-DEMO-005', 'P-DEMO-005', NULL, NULL, NULL, '4', 38.99, 62.38, 59.26, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(552, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 006', 'Producto de prueba generado automáticamente (006).', 'P-DEMO-006', 'P-DEMO-006', NULL, NULL, NULL, '4', 38.99, 62.38, 59.26, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(553, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 007', 'Producto de prueba generado automáticamente (007).', 'P-DEMO-007', 'P-DEMO-007', NULL, NULL, NULL, '3', 49.99, 79.98, 75.98, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(554, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 008', 'Producto de prueba generado automáticamente (008).', 'P-DEMO-008', 'P-DEMO-008', NULL, NULL, NULL, '3', 48.99, 78.38, 74.46, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(555, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 009', 'Producto de prueba generado automáticamente (009).', 'P-DEMO-009', 'P-DEMO-009', NULL, NULL, NULL, '5', 34.99, 55.98, 53.18, 54, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-07 00:32:37'),
+(556, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 010', 'Producto de prueba generado automáticamente (010).', 'P-DEMO-010', 'P-DEMO-010', NULL, NULL, NULL, '3', 19.99, 31.98, 30.38, 18, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-07 00:32:37'),
+(557, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 011', 'Producto de prueba generado automáticamente (011).', 'P-DEMO-011', 'P-DEMO-011', NULL, NULL, NULL, '4', 40.99, 65.58, 62.30, 21, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-07 01:05:30'),
+(558, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 012', 'Producto de prueba generado automáticamente (012).', 'P-DEMO-012', 'P-DEMO-012', NULL, NULL, NULL, '3', 13.99, 22.38, 21.26, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(559, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 013', 'Producto de prueba generado automáticamente (013).', 'P-DEMO-013', 'P-DEMO-013', NULL, NULL, NULL, '3', 41.99, 67.18, 63.82, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(560, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 014', 'Producto de prueba generado automáticamente (014).', 'P-DEMO-014', 'P-DEMO-014', NULL, NULL, NULL, '4', 6.99, 11.18, 10.62, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(561, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 015', 'Producto de prueba generado automáticamente (015).', 'P-DEMO-015', 'P-DEMO-015', NULL, NULL, NULL, '5', 33.99, 54.38, 51.66, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(562, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 016', 'Producto de prueba generado automáticamente (016).', 'P-DEMO-016', 'P-DEMO-016', NULL, NULL, NULL, '3', 7.99, 12.78, 12.14, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(563, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 017', 'Producto de prueba generado automáticamente (017).', 'P-DEMO-017', 'P-DEMO-017', NULL, NULL, NULL, '3', 43.99, 70.38, 66.86, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(564, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 018', 'Producto de prueba generado automáticamente (018).', 'P-DEMO-018', 'P-DEMO-018', NULL, NULL, NULL, '3', 43.99, 70.38, 66.86, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(565, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 019', 'Producto de prueba generado automáticamente (019).', 'P-DEMO-019', 'P-DEMO-019', NULL, NULL, NULL, '3', 50.99, 81.58, 77.50, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(566, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 020', 'Producto de prueba generado automáticamente (020).', 'P-DEMO-020', 'P-DEMO-020', NULL, NULL, NULL, '4', 43.99, 70.38, 66.86, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(567, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 021', 'Producto de prueba generado automáticamente (021).', 'P-DEMO-021', 'P-DEMO-021', NULL, NULL, NULL, '5', 10.99, 17.58, 16.70, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(568, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 022', 'Producto de prueba generado automáticamente (022).', 'P-DEMO-022', 'P-DEMO-022', NULL, NULL, NULL, '3', 38.99, 62.38, 59.26, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(569, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 023', 'Producto de prueba generado automáticamente (023).', 'P-DEMO-023', 'P-DEMO-023', NULL, NULL, NULL, '4', 6.99, 11.18, 10.62, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(570, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 024', 'Producto de prueba generado automáticamente (024).', 'P-DEMO-024', 'P-DEMO-024', NULL, NULL, NULL, '5', 11.99, 19.18, 18.22, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(571, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 025', 'Producto de prueba generado automáticamente (025).', 'P-DEMO-025', 'P-DEMO-025', NULL, NULL, NULL, '4', 8.99, 14.38, 13.66, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(572, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 026', 'Producto de prueba generado automáticamente (026).', 'P-DEMO-026', 'P-DEMO-026', NULL, NULL, NULL, '4', 46.99, 75.18, 71.42, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(573, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 027', 'Producto de prueba generado automáticamente (027).', 'P-DEMO-027', 'P-DEMO-027', NULL, NULL, NULL, '4', 12.99, 20.78, 19.74, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(574, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 028', 'Producto de prueba generado automáticamente (028).', 'P-DEMO-028', 'P-DEMO-028', NULL, NULL, NULL, '5', 44.99, 71.98, 68.38, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(575, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 029', 'Producto de prueba generado automáticamente (029).', 'P-DEMO-029', 'P-DEMO-029', NULL, NULL, NULL, '5', 7.99, 12.78, 12.14, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(576, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 030', 'Producto de prueba generado automáticamente (030).', 'P-DEMO-030', 'P-DEMO-030', NULL, NULL, NULL, '5', 12.99, 20.78, 19.74, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(577, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 031', 'Producto de prueba generado automáticamente (031).', 'P-DEMO-031', 'P-DEMO-031', NULL, NULL, NULL, '3', 36.99, 59.18, 56.22, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(578, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 032', 'Producto de prueba generado automáticamente (032).', 'P-DEMO-032', 'P-DEMO-032', NULL, NULL, NULL, '5', 28.99, 46.38, 44.06, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(579, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 033', 'Producto de prueba generado automáticamente (033).', 'P-DEMO-033', 'P-DEMO-033', NULL, NULL, NULL, '4', 6.99, 11.18, 10.62, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(580, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 034', 'Producto de prueba generado automáticamente (034).', 'P-DEMO-034', 'P-DEMO-034', NULL, NULL, NULL, '5', 49.99, 79.98, 75.98, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(581, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 035', 'Producto de prueba generado automáticamente (035).', 'P-DEMO-035', 'P-DEMO-035', NULL, NULL, NULL, '4', 25.99, 41.58, 39.50, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(582, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 036', 'Producto de prueba generado automáticamente (036).', 'P-DEMO-036', 'P-DEMO-036', NULL, NULL, NULL, '5', 44.99, 71.98, 68.38, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(583, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 037', 'Producto de prueba generado automáticamente (037).', 'P-DEMO-037', 'P-DEMO-037', NULL, NULL, NULL, '4', 16.99, 27.18, 25.82, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(584, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 038', 'Producto de prueba generado automáticamente (038).', 'P-DEMO-038', 'P-DEMO-038', NULL, NULL, NULL, '5', 45.99, 73.58, 69.90, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(585, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 039', 'Producto de prueba generado automáticamente (039).', 'P-DEMO-039', 'P-DEMO-039', NULL, NULL, NULL, '3', 38.99, 62.38, 59.26, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(586, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 040', 'Producto de prueba generado automáticamente (040).', 'P-DEMO-040', 'P-DEMO-040', NULL, NULL, NULL, '5', 44.99, 71.98, 68.38, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(587, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 041', 'Producto de prueba generado automáticamente (041).', 'P-DEMO-041', 'P-DEMO-041', NULL, NULL, NULL, '5', 47.99, 76.78, 72.94, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(588, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 042', 'Producto de prueba generado automáticamente (042).', 'P-DEMO-042', 'P-DEMO-042', NULL, NULL, NULL, '4', 47.99, 76.78, 72.94, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(589, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 043', 'Producto de prueba generado automáticamente (043).', 'P-DEMO-043', 'P-DEMO-043', NULL, NULL, NULL, '3', 22.99, 36.78, 34.94, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(590, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 044', 'Producto de prueba generado automáticamente (044).', 'P-DEMO-044', 'P-DEMO-044', NULL, NULL, NULL, '3', 40.99, 65.58, 62.30, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(591, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 045', 'Producto de prueba generado automáticamente (045).', 'P-DEMO-045', 'P-DEMO-045', NULL, NULL, NULL, '5', 44.99, 71.98, 68.38, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(592, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 046', 'Producto de prueba generado automáticamente (046).', 'P-DEMO-046', 'P-DEMO-046', NULL, NULL, NULL, '3', 28.99, 46.38, 44.06, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(593, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 047', 'Producto de prueba generado automáticamente (047).', 'P-DEMO-047', 'P-DEMO-047', NULL, NULL, NULL, '5', 36.99, 59.18, 56.22, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(594, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 048', 'Producto de prueba generado automáticamente (048).', 'P-DEMO-048', 'P-DEMO-048', NULL, NULL, NULL, '3', 11.99, 19.18, 18.22, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(595, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 049', 'Producto de prueba generado automáticamente (049).', 'P-DEMO-049', 'P-DEMO-049', NULL, NULL, NULL, '5', 44.99, 71.98, 68.38, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(596, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 050', 'Producto de prueba generado automáticamente (050).', 'P-DEMO-050', 'P-DEMO-050', NULL, NULL, NULL, '5', 17.99, 28.78, 27.34, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(597, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 051', 'Producto de prueba generado automáticamente (051).', 'P-DEMO-051', 'P-DEMO-051', NULL, NULL, NULL, '4', 22.99, 36.78, 34.94, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(598, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 052', 'Producto de prueba generado automáticamente (052).', 'P-DEMO-052', 'P-DEMO-052', NULL, NULL, NULL, '3', 17.99, 28.78, 27.34, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(599, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 053', 'Producto de prueba generado automáticamente (053).', 'P-DEMO-053', 'P-DEMO-053', NULL, NULL, NULL, '4', 37.99, 60.78, 57.74, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(600, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 054', 'Producto de prueba generado automáticamente (054).', 'P-DEMO-054', 'P-DEMO-054', NULL, NULL, NULL, '4', 6.99, 11.18, 10.62, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(601, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 055', 'Producto de prueba generado automáticamente (055).', 'P-DEMO-055', 'P-DEMO-055', NULL, NULL, NULL, '4', 35.99, 57.58, 54.70, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(602, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 056', 'Producto de prueba generado automáticamente (056).', 'P-DEMO-056', 'P-DEMO-056', NULL, NULL, NULL, '5', 28.99, 46.38, 44.06, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(603, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 057', 'Producto de prueba generado automáticamente (057).', 'P-DEMO-057', 'P-DEMO-057', NULL, NULL, NULL, '5', 25.99, 41.58, 39.50, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(604, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 058', 'Producto de prueba generado automáticamente (058).', 'P-DEMO-058', 'P-DEMO-058', NULL, NULL, NULL, '5', 33.99, 54.38, 51.66, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(605, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 059', 'Producto de prueba generado automáticamente (059).', 'P-DEMO-059', 'P-DEMO-059', NULL, NULL, NULL, '5', 41.99, 67.18, 63.82, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(606, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 060', 'Producto de prueba generado automáticamente (060).', 'P-DEMO-060', 'P-DEMO-060', NULL, NULL, NULL, '5', 39.99, 63.98, 60.78, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(607, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 061', 'Producto de prueba generado automáticamente (061).', 'P-DEMO-061', 'P-DEMO-061', NULL, NULL, NULL, '4', 44.99, 71.98, 68.38, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(608, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 062', 'Producto de prueba generado automáticamente (062).', 'P-DEMO-062', 'P-DEMO-062', NULL, NULL, NULL, '4', 24.99, 39.98, 37.98, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(609, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 063', 'Producto de prueba generado automáticamente (063).', 'P-DEMO-063', 'P-DEMO-063', NULL, NULL, NULL, '4', 31.99, 51.18, 48.62, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(610, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 064', 'Producto de prueba generado automáticamente (064).', 'P-DEMO-064', 'P-DEMO-064', NULL, NULL, NULL, '3', 14.99, 23.98, 22.78, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(611, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 065', 'Producto de prueba generado automáticamente (065).', 'P-DEMO-065', 'P-DEMO-065', NULL, NULL, NULL, '4', 41.99, 67.18, 63.82, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(612, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 066', 'Producto de prueba generado automáticamente (066).', 'P-DEMO-066', 'P-DEMO-066', NULL, NULL, NULL, '4', 46.99, 75.18, 71.42, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(613, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 067', 'Producto de prueba generado automáticamente (067).', 'P-DEMO-067', 'P-DEMO-067', NULL, NULL, NULL, '3', 44.99, 71.98, 68.38, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(614, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 068', 'Producto de prueba generado automáticamente (068).', 'P-DEMO-068', 'P-DEMO-068', NULL, NULL, NULL, '4', 15.99, 25.58, 24.30, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(615, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 069', 'Producto de prueba generado automáticamente (069).', 'P-DEMO-069', 'P-DEMO-069', NULL, NULL, NULL, '3', 17.99, 28.78, 27.34, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(616, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 070', 'Producto de prueba generado automáticamente (070).', 'P-DEMO-070', 'P-DEMO-070', NULL, NULL, NULL, '3', 34.99, 55.98, 53.18, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(617, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 071', 'Producto de prueba generado automáticamente (071).', 'P-DEMO-071', 'P-DEMO-071', NULL, NULL, NULL, '5', 32.99, 52.78, 50.14, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(618, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 072', 'Producto de prueba generado automáticamente (072).', 'P-DEMO-072', 'P-DEMO-072', NULL, NULL, NULL, '3', 31.99, 51.18, 48.62, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(619, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 073', 'Producto de prueba generado automáticamente (073).', 'P-DEMO-073', 'P-DEMO-073', NULL, NULL, NULL, '5', 41.99, 67.18, 63.82, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(620, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 074', 'Producto de prueba generado automáticamente (074).', 'P-DEMO-074', 'P-DEMO-074', NULL, NULL, NULL, '4', 29.99, 47.98, 45.58, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(621, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 075', 'Producto de prueba generado automáticamente (075).', 'P-DEMO-075', 'P-DEMO-075', NULL, NULL, NULL, '3', 11.99, 19.18, 18.22, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(622, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 076', 'Producto de prueba generado automáticamente (076).', 'P-DEMO-076', 'P-DEMO-076', NULL, NULL, NULL, '3', 37.99, 60.78, 57.74, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(623, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 077', 'Producto de prueba generado automáticamente (077).', 'P-DEMO-077', 'P-DEMO-077', NULL, NULL, NULL, '5', 41.99, 67.18, 63.82, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:21:59', '2026-12-06 15:21:59'),
+(624, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 078', 'Producto de prueba generado automáticamente (078).', 'P-DEMO-078', 'P-DEMO-078', NULL, NULL, NULL, '3', 32.99, 52.78, 50.14, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(625, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 079', 'Producto de prueba generado automáticamente (079).', 'P-DEMO-079', 'P-DEMO-079', NULL, NULL, NULL, '4', 26.99, 43.18, 41.02, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(626, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 080', 'Producto de prueba generado automáticamente (080).', 'P-DEMO-080', 'P-DEMO-080', NULL, NULL, NULL, '4', 36.99, 59.18, 56.22, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(627, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 081', 'Producto de prueba generado automáticamente (081).', 'P-DEMO-081', 'P-DEMO-081', NULL, NULL, NULL, '3', 10.99, 17.58, 16.70, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(628, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 082', 'Producto de prueba generado automáticamente (082).', 'P-DEMO-082', 'P-DEMO-082', NULL, NULL, NULL, '5', 42.99, 68.78, 65.34, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(629, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 083', 'Producto de prueba generado automáticamente (083).', 'P-DEMO-083', 'P-DEMO-083', NULL, NULL, NULL, '4', 12.99, 20.78, 19.74, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(630, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 084', 'Producto de prueba generado automáticamente (084).', 'P-DEMO-084', 'P-DEMO-084', NULL, NULL, NULL, '5', 25.99, 41.58, 39.50, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(631, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 085', 'Producto de prueba generado automáticamente (085).', 'P-DEMO-085', 'P-DEMO-085', NULL, NULL, NULL, '5', 37.99, 60.78, 57.74, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(632, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 086', 'Producto de prueba generado automáticamente (086).', 'P-DEMO-086', 'P-DEMO-086', NULL, NULL, NULL, '3', 38.99, 62.38, 59.26, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(633, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 087', 'Producto de prueba generado automáticamente (087).', 'P-DEMO-087', 'P-DEMO-087', NULL, NULL, NULL, '4', 7.99, 12.78, 12.14, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(634, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 088', 'Producto de prueba generado automáticamente (088).', 'P-DEMO-088', 'P-DEMO-088', NULL, NULL, NULL, '4', 15.99, 25.58, 24.30, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(635, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 089', 'Producto de prueba generado automáticamente (089).', 'P-DEMO-089', 'P-DEMO-089', NULL, NULL, NULL, '5', 5.99, 9.58, 9.10, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(636, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 090', 'Producto de prueba generado automáticamente (090).', 'P-DEMO-090', 'P-DEMO-090', NULL, NULL, NULL, '4', 48.99, 78.38, 74.46, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(637, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 091', 'Producto de prueba generado automáticamente (091).', 'P-DEMO-091', 'P-DEMO-091', NULL, NULL, NULL, '3', 13.99, 22.38, 21.26, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(638, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 092', 'Producto de prueba generado automáticamente (092).', 'P-DEMO-092', 'P-DEMO-092', NULL, NULL, NULL, '4', 9.99, 15.98, 15.18, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(639, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 093', 'Producto de prueba generado automáticamente (093).', 'P-DEMO-093', 'P-DEMO-093', NULL, NULL, NULL, '4', 21.99, 35.18, 33.42, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(640, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 094', 'Producto de prueba generado automáticamente (094).', 'P-DEMO-094', 'P-DEMO-094', NULL, NULL, NULL, '4', 43.99, 70.38, 66.86, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(641, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 095', 'Producto de prueba generado automáticamente (095).', 'P-DEMO-095', 'P-DEMO-095', NULL, NULL, NULL, '5', 48.99, 78.38, 74.46, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(642, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 096', 'Producto de prueba generado automáticamente (096).', 'P-DEMO-096', 'P-DEMO-096', NULL, NULL, NULL, '5', 46.99, 75.18, 71.42, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(643, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 097', 'Producto de prueba generado automáticamente (097).', 'P-DEMO-097', 'P-DEMO-097', NULL, NULL, NULL, '5', 23.99, 38.38, 36.46, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(644, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 098', 'Producto de prueba generado automáticamente (098).', 'P-DEMO-098', 'P-DEMO-098', NULL, NULL, NULL, '4', 26.99, 43.18, 41.02, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(645, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 099', 'Producto de prueba generado automáticamente (099).', 'P-DEMO-099', 'P-DEMO-099', NULL, NULL, NULL, '3', 29.99, 47.98, 45.58, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00'),
+(646, NULL, 1, 1, 8, 34, 1, 2, 1, 1, 1, 'Producto Demo 100', 'Producto de prueba generado automáticamente (100).', 'P-DEMO-100', 'P-DEMO-100', NULL, NULL, NULL, '5', 45.99, 73.58, 69.90, 0, 0, 1, 100, 'UND', NULL, '2026-12-06 15:22:00', '2026-12-06 15:22:00');
 
 -- --------------------------------------------------------
 
@@ -971,7 +1108,10 @@ CREATE TABLE `producto_almacen` (
 INSERT INTO `producto_almacen` (`id`, `producto_id`, `almacen_id`, `sku_almacen`, `ubicacion_preferida_id`, `stock_minimo`, `stock_maximo`, `idestatus`, `created_at`, `updated_at`) VALUES
 (620, 502, 1, 'ALM01-', 1, 0, NULL, 1, '2026-12-04 17:56:50', '2026-12-04 17:56:50'),
 (621, 503, 1, 'ALM01--503', 1, 0, NULL, 1, '2026-12-04 20:46:56', '2026-12-04 20:46:56'),
-(622, 504, 1, 'ALM01--504', 1, 0, NULL, 1, '2026-12-04 20:47:48', '2026-12-04 20:47:48');
+(622, 504, 1, 'ALM01--504', 1, 0, NULL, 1, '2026-12-04 20:47:48', '2026-12-04 20:47:48'),
+(623, 555, 1, 'ALM01-P-DEMO-009', 1, 0, NULL, 1, '2026-12-07 00:02:45', '2026-12-07 00:02:45'),
+(624, 556, 1, 'ALM01-P-DEMO-010', 1, 0, NULL, 1, '2026-12-07 00:05:31', '2026-12-07 00:05:31'),
+(626, 557, 34, 'UNK-P-DEMO-011', 112, 0, NULL, 1, '2026-12-07 00:11:38', '2026-12-07 00:11:38');
 
 -- --------------------------------------------------------
 
@@ -1005,9 +1145,12 @@ CREATE TABLE `producto_detalles` (
 --
 
 INSERT INTO `producto_detalles` (`id`, `producto_id`, `sku`, `codigo_detalle`, `codigo_barras`, `idcolor`, `idtalla`, `costo`, `precio`, `preciofull`, `stock`, `stock_inicial`, `stock_minimo`, `stock_maximo`, `idestatus`, `legacy_producto_id`, `created_at`, `updated_at`) VALUES
-(502, 495, 'TMP-A56E695B-1', 'P-00495-D502', NULL, 20, 3, 6.00, 12.00, 11.00, 22, 10, 1, 100, 1, NULL, '2026-12-04 17:56:50', '2026-12-06 14:35:55'),
-(503, 495, 'TMP-8A744AF7-2', 'P-00495-D503', NULL, 13, 3, 6.00, 12.00, 11.00, 9, 10, 1, 100, 1, NULL, '2026-12-04 20:46:55', '2026-12-06 13:10:24'),
-(504, 495, 'TMP-7F284360-3', 'P-00495-D504', NULL, 12, 3, 6.00, 12.00, 11.00, 10, 10, 1, 100, 1, NULL, '2026-12-04 20:47:48', '2026-12-04 20:47:48');
+(502, 495, 'TMP-A56E695B-1', 'P-00495-D502', NULL, 20, 3, 6.00, 12.00, 11.00, 23, 10, 1, 100, 1, NULL, '2026-12-04 17:56:50', '2026-12-07 01:07:38'),
+(503, 495, 'TMP-8A744AF7-2', 'P-00495-D503', NULL, 13, 3, 6.00, 12.00, 11.00, 14, 10, 1, 100, 1, NULL, '2026-12-04 20:46:55', '2026-12-07 00:44:00'),
+(504, 495, 'TMP-7F284360-3', 'P-00495-D504', NULL, 12, 3, 6.00, 12.00, 11.00, 17, 10, 1, 100, 1, NULL, '2026-12-04 20:47:48', '2026-12-07 00:44:00'),
+(555, 547, 'TMP-77E38BB0-1', 'P-DEMO-001-D555', NULL, 21, 7, 10.99, 17.58, 16.70, 54, 0, 1, 100, 1, NULL, '2026-12-07 00:02:45', '2026-12-07 00:32:37'),
+(556, 547, 'TMP-C38F5A30-2', 'P-DEMO-001-D556', NULL, 12, 7, 10.99, 17.58, 16.70, 18, 35, 1, 100, 1, NULL, '2026-12-07 00:05:30', '2026-12-07 00:32:37'),
+(557, 548, 'TMP-E5CACA83-1', 'P-DEMO-002-D557', NULL, 15, 4, 30.99, 49.58, 47.10, 21, 0, 1, 100, 1, NULL, '2026-12-07 00:11:37', '2026-12-07 01:05:30');
 
 -- --------------------------------------------------------
 
@@ -1376,7 +1519,11 @@ INSERT INTO `tasas_cambio` (`id`, `moneda`, `moneda_base`, `tasa`, `fuente`, `vi
 (94, 'VES', 'USDT', 1093.00, 'usdt', '2026-12-06 00:00:00', '2026-12-06 03:59:25', '2026-12-06 03:59:25'),
 (95, 'VES', 'USD', 936.35, 'bcv', '2026-12-06 00:00:00', '2026-12-06 03:59:26', '2026-12-06 03:59:26'),
 (96, 'VES', 'EUR', 1013.25, 'bcv', '2026-12-06 00:00:00', '2026-12-06 03:59:26', '2026-12-06 03:59:26'),
-(97, 'VES', 'AJU', 1050.00, 'ajustada', '2026-12-06 00:00:00', '2026-12-06 03:59:26', '2026-12-06 03:59:26');
+(97, 'VES', 'AJU', 1050.00, 'ajustada', '2026-12-06 00:00:00', '2026-12-06 03:59:26', '2026-12-06 03:59:26'),
+(98, 'VES', 'USD', 936.35, 'bcv', '2026-12-07 00:00:00', '2026-12-06 23:16:31', '2026-12-06 23:16:31'),
+(99, 'VES', 'EUR', 1013.25, 'bcv', '2026-12-07 00:00:00', '2026-12-06 23:16:32', '2026-12-06 23:16:32'),
+(100, 'VES', 'AJU', 1050.00, 'ajustada', '2026-12-07 00:00:00', '2026-12-06 23:16:32', '2026-12-06 23:16:32'),
+(101, 'VES', 'AJU', 1014.00, 'ajustada', '2026-12-07 00:56:00', '2026-12-07 00:57:00', '2026-12-07 00:57:00');
 
 -- --------------------------------------------------------
 
@@ -1446,7 +1593,8 @@ CREATE TABLE `ubicaciones` (
 
 INSERT INTO `ubicaciones` (`id`, `almacen_id`, `vitrina`, `caja`, `posicion`, `nivel`, `estante`, `pasillo`, `sector`, `zona`, `area`, `general`, `idtipo_ubicacion`, `codigo`, `nombre`, `ruta`, `ruta_nombre`, `profundidad`, `es_default`, `idestatus`, `created_at`, `updated_at`) VALUES
 (1, 1, '', '', '', '', '', '', '', '', '', 'General', 1, 'GEN', 'General', 'General', 'General', 0, 1, 1, '2026-10-29 22:22:09', '2026-12-01 00:09:50'),
-(109, 1, '', '', '', '', '', '', '', '', 'AREA 1', '', 10, 'ARE-01', 'AREA 1', 'AREA 1', 'AREA 1', 1, 0, 1, '2026-12-02 15:29:12', '2026-12-02 15:29:12');
+(109, 1, '', '', '', '', '', '', '', '', 'AREA 1', '', 10, 'ARE-01', 'AREA 1', 'AREA 1', 'AREA 1', 1, 0, 1, '2026-12-02 15:29:12', '2026-12-02 15:29:12'),
+(112, 34, '', '', '', '', '', '', '', '', 'AREA11', '', 10, 'ARE-01', 'AREA11', 'AREA11', 'AREA11', 1, 0, 1, '2026-12-07 00:08:25', '2026-12-07 00:08:25');
 
 -- --------------------------------------------------------
 
@@ -1505,7 +1653,7 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `full_name`, `email`, `password_hash`, `is_active`, `is_staff`, `is_superuser`, `last_login`, `created_at`, `updated_at`) VALUES
-(1, 'Wilmer Vargas', 'wilmere.vargas@gmail.com', '$argon2id$v=19$m=65536,t=4,p=1$WlNoV3kyUGVqZUJJUklCVg$3YBsArJK1BF3jprph0L2qcXEBy5FHFhmjyOr8pDDlAM', 1, 1, 1, '2026-12-06 07:50:34', '2026-11-23 10:42:59', '2026-12-06 07:50:34'),
+(1, 'Wilmer Vargas', 'wilmere.vargas@gmail.com', '$argon2id$v=19$m=65536,t=4,p=1$WlNoV3kyUGVqZUJJUklCVg$3YBsArJK1BF3jprph0L2qcXEBy5FHFhmjyOr8pDDlAM', 1, 1, 1, '2026-12-06 19:16:13', '2026-11-23 10:42:59', '2026-12-06 19:16:13'),
 (7, 'Michelle Vargas', 'miichevargas46@gmail.com', '$argon2id$v=19$m=65536,t=4,p=1$TDBqeXRocG9ObWpxM0hBdg$sR6LA8ZG23g2KLfSQB///GP0qj0a/LteQ2YdabalFR4', 1, 1, 0, '2026-12-04 11:31:22', '2026-11-30 11:19:30', '2026-12-04 11:31:22');
 
 -- --------------------------------------------------------
@@ -2042,7 +2190,7 @@ ALTER TABLE `usuarios`
 -- AUTO_INCREMENT de la tabla `almacenes`
 --
 ALTER TABLE `almacenes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=34;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=35;
 
 --
 -- AUTO_INCREMENT de la tabla `carritos`
@@ -2084,19 +2232,19 @@ ALTER TABLE `combo_detalle`
 -- AUTO_INCREMENT de la tabla `compras`
 --
 ALTER TABLE `compras`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=36;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=37;
 
 --
 -- AUTO_INCREMENT de la tabla `compra_detalle`
 --
 ALTER TABLE `compra_detalle`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=46;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=49;
 
 --
 -- AUTO_INCREMENT de la tabla `deudas_cobros`
 --
 ALTER TABLE `deudas_cobros`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=47;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=68;
 
 --
 -- AUTO_INCREMENT de la tabla `dolar`
@@ -2126,7 +2274,7 @@ ALTER TABLE `estatus`
 -- AUTO_INCREMENT de la tabla `inventario`
 --
 ALTER TABLE `inventario`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=613;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=616;
 
 --
 -- AUTO_INCREMENT de la tabla `items_carrito`
@@ -2156,13 +2304,13 @@ ALTER TABLE `modelos`
 -- AUTO_INCREMENT de la tabla `movimientos_inventario`
 --
 ALTER TABLE `movimientos_inventario`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=769;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=781;
 
 --
 -- AUTO_INCREMENT de la tabla `pedidos`
 --
 ALTER TABLE `pedidos`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=155;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=158;
 
 --
 -- AUTO_INCREMENT de la tabla `pedidos_pagos_legado`
@@ -2180,7 +2328,7 @@ ALTER TABLE `pedido_cuotas_legado`
 -- AUTO_INCREMENT de la tabla `pedido_detalle`
 --
 ALTER TABLE `pedido_detalle`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=70;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=81;
 
 --
 -- AUTO_INCREMENT de la tabla `permissions`
@@ -2192,19 +2340,19 @@ ALTER TABLE `permissions`
 -- AUTO_INCREMENT de la tabla `productos`
 --
 ALTER TABLE `productos`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=547;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=647;
 
 --
 -- AUTO_INCREMENT de la tabla `producto_almacen`
 --
 ALTER TABLE `producto_almacen`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=623;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=627;
 
 --
 -- AUTO_INCREMENT de la tabla `producto_detalles`
 --
 ALTER TABLE `producto_detalles`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=555;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=558;
 
 --
 -- AUTO_INCREMENT de la tabla `producto_imagenes`
@@ -2240,7 +2388,7 @@ ALTER TABLE `tallas`
 -- AUTO_INCREMENT de la tabla `tasas_cambio`
 --
 ALTER TABLE `tasas_cambio`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=98;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=102;
 
 --
 -- AUTO_INCREMENT de la tabla `tipos_ubicacion`
@@ -2252,7 +2400,7 @@ ALTER TABLE `tipos_ubicacion`
 -- AUTO_INCREMENT de la tabla `ubicaciones`
 --
 ALTER TABLE `ubicaciones`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=112;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=113;
 
 --
 -- AUTO_INCREMENT de la tabla `unidades`
