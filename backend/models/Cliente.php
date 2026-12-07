@@ -8,10 +8,12 @@ class Cliente
     public static function obtenerTodos(array $filtros = []): array
     {
         $db = Database::conectar();
+        // Los clientes creados desde la tienda web se administran en el modulo
+        // Usuarios (rol CLIENTEWEB); aqui solo se muestran los clientes reales.
         $sql = "SELECT p.*,
                        (SELECT COUNT(*) FROM pedidos pe WHERE pe.cliente_id = p.id) AS total_pedidos
                 FROM clientes p
-                WHERE 1 = 1";
+                WHERE (p.origen IS NULL OR p.origen <> 'CLIENTEWEB')";
         $params = [];
 
         if (!empty($filtros['q'])) {

@@ -29,7 +29,7 @@ if ($origenPermitido) {
 }
 header('Access-Control-Allow-Credentials: true');
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-App');
 header('Access-Control-Max-Age: 86400');
 header('X-Content-Type-Options: nosniff');
 
@@ -57,9 +57,20 @@ if ($url === '' && $metodo === 'GET') {
 
 // ==============================================================
 // 3. SESION PHP (cookie HttpOnly / SameSite=Lax)
+//    La tienda y el dashboard usan cookies de sesion distintas. Si
+//    compartieran la misma, iniciar/cerrar sesion en la tienda borraria
+//    la sesion del panel (unset user_id + session_regenerate_id) y el
+//    dashboard pediria la clave de nuevo.
+//    La tienda envia el encabezado X-App: tienda; las rutas de cliente
+//    tambien usan esa sesion aunque no venga el encabezado.
 // ==============================================================
 require_once __DIR__ . '/core/Auth.php';
-Auth::iniciar();
+
+$rutaSesion = ltrim((string) $url, '/');
+$appTienda = strtolower(trim((string) ($_SERVER['HTTP_X_APP'] ?? ''))) === 'tienda';
+$esRutaCliente = (bool) preg_match('#^(?:api/)?(?:cliente-auth|mis-pedidos|notificaciones-cliente)(?:/|$)#', $rutaSesion);
+
+Auth::iniciar(($appTienda || $esRutaCliente) ? 'mias_store_tienda_sid' : 'mias_store_sid');
 
 // Las lecturas no modifican la sesion: liberar el lock para permitir
 // peticiones concurrentes del dashboard (login/logout son POST).

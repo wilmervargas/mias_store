@@ -25,7 +25,7 @@ class Auth
      * Configura la cookie de sesion y la inicia.
      * Debe llamarse antes de enviar cualquier salida.
      */
-    public static function iniciar(): void
+    public static function iniciar(string $name = 'mias_store_sid'): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
@@ -39,7 +39,7 @@ class Auth
         ini_set('session.cookie_httponly', '1');
         ini_set('session.gc_maxlifetime', '28800');
 
-        session_name('mias_store_sid');
+        session_name($name);
         session_set_cookie_params([
             'lifetime' => 0,
             'path'     => '/',
@@ -104,6 +104,13 @@ class Auth
             return null;
         }
 
+        // Las cuentas de la tienda (rol CLIENTEWEB) no acceden al panel.
+        if ((int) $usuario['is_superuser'] !== 1 && Usuario::esSoloClienteWeb((int) $usuario['id'])) {
+            unset($_SESSION['user_id']);
+            self::$usuario = null;
+            return null;
+        }
+
         self::$usuario = $usuario;
         return $usuario;
     }
@@ -150,6 +157,11 @@ class Auth
         }
 
         if ((int) $usuario['is_active'] !== 1) {
+            return false;
+        }
+
+        // Las cuentas CLIENTEWEB solo entran por la tienda, nunca por el dashboard.
+        if ((int) $usuario['is_superuser'] !== 1 && Usuario::esSoloClienteWeb((int) $usuario['id'])) {
             return false;
         }
 

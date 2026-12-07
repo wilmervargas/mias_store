@@ -17,6 +17,11 @@ export const imagenProductoUrl = (imagen) => {
   return `${API_BASE}/imagenes/${valor.replace(/^\/+/, '').replace(/^imagenes\//i, '')}`;
 };
 
+// Identifica las peticiones de la tienda. El backend usa este encabezado para
+// asignar una cookie de sesión propia y distinta a la del dashboard, de modo
+// que iniciar/cerrar sesión aquí no afecte al panel administrativo.
+const CABECERAS_APP = { 'X-App': 'tienda' };
+
 const leerRespuesta = async (res) => {
   const texto = await res.text();
   try { return JSON.parse(texto); } catch { return { success: false, error: `Respuesta inválida (HTTP ${res.status})` }; }
@@ -25,7 +30,7 @@ const leerRespuesta = async (res) => {
 export const api = {
   get: async (recurso, params = '') => {
     try {
-      const res = await fetch(`${API_URL}${recurso}${params ? '&' + params : ''}`, { credentials: 'include' });
+      const res = await fetch(`${API_URL}${recurso}${params ? '&' + params : ''}`, { credentials: 'include', headers: CABECERAS_APP });
       return await leerRespuesta(res);
     } catch { return { success: false, error: 'No se pudo conectar con el servidor.' }; }
   },
@@ -34,7 +39,7 @@ export const api = {
       const res = await fetch(`${API_URL}${recurso}`, {
         method: 'POST',
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...CABECERAS_APP, 'Content-Type': 'application/json' },
         body: JSON.stringify(datos ?? {}),
       });
       return await leerRespuesta(res);
@@ -45,6 +50,7 @@ export const api = {
       const res = await fetch(`${API_URL}${recurso}`, {
         method: 'POST',
         credentials: 'include',
+        headers: CABECERAS_APP,
         body: formData,
       });
       return await leerRespuesta(res);

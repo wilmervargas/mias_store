@@ -74,9 +74,13 @@ CREATE TABLE IF NOT EXISTS `clientes` (
   `telefono` varchar(20) DEFAULT NULL,
   `direccion` text DEFAULT NULL,
   `password_hash` varchar(255) DEFAULT NULL,
+  `usuario_id` int(10) unsigned DEFAULT NULL,
+  `origen` varchar(20) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `email` (`email`)
+  UNIQUE KEY `email` (`email`),
+  KEY `idx_clientes_usuario` (`usuario_id`),
+  KEY `idx_clientes_origen` (`origen`)
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 
 -- --------------------------------------------------------
@@ -648,6 +652,9 @@ CREATE TABLE IF NOT EXISTS `users` (
   `full_name` varchar(150) NOT NULL,
   `email` varchar(190) NOT NULL,
   `password_hash` varchar(255) NOT NULL,
+  `telefono` varchar(30) DEFAULT NULL,
+  `pregunta_seguridad` varchar(255) DEFAULT NULL,
+  `respuesta_seguridad_hash` varchar(255) DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `is_staff` tinyint(1) NOT NULL DEFAULT 0,
   `is_superuser` tinyint(1) NOT NULL DEFAULT 0,
@@ -836,6 +843,26 @@ CREATE OR REPLACE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DE
 
 -- Vista: v_valor_inventario
 CREATE OR REPLACE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `v_valor_inventario` AS select `p`.`id` AS `producto_id`,`p`.`nombre` AS `nombre`,`p`.`sku_base` AS `sku_base`,`p`.`costo` AS `costo`,`p`.`precio` AS `precio`,coalesce(sum(`i`.`cantidad`),0) AS `stock_total`,coalesce(sum(`i`.`cantidad`),0) * `p`.`costo` AS `valor_costo`,coalesce(sum(`i`.`cantidad`),0) * `p`.`precio` AS `valor_venta` from (`productos` `p` left join `inventario` `i` on(`i`.`producto_id` = `p`.`id`)) group by `p`.`id`,`p`.`nombre`,`p`.`sku_base`,`p`.`costo`,`p`.`precio`;
+
+-- --------------------------------------------------------
+-- Tabla: notificaciones_cliente
+-- Avisos de la tienda para clientes web (p. ej. pago confirmado).
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `notificaciones_cliente` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `usuario_id` int(10) unsigned DEFAULT NULL,
+  `cliente_id` int(10) unsigned NOT NULL,
+  `pedido_id` int(10) unsigned DEFAULT NULL,
+  `tipo` varchar(40) NOT NULL DEFAULT 'pago',
+  `titulo` varchar(160) NOT NULL DEFAULT '',
+  `mensaje` text NOT NULL,
+  `leida` tinyint(1) NOT NULL DEFAULT 0,
+  `leida_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_notif_usuario` (`usuario_id`,`leida`),
+  KEY `idx_notif_pedido` (`pedido_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;
 

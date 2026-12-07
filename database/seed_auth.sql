@@ -23,7 +23,8 @@ INSERT IGNORE INTO roles (name, description) VALUES
 ('ADMIN',    'Acceso total al panel administrativo, usuarios y seguridad.'),
 ('OPERADOR', 'Gestion operativa completa: catalogo, almacenes, inventario y movimientos.'),
 ('VENTAS',   'Lectura operativa para consulta de catalogo, inventario y reportes.'),
-('LECTOR',   'Consulta general del sistema sin acceso al centro de claves.');
+('LECTOR',   'Consulta general del sistema sin acceso al centro de claves.'),
+('CLIENTEWEB', 'Cliente registrado desde la tienda web. No accede al panel administrativo.');
 
 -- ------------------------------------------------------------
 -- 2. Catalogo de permisos por modulo (modulo.accion)

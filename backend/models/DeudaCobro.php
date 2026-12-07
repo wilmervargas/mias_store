@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../core/MigracionDeudasCobros.php';
+require_once __DIR__ . '/NotificacionCliente.php';
 
 /**
  * Fuente unica de verdad para deudas y cobros de los pedidos.
@@ -371,7 +372,19 @@ class DeudaCobro
                               JOIN pedidos p ON p.id = dc.pedido_id
                               WHERE dc.id = :id");
         $stmt->execute([':id' => $id]);
-        return $stmt->fetch() ?: null;
+        $row = $stmt->fetch() ?: null;
+
+        // Notifica al cliente web (si tiene cuenta de tienda) cuando el pago
+        // queda confirmado. Un fallo aqui nunca debe romper el registro del pago.
+        if ($row) {
+            try {
+                NotificacionCliente::crearPorPago($row);
+            } catch (Throwable $e) {
+                error_log('[DeudaCobro][notificacion] ' . $e->getMessage());
+            }
+        }
+
+        return $row;
     }
 
     public static function guardarCuotas(int $pedidoId, array $cuotas): array

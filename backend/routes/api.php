@@ -31,6 +31,7 @@ require_once __DIR__ . '/../controllers/PedidoController.php';
 require_once __DIR__ . '/../controllers/DeudaCobroController.php';
 require_once __DIR__ . '/../controllers/ClienteAuthController.php';
 require_once __DIR__ . '/../controllers/ClientePedidoController.php';
+require_once __DIR__ . '/../controllers/NotificacionClienteController.php';
 
 $ctrlProd  = new ProductoController();
 $ctrlCat   = new CategoriaController();
@@ -57,6 +58,7 @@ $ctrlPed   = new PedidoController();
 $ctrlDeuda = new DeudaCobroController();
 $ctrlClienteAuth = new ClienteAuthController();
 $ctrlClientePedido = new ClientePedidoController();
+$ctrlNotifCliente = new NotificacionClienteController();
 
 // ==============================================================
 // 0. AUTENTICACION Y CONTROL DE ACCESOS
@@ -753,6 +755,22 @@ if ($metodo === 'POST' && ($url === 'mis-pedidos/checkout' || $url === 'api/mis-
 }
 if ($metodo === 'POST' && ($url === 'mis-pedidos/pago' || $url === 'api/mis-pedidos/pago')) {
     $ctrlClientePedido->registrarPago();
+    exit;
+}
+
+// ==============================================================
+// 9.z NOTIFICACIONES DEL CLIENTE (tienda)
+// ==============================================================
+if ($metodo === 'GET' && ($url === 'notificaciones-cliente' || $url === 'api/notificaciones-cliente')) {
+    $ctrlNotifCliente->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'notificaciones-cliente/leer-todas' || $url === 'api/notificaciones-cliente/leer-todas')) {
+    $ctrlNotifCliente->leerTodas();
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?notificaciones-cliente/([0-9]+)/leer$#', $url, $m)) {
+    $ctrlNotifCliente->leer((int) $m[1]);
     exit;
 }
 

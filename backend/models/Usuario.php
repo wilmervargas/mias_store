@@ -218,6 +218,36 @@ class Usuario
         return (int) $stmt->fetchColumn();
     }
 
+    /**
+     * True cuando el usuario solo tiene el rol CLIENTEWEB (cuenta de tienda).
+     * Esas cuentas no pueden iniciar sesion ni usar el panel administrativo.
+     */
+    public static function esSoloClienteWeb(int $id): bool
+    {
+        if ($id <= 0) {
+            return false;
+        }
+
+        $db = Database::conectar();
+        $stmt = $db->prepare(
+            "SELECT COUNT(*) AS total,
+                    SUM(CASE WHEN r.name = 'CLIENTEWEB' THEN 1 ELSE 0 END) AS web
+             FROM user_roles ur
+             INNER JOIN roles r ON r.id = ur.role_id
+             WHERE ur.user_id = :id"
+        );
+        $stmt->execute([':id' => $id]);
+        $fila = $stmt->fetch();
+
+        if (!$fila) {
+            return false;
+        }
+
+        $total = (int) ($fila['total'] ?? 0);
+        $web = (int) ($fila['web'] ?? 0);
+        return $total > 0 && $web === $total;
+    }
+
     public static function rolesIds(int $id): array
     {
         $db = Database::conectar();

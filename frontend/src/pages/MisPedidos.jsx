@@ -1,7 +1,8 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../utils/api';
 import { formatearUSD } from '../utils/formato';
 import { useAuth } from '../context/AuthContext';
+import NotaWhatsApp from '../components/NotaWhatsApp';
 
 const estadoCls = (p) => {
   const est = String(p?.estado || '').toLowerCase();
@@ -20,6 +21,13 @@ const estadoTxt = (p) => {
   return 'Pendiente de pago';
 };
 
+const fmtFechaHora = (v) => {
+  if (!v) return '';
+  const d = new Date(String(v).replace(' ', 'T'));
+  if (Number.isNaN(d.getTime())) return String(v);
+  return d.toLocaleString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+};
+
 export default function MisPedidos() {
   const { cliente } = useAuth();
   const [pedidos, setPedidos] = useState([]);
@@ -30,22 +38,50 @@ export default function MisPedidos() {
   const [pago, setPago] = useState({ forma_pago: 'transferencia', referencia: '', banco: '', monto: '', cedula: '', titular: '', correo: '', fecha_pago: new Date().toISOString().slice(0,10), notas: '' });
   const [comprobante, setComprobante] = useState(null);
   const [enviando, setEnviando] = useState(false);
+  const [msgAbierto, setMsgAbierto] = useState(null);
+  const selIdRef = useRef(null);
 
-  const cargar = async () => {
-    setCargando(true);
+  useEffect(() => { selIdRef.current = sel?.id || null; }, [sel?.id]);
+
+  const cargar = useCallback(async (silencioso = false) => {
+    if (!silencioso) setCargando(true);
     const res = await api.get('mis-pedidos');
-    if (res?.success) setPedidos(res.datos || []);
-    setCargando(false);
-  };
+    if (res?.success) {
+      setPedidos(res.datos || []);
+      // Mantiene el detalle abierto sincronizado cuando el dashboard confirma el pago.
+      if (silencioso && selIdRef.current) {
+        const det = await api.get(`mis-pedidos/${selIdRef.current}`);
+        if (det?.success) setSel(det.datos);
+      }
+    }
+    if (!silencioso) setCargando(false);
+  }, []);
 
-  useEffect(() => { cargar(); }, []);
+  useEffect(() => {
+    cargar();
+    const timer = window.setInterval(() => cargar(true), 12000);
+    const alNotificar = () => cargar(true);
+    const alVolver = () => { if (!document.hidden) cargar(true); };
+    window.addEventListener('mias:notificacion', alNotificar);
+    window.addEventListener('focus', alVolver);
+    document.addEventListener('visibilitychange', alVolver);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('mias:notificacion', alNotificar);
+      window.removeEventListener('focus', alVolver);
+      document.removeEventListener('visibilitychange', alVolver);
+    };
+  }, [cargar]);
 
   const ver = async (id) => {
     setMsg(''); setError('');
     const res = await api.get(`mis-pedidos/${id}`);
     if (res?.success) {
       setSel(res.datos);
+      setMsgAbierto(null);
       setPago((p) => ({ ...p, monto: String(res.datos?.total || ''), forma_pago: res.datos?.pago?.forma_pago || p.forma_pago || 'transferencia' }));
+    } else {
+      setError(res?.error || 'No se pudo cargar el detalle del pedido.');
     }
   };
 
@@ -121,12 +157,37 @@ export default function MisPedidos() {
                 {sel.direccion_envio && <p className="mt-1 text-xs text-plum-500 dark:text-cream-200/60">Dirección: {sel.direccion_envio}</p>}
               </div>
               <div className="space-y-2">
-                {(sel.detalles || []).map((d) => (
-                  <div key={d.id} className="flex justify-between gap-3 text-sm">
-                    <span className="text-plum-700 dark:text-cream-100">{d.producto_nombre || d.descripcion || 'Producto'} x{d.cantidad}</span>
-                    <span className="font-medium text-plum-800 dark:text-cream-50">{formatearUSD(d.total_linea || d.importe || 0)}</span>
-                  </div>
-                ))}
+                {(sel.detalles || []).map((d) => {
+                  const tieneColor = d.color && d.color !== 'Sin color';
+                  const tieneTalla = d.talla && d.talla !== 'Sin talla';
+                  return (
+                    <div key={d.id} className="flex justify-between gap-3 border-b border-cream-100 pb-2 text-sm last:border-0 dark:border-plum-700/50">
+                      <div className="min-w-0">
+                        <p className="text-plum-700 dark:text-cream-100">{d.producto_nombre || d.descripcion || 'Producto'} <span className="text-plum-400">x{d.cantidad}</span></p>
+                        {(tieneColor || tieneTalla) && (
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-plum-400 dark:text-cream-200/55">
+                            {tieneColor && (
+                              <span className="inline-flex items-center gap-1.5">
+                                <span
+                                  className="inline-block h-3.5 w-3.5 rounded-full border border-cream-300 shadow-sm dark:border-plum-600"
+                                  style={{ backgroundColor: d.color_hex || '#d8cfcf' }}
+                                  title={d.color}
+                                />
+                                <span>{d.color}</span>
+                              </span>
+                            )}
+                            {tieneTalla && <span>Talla {d.talla}</span>}
+                          </div>
+                        )}
+                        {d.sku && <p className="text-[10px] text-plum-400 dark:text-cream-200/45">SKU: {d.sku}</p>}
+                      </div>
+                      <div className="text-right">
+                        <p className="font-medium text-plum-800 dark:text-cream-50">{formatearUSD(d.total_linea || d.importe || 0)}</p>
+                        <p className="text-[11px] text-plum-400">{formatearUSD(d.precio || 0)} c/u</p>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               {String(sel.estado) === 'procesada' && String(sel?.pago?.pago_estado || sel?.pago?.estado_pago || '') !== 'pagado' && (
@@ -158,6 +219,69 @@ export default function MisPedidos() {
               {String(sel?.pago?.pago_estado || sel?.pago?.estado_pago || '') === 'pagado' && (
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">Pago verificado por la tienda.</div>
               )}
+
+              <div className="border-t border-cream-200/80 pt-4 dark:border-plum-700/70">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blush-100 text-blush-600 dark:bg-blush-500/15 dark:text-blush-300">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+                      </svg>
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-plum-800 dark:text-cream-50">Historial de mensajes</p>
+                      <p className="text-[11px] text-plum-400 dark:text-cream-200/55">Avisos de la tienda sobre este pedido</p>
+                    </div>
+                  </div>
+                  {Array.isArray(sel.mensajes) && sel.mensajes.length > 0 && (
+                    <span className="rounded-full bg-blush-100 px-2.5 py-1 text-[10px] font-bold text-blush-600 dark:bg-blush-500/15 dark:text-blush-300">
+                      {sel.mensajes.length}
+                    </span>
+                  )}
+                </div>
+
+                {!Array.isArray(sel.mensajes) || sel.mensajes.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-cream-200 bg-cream-50/60 px-4 py-4 text-center text-xs text-plum-400 dark:border-plum-700 dark:bg-plum-900/20 dark:text-cream-200/50">
+                    Aún no hay mensajes para este pedido.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {sel.mensajes.map((m) => {
+                      const abierto = msgAbierto === m.id;
+                      return (
+                        <div key={m.id} className="overflow-hidden rounded-2xl border border-blush-100 bg-white/80 dark:border-plum-700 dark:bg-plum-900/30">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const nuevo = abierto ? null : m.id;
+                              setMsgAbierto(nuevo);
+                              if (nuevo && !m.leida) {
+                                setSel((prev) => prev ? { ...prev, mensajes: (prev.mensajes || []).map((x) => x.id === m.id ? { ...x, leida: 1 } : x) } : prev);
+                                try { await api.post(`notificaciones-cliente/${m.id}/leer`, {}); } catch { /* noop */ }
+                              }
+                            }}
+                            className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-blush-50/50 dark:hover:bg-plum-800/40"
+                          >
+                            <span className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${m.leida ? 'bg-cream-300 dark:bg-plum-600' : 'bg-blush-500'}`} title={m.leida ? 'Leído' : 'Nuevo'} />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-plum-800 dark:text-cream-50">{m.titulo || 'Mensaje de la tienda'}</p>
+                              <p className="mt-0.5 text-[11px] text-plum-400 dark:text-cream-200/55">{fmtFechaHora(m.created_at)}</p>
+                            </div>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`h-4 w-4 shrink-0 text-plum-400 transition-transform ${abierto ? 'rotate-180' : ''}`} aria-hidden="true">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="m19 9-7 7-7-7" />
+                            </svg>
+                          </button>
+                          {abierto && (
+                            <div className="border-t border-blush-100/80 bg-cream-50/40 px-4 py-3 text-[12.5px] leading-relaxed text-plum-600 dark:border-plum-700 dark:bg-plum-950/20 dark:text-cream-200/80">
+                              <NotaWhatsApp mensaje={m.mensaje} compacto />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

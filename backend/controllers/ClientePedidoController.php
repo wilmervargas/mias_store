@@ -7,17 +7,20 @@ require_once __DIR__ . '/../core/Auth.php';
 require_once __DIR__ . '/../models/ClienteAuth.php';
 require_once __DIR__ . '/../models/DeudaCobro.php';
 require_once __DIR__ . '/../models/CheckoutCliente.php';
+require_once __DIR__ . '/../models/NotificacionCliente.php';
 
 class ClientePedidoController
 {
     private function clienteId(): int
     {
-        if (session_status() !== PHP_SESSION_ACTIVE) Auth::iniciar();
+        if (session_status() !== PHP_SESSION_ACTIVE) Auth::iniciar('mias_store_tienda_sid');
         $id = (int) ($_SESSION['cliente_id'] ?? 0);
+        $usuarioId = (int) ($_SESSION['tienda_user_id'] ?? 0);
         if ($id <= 0) responder(false, 'Debes iniciar sesión como cliente.', 401);
-        $cliente = ClienteAuth::buscarClientePorId($id);
+
+        $cliente = ClienteAuth::validarSesionCliente($id, $usuarioId);
         if (!$cliente) {
-            unset($_SESSION['cliente_id']);
+            unset($_SESSION['cliente_id'], $_SESSION['tienda_user_id']);
             responder(false, 'Sesión inválida.', 401);
         }
         return $id;
@@ -91,13 +94,25 @@ class ClientePedidoController
             $pedido = $stmt->fetch();
             if (!$pedido) responder(false, 'Pedido no encontrado.', 404);
 
-            $det = $db->prepare("SELECT pd.*, pr.nombre AS producto_nombre, pr.imagen_principal
+            $det = $db->prepare("SELECT pd.*,
+                    p.nombre AS producto_nombre,
+                    p.imagen,
+                    p.codigo_producto,
+                    d.sku,
+                    co.nombre AS color,
+                    co.codigo_hex AS color_hex,
+                    ta.nombre AS talla
                 FROM pedido_detalle pd
-                LEFT JOIN productos pr ON pr.id = pd.producto_id
+                LEFT JOIN producto_detalles d ON d.id = pd.producto_id
+                LEFT JOIN productos p ON p.id = d.producto_id
+                LEFT JOIN colores co ON co.id = d.idcolor
+                LEFT JOIN tallas ta ON ta.id = d.idtalla
                 WHERE pd.pedido_id = :id ORDER BY pd.id ASC");
             $det->execute([':id' => $id]);
             $pedido['detalles'] = $det->fetchAll();
             $pedido['pago'] = DeudaCobro::resumenPedido($id);
+            $usuarioId = (int) ($_SESSION['tienda_user_id'] ?? 0);
+            $pedido['mensajes'] = NotificacionCliente::listarPorPedido($usuarioId, $id);
             responder(true, $pedido, 200);
         } catch (Throwable $e) {
             responder(false, 'Error al cargar pedido: ' . $e->getMessage(), 500);

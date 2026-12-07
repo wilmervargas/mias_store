@@ -10,7 +10,7 @@ class ClienteAuthController
     private function iniciarSesion(): void
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
-            Auth::iniciar();
+            Auth::iniciar('mias_store_tienda_sid');
         }
     }
 
@@ -38,7 +38,7 @@ class ClienteAuthController
 
         try {
             ClienteAuth::asegurarTabla();
-            $clienteId = ClienteAuth::registrarCliente([
+            $res = ClienteAuth::registrarCliente([
                 'email' => $email,
                 'nombre' => $nombre,
                 'telefono' => $telefono,
@@ -49,11 +49,11 @@ class ClienteAuthController
 
             $this->iniciarSesion();
             session_regenerate_id(true);
-            $_SESSION['cliente_id'] = $clienteId;
+            $_SESSION['cliente_id'] = (int) $res['cliente_id'];
+            $_SESSION['tienda_user_id'] = (int) $res['usuario_id'];
             unset($_SESSION['user_id']);
 
-            $cliente = ClienteAuth::buscarClientePorId($clienteId);
-            responder(true, ['cliente' => $cliente, 'mensaje' => 'Cuenta creada correctamente.'], 201);
+            responder(true, ['cliente' => $res['cliente'], 'mensaje' => 'Cuenta creada correctamente.'], 201);
         } catch (Throwable $e) {
             responder(false, $e->getMessage() ?: 'No se pudo registrar.', 422);
         }
@@ -69,14 +69,15 @@ class ClienteAuthController
 
         try {
             ClienteAuth::asegurarTabla();
-            $cliente = ClienteAuth::loginCliente($email, $password);
-            if (!$cliente) responder(false, 'Correo o contraseña incorrectos.', 401);
+            $res = ClienteAuth::loginCliente($email, $password);
+            if (!$res) responder(false, 'Correo o contraseña incorrectos.', 401);
 
             $this->iniciarSesion();
             session_regenerate_id(true);
-            $_SESSION['cliente_id'] = (int) $cliente['id'];
+            $_SESSION['cliente_id'] = (int) $res['cliente_id'];
+            $_SESSION['tienda_user_id'] = (int) $res['usuario_id'];
             unset($_SESSION['user_id']);
-            responder(true, ['cliente' => $cliente], 200);
+            responder(true, ['cliente' => $res['cliente']], 200);
         } catch (Throwable $e) {
             responder(false, 'No se pudo iniciar sesión: ' . $e->getMessage(), 500);
         }
@@ -86,11 +87,13 @@ class ClienteAuthController
     {
         $this->iniciarSesion();
         $id = (int) ($_SESSION['cliente_id'] ?? 0);
+        $usuarioId = (int) ($_SESSION['tienda_user_id'] ?? 0);
         if ($id <= 0) responder(false, 'No hay sesión de cliente activa.', 401);
+
         ClienteAuth::asegurarTabla();
-        $cliente = ClienteAuth::buscarClientePorId($id);
+        $cliente = ClienteAuth::validarSesionCliente($id, $usuarioId);
         if (!$cliente) {
-            unset($_SESSION['cliente_id']);
+            unset($_SESSION['cliente_id'], $_SESSION['tienda_user_id']);
             responder(false, 'Sesión inválida.', 401);
         }
         responder(true, ['cliente' => $cliente], 200);
@@ -99,7 +102,7 @@ class ClienteAuthController
     public function logout(): void
     {
         $this->iniciarSesion();
-        unset($_SESSION['cliente_id']);
+        unset($_SESSION['cliente_id'], $_SESSION['tienda_user_id']);
         responder(true, ['mensaje' => 'Sesión cerrada.'], 200);
     }
 
@@ -177,12 +180,12 @@ class ClienteAuthController
 
         try {
             ClienteAuth::asegurarTabla();
-            $cliente = ClienteAuth::buscarClientePorTelefono($telefono);
-            if (!$cliente) responder(false, 'No se encontró una cuenta con ese número de teléfono.', 404);
+            $usuario = ClienteAuth::buscarUsuarioPorTelefono($telefono);
+            if (!$usuario) responder(false, 'No se encontró una cuenta con ese número de teléfono.', 404);
 
             $codigo = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             $destino = 'tel:' . $telNorm;
-            ClienteAuth::guardarCodigoRecuperacion($destino, (string) ($cliente['nombre'] ?? ''), $codigo);
+            ClienteAuth::guardarCodigoRecuperacion($destino, (string) ($usuario['full_name'] ?? ''), $codigo);
 
             $mensaje = "Mia's Store: tu código de recuperación es {$codigo}. Vence en 15 minutos. Si no lo solicitaste, ignora este mensaje.";
             $envio = $this->enviarWhatsApp($telefono, $mensaje);
@@ -219,15 +222,15 @@ class ClienteAuthController
 
         try {
             ClienteAuth::asegurarTabla();
-            $cliente = ClienteAuth::buscarClientePorTelefono($telefono);
-            if (!$cliente) responder(false, 'No se encontró una cuenta con ese número de teléfono.', 404);
+            $usuario = ClienteAuth::buscarUsuarioPorTelefono($telefono);
+            if (!$usuario) responder(false, 'No se encontró una cuenta con ese número de teléfono.', 404);
 
             $destino = 'tel:' . $telNorm;
             $val = ClienteAuth::validarCodigoRecuperacion($destino, $codigo);
             if (empty($val['ok'])) responder(false, $val['error'] ?? 'Código inválido.', 422);
 
             $nuevoTelefono = trim((string) ($d['nuevo_telefono'] ?? ''));
-            ClienteAuth::cambiarClaveCliente((int) $cliente['id'], $nueva, $nuevoTelefono !== '' ? $nuevoTelefono : null);
+            ClienteAuth::cambiarClaveUsuario((int) $usuario['id'], $nueva, $nuevoTelefono !== '' ? $nuevoTelefono : null);
             responder(true, ['mensaje' => 'Contraseña actualizada. Ya puedes iniciar sesión.'], 200);
         } catch (Throwable $e) {
             responder(false, 'No se pudo recuperar la clave: ' . $e->getMessage(), 500);
