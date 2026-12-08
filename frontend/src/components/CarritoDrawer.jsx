@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useCarrito } from '../context/CarritoContext';
 import { imagenProductoUrl, IMAGEN_SIN_FOTO } from '../utils/api';
 import { formatearUSD } from '../utils/formato';
@@ -6,6 +6,7 @@ import TasasDelDia from './TasasDelDia';
 
 export default function CarritoDrawer({ abierto, onCerrar, onPagar, modoVenta = false }) {
   const { carrito, actualizarCantidad, eliminarDelCarrito, vaciarCarrito, totalArticulos, totalPrecio } = useCarrito();
+  const [confirmVaciar, setConfirmVaciar] = useState(false);
 
   useEffect(() => {
     if (!abierto) return undefined;
@@ -23,7 +24,7 @@ export default function CarritoDrawer({ abierto, onCerrar, onPagar, modoVenta = 
 
   const confirmarVaciar = () => {
     if (carrito.length === 0) return;
-    if (window.confirm('¿Vaciar todo el carrito?')) vaciarCarrito();
+    setConfirmVaciar(true);
   };
 
   return (
@@ -164,6 +165,25 @@ export default function CarritoDrawer({ abierto, onCerrar, onPagar, modoVenta = 
           </div>
         </div>
       </aside>
+
+      {confirmVaciar && (
+        <div className="absolute inset-0 z-[60] flex items-center justify-center p-4">
+          <button type="button" aria-label="Cerrar confirmación" className="absolute inset-0 bg-plum-900/35" onClick={() => setConfirmVaciar(false)} />
+          <div className="relative w-full max-w-sm rounded-[1.75rem] border border-cream-200/80 bg-cream-50/95 p-6 shadow-2xl backdrop-blur-xl dark:border-plum-700/70 dark:bg-plum-800/95">
+            <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-blush-100 text-blush-600 dark:bg-blush-500/15 dark:text-blush-300">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-6 w-6" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+              </svg>
+            </div>
+            <h3 className="text-center font-display text-xl font-semibold text-plum-800 dark:text-cream-50">Vaciar carrito</h3>
+            <p className="mt-2 text-center text-sm text-plum-500 dark:text-cream-200/70">¿Quieres eliminar todos los productos del carrito? Esta acción no se puede deshacer.</p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setConfirmVaciar(false)} className="rounded-full border border-cream-200 bg-white/80 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-plum-600 transition hover:border-blush-300 hover:text-blush-600 dark:border-plum-700 dark:bg-plum-900/40 dark:text-cream-100">Cancelar</button>
+              <button type="button" onClick={() => { vaciarCarrito(); setConfirmVaciar(false); }} className="rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-md shadow-blush-500/25 transition hover:-translate-y-0.5">Sí, vaciar</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

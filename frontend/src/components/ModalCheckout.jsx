@@ -331,17 +331,6 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
                         {enviando ? 'Procesando...' : (modoVenta ? `Enviar pedido a crédito - ${formatearUSD(total)}` : `Confirmar pedido a crédito - ${formatearUSD(total)}`)}
                       </button>
                     </>
-                  ) : modoVenta ? (
-                    <>
-                      <div className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4 space-y-2 dark:border-amber-500/30 dark:bg-amber-500/10">
-                        <p className="text-sm font-semibold text-amber-800 dark:text-amber-100">Enviar pedido (contado)</p>
-                        <p className="text-xs text-amber-700 dark:text-amber-200/80">{clienteVenta?.nombre || 'El cliente'} no tiene crédito aprobado (cliente nuevo). El pedido se enviará como <strong>contado</strong> y quedará pendiente de validación/pago.</p>
-                      </div>
-                      <textarea className={inputCls} rows={2} placeholder="Nota (opcional)" value={form.notas_pago} onChange={(e) => set('notas_pago', e.target.value)} />
-                      <button disabled={enviando || cotizando} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60">
-                        {enviando ? 'Procesando...' : `Enviar pedido - ${formatearUSD(total)}`}
-                      </button>
-                    </>
                   ) : (
                     <>
                       <select className={inputCls} value={form.forma_pago} onChange={(e) => set('forma_pago', e.target.value)}>

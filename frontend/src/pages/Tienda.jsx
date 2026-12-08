@@ -220,9 +220,8 @@ export default function Tienda({ modoVenta = false, clienteVenta = null, onClien
               Bienvenida a{' '}
               <span className="text-blush-600 dark:text-blush-300">Mia&apos;s Store</span>
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-plum-500 dark:text-cream-200/70">
-              Tecnología, hogar y línea blanca seleccionados para consentirte. Encuentra tu favorito,
-              elige color y talla, y añádelo al carrito.
+                        <p className="mt-3 max-w-xl text-sm leading-relaxed text-plum-500 dark:text-cream-200/70">
+              Encuentra tu favorito, elige color y talla, y agrégalo al carrito.
             </p>
           </div>
 
@@ -449,14 +448,25 @@ export default function Tienda({ modoVenta = false, clienteVenta = null, onClien
 
                       <div className="mt-auto flex items-end justify-between gap-2 border-t border-cream-200/80 pt-3 dark:border-plum-700/70">
                         <div>
-                          <span className="font-display text-xl font-semibold text-plum-800 dark:text-cream-50">
-                            {formatearUSD(prod.precio)}
-                          </span>
-                          {prod.preciofull && Number(prod.preciofull) > 0 && (
-                            <span className="block text-[10px] text-plum-400 line-through dark:text-cream-200/40">
-                              {formatearUSD(prod.preciofull)}
-                            </span>
-                          )}
+                          {(() => {
+                            const p1 = Number(prod.precio || 0);
+                            const p2 = Number(prod.preciofull || 0);
+                            const hayDos = p2 > 0 && p1 > 0 && p1 !== p2;
+                            const precioActual = hayDos ? Math.min(p1, p2) : p1;
+                            const precioTachado = hayDos ? Math.max(p1, p2) : 0;
+                            return (
+                              <>
+                                <span className="font-display text-xl font-semibold text-plum-800 dark:text-cream-50">
+                                  {formatearUSD(precioActual)}
+                                </span>
+                                {precioTachado > 0 && (
+                                  <span className="block text-[10px] text-plum-400 line-through dark:text-cream-200/40">
+                                    {formatearUSD(precioTachado)}
+                                  </span>
+                                )}
+                              </>
+                            );
+                          })()}
                         </div>
                         <div className="flex gap-1.5">
                           <button

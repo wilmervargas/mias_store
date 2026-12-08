@@ -21,7 +21,9 @@ export default function ModalProducto({ producto, onClose }) {
         }, 1200);
     };
 
-    const ahorro = producto.preciofull ? (Number(producto.preciofull) - Number(producto.precio)) : 0;
+    const _p1 = Number(producto.precio || 0);
+    const _p2 = Number(producto.preciofull || 0);
+    const ahorro = (_p1 > 0 && _p2 > 0) ? Math.abs(_p2 - _p1) : 0;
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-plum-900/60 p-4 backdrop-blur-md">
@@ -99,14 +101,25 @@ export default function ModalProducto({ producto, onClose }) {
                             {/* Precios */}
                             <div className="mb-4 rounded-2xl border border-cream-200 bg-white/70 p-4 dark:border-plum-700 dark:bg-plum-900/40">
                                 <div className="flex items-baseline gap-3">
-                                    <span className="font-display text-3xl font-semibold text-plum-800 dark:text-cream-50">
-                                        {formatearUSD(producto.precio)}
-                                    </span>
-                                    {producto.preciofull && Number(producto.preciofull) > 0 && (
-                                        <span className="text-sm text-plum-400 line-through dark:text-cream-200/40">
-                                            {formatearUSD(producto.preciofull)}
-                                        </span>
-                                    )}
+                                    {(() => {
+                                        const p1 = Number(producto.precio || 0);
+                                        const p2 = Number(producto.preciofull || 0);
+                                        const hayDos = p2 > 0 && p1 > 0 && p1 !== p2;
+                                        const precioActual = hayDos ? Math.min(p1, p2) : p1;
+                                        const precioTachado = hayDos ? Math.max(p1, p2) : 0;
+                                        return (
+                                            <>
+                                                <span className="font-display text-3xl font-semibold text-plum-800 dark:text-cream-50">
+                                                    {formatearUSD(precioActual)}
+                                                </span>
+                                                {precioTachado > 0 && (
+                                                    <span className="text-sm text-plum-400 line-through dark:text-cream-200/40">
+                                                        {formatearUSD(precioTachado)}
+                                                    </span>
+                                                )}
+                                            </>
+                                        );
+                                    })()}
                                 </div>
                                 {ahorro > 0 && (
                                     <span className="mt-1 block text-[11px] font-semibold text-sage-500 dark:text-emerald-300">
