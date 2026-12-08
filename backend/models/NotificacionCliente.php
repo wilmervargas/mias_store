@@ -169,6 +169,29 @@ class NotificacionCliente
         return $items;
     }
 
+    /** Historial de mensajes de un pedido (vista staff/dashboard). */
+    public static function listarPorPedidoId(int $pedidoId, int $limite = 30): array
+    {
+        $db = Database::conectar();
+        self::asegurarTabla($db);
+        if ($pedidoId <= 0) return [];
+
+        $limite = max(1, min(100, $limite));
+        $stmt = $db->prepare("SELECT id, pedido_id, tipo, titulo, mensaje, leida, created_at, leida_at
+                              FROM notificaciones_cliente
+                              WHERE pedido_id = :pid
+                              ORDER BY id DESC LIMIT {$limite}");
+        $stmt->execute([':pid' => $pedidoId]);
+        $items = $stmt->fetchAll() ?: [];
+        foreach ($items as &$item) {
+            $item['id'] = (int) $item['id'];
+            $item['pedido_id'] = $item['pedido_id'] !== null ? (int) $item['pedido_id'] : null;
+            $item['leida'] = (int) ($item['leida'] ?? 0);
+        }
+        unset($item);
+        return $items;
+    }
+
     private static function obtener(int $id): ?array
     {
         $db = Database::conectar();

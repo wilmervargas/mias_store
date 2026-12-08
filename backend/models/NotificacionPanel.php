@@ -92,6 +92,27 @@ class NotificacionPanel
         return ['items' => $items, 'total' => (int) $totalStmt->fetchColumn()];
     }
 
+    public static function listarHistorial(int $usuarioId, int $limite = 30): array
+    {
+        $db = Database::conectar();
+        self::asegurarTabla($db);
+        if ($usuarioId <= 0) return ['items' => [], 'total' => 0];
+        $limite = max(1, min(100, $limite));
+
+        $stmt = $db->prepare("SELECT n.id, n.tipo, n.titulo, n.mensaje, n.data_json, n.created_at,
+                                     CASE WHEN l.notificacion_id IS NULL THEN 0 ELSE 1 END AS leida
+                              FROM notificaciones_panel n
+                              LEFT JOIN notificaciones_panel_lecturas l
+                                ON l.notificacion_id = n.id AND l.usuario_id = :uid
+                              ORDER BY n.id DESC
+                              LIMIT {$limite}");
+        $stmt->execute([':uid' => $usuarioId]);
+        $items = array_map([self::class, 'normalizar'], $stmt->fetchAll() ?: []);
+
+        $total = (int) $db->query("SELECT COUNT(*) FROM notificaciones_panel")->fetchColumn();
+        return ['items' => $items, 'total' => $total];
+    }
+
     public static function marcarLeida(int $id, int $usuarioId): bool
     {
         if ($id <= 0 || $usuarioId <= 0) return false;

@@ -5,6 +5,7 @@ require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/Pedido.php';
 require_once __DIR__ . '/DeudaCobro.php';
 require_once __DIR__ . '/Inventario.php';
+require_once __DIR__ . '/NotificacionPanel.php';
 
 class CheckoutCliente
 {
@@ -112,7 +113,7 @@ class CheckoutCliente
         return ['almacen_id' => $almacenId, 'ubicacion_id' => $ubicacionId, 'cantidad' => 0];
     }
 
-    public static function checkout(int $clienteId, array $datos): array
+    public static function checkout(int $clienteId, array $datos, int $usuarioId = 0): array
     {
         $carrito = $datos['items'] ?? $datos['carrito'] ?? [];
         if (!is_array($carrito) || !$carrito) throw new InvalidArgumentException('El carrito está vacío.');
@@ -131,16 +132,50 @@ class CheckoutCliente
             throw new InvalidArgumentException('Indica la dirección o referencia de entrega.');
         }
 
-        $obs = [];
+        $db = Database::conectar();
+        $stmtCli = $db->prepare("SELECT id, nombre, credito_aprobado, max_cuotas_credito, tiene_giftcard, descuento_giftcard FROM clientes WHERE id = :id LIMIT 1");
+        $stmtCli->execute([':id' => $clienteId]);
+        $cliente = $stmtCli->fetch();
+        if (!$cliente) throw new InvalidArgumentException('Cliente no encontrado.');
+
+        $tipoPago = strtolower(trim((string) ($datos['tipo_pago'] ?? 'contado')));
+        $creditoAprobado = (int) ($cliente['credito_aprobado'] ?? 0) === 1;
+        $permitirCreditoStaff = !empty($datos['permitir_credito_staff']);
+        // Modo vendedor: respeta la regla de crédito del cliente.
+        // Cliente nuevo/sin crédito aprobado => contado.
+        if ($tipoPago === 'credito' && !$creditoAprobado) {
+            $tipoPago = 'contado';
+        } elseif ($tipoPago !== 'credito') {
+            // Para vendedor, si el cliente tiene crédito aprobado y no se indicó contado, usar crédito.
+            if ($permitirCreditoStaff && $creditoAprobado) {
+                $tipoPago = 'credito';
+            } else {
+                $tipoPago = 'contado';
+            }
+        }
+        $maxCuotas = max(1, (int) ($cliente['max_cuotas_credito'] ?? 1));
+        $numCuotas = max(1, min($maxCuotas, (int) ($datos['num_cuotas'] ?? 1)));
+        $periodoDias = max(1, (int) ($datos['periodo_dias'] ?? 15));
+
+        $tieneGiftcard = (int) ($cliente['tiene_giftcard'] ?? 0) === 1;
+        $descuentoGiftcard = $tieneGiftcard ? max(0.0, min(100.0, (float) ($cliente['descuento_giftcard'] ?? 0))) : 0.0;
+
+                $obs = [];
+        $origen = !empty($datos['origen_pedido']) ? (string) $datos['origen_pedido'] : 'tienda_web';
+        if ($origen === 'vendedor') {
+            $obs[] = 'Pedido creado por vendedor desde el portal (pendiente de validación por dashboard).';
+        } else {
+            $obs[] = 'Pedido creado desde la tienda web (pendiente de validación por dashboard).';
+        }
         if ($notaCliente !== '') $obs[] = 'Nota cliente: ' . $notaCliente;
         if ($telefono !== '') $obs[] = 'Teléfono contacto: ' . $telefono;
-        $observaciones = $obs ? implode(' | ', $obs) : 'Pedido creado desde la tienda web.';
+        $observaciones = implode(' | ', $obs);
 
         $modoTasa = strtolower(trim((string) ($datos['modo_tasa'] ?? 'usd_bcv')));
         $modosPermitidos = ['usd_bcv', 'eur_bcv', 'usdt', 'ajuste'];
-        if (!in_array($modoTasa, $modosPermitidos, true)) $modoTasa = 'usd_bcv';
-        $moneda = strtoupper(trim((string) ($datos['moneda'] ?? 'USD')));
-        if (!in_array($moneda, ['USD', 'EUR', 'USDT'], true)) $moneda = 'USD';
+        if (!in_array($modoTasa, $modosPermitidos, true)) $modoTasa = 'eur_bcv';
+        $moneda = strtoupper(trim((string) ($datos['moneda'] ?? 'EUR')));
+        if (!in_array($moneda, ['USD', 'EUR', 'USDT'], true)) $moneda = 'EUR';
         $tasaCambio = (float) ($datos['tasa_cambio'] ?? 1);
         if ($tasaCambio <= 0) $tasaCambio = 1.0;
 
@@ -158,7 +193,9 @@ class CheckoutCliente
         $pedidoPayload = [
             'cliente_id' => $clienteId,
             'fecha_pedido' => date('Y-m-d'),
-            'tipo_pago' => 'contado',
+            'tipo_pago' => $tipoPago,
+            'num_cuotas' => $tipoPago === 'credito' ? $numCuotas : 1,
+            'periodo_dias' => $tipoPago === 'credito' ? $periodoDias : 15,
             'tipo_entrega' => $tipoEntrega,
             'es_delivery' => $esDelivery,
             'direccion_envio' => $direccion !== '' ? $direccion : null,
@@ -167,34 +204,47 @@ class CheckoutCliente
             'modo_tasa' => $modoTasa,
             'tasa_cambio' => $tasaCambio,
             'descuento' => 0,
-            'descuento_giftcard' => 0,
+            'descuento_giftcard' => $descuentoGiftcard,
             'iva_tasa' => 0,
             'igtf_tasa' => 0,
             'detalle' => $detalle,
         ];
 
-        $pedidoId = Pedido::crear($pedidoPayload, 0);
-        try {
-            Pedido::procesar($pedidoId, 0);
-        } catch (Throwable $e) {
-            try { Pedido::eliminar($pedidoId); } catch (Throwable $e2) {}
-            throw $e;
-        }
+        // Se crea como BORRADOR (editable). El dashboard lo valida/procesa.
+        $pedidoId = Pedido::crear($pedidoPayload, $usuarioId);
 
         $pedido = Pedido::obtenerPorId($pedidoId);
         if (!$pedido) throw new RuntimeException('No se pudo cargar el pedido creado.');
 
+        // Guardar referencia/comprobante del pago reportado (queda pendiente de validación).
         try {
-            if (($pedidoPayload['tipo_pago'] ?? 'contado') === 'credito') {
-                // Credito: las cuotas las crea Pedido::crear/sincronizarCuotas (reglas dashboard).
-                $pedido = Pedido::obtenerPorId($pedidoId) ?: $pedido;
-            } else {
+            if ($tipoPago !== 'credito') {
                 self::registrarPagoPendiente($pedido, $datos);
                 $pedido = Pedido::obtenerPorId($pedidoId) ?: $pedido;
             }
         } catch (Throwable $e) {
-            // El pedido ya fue procesado; la deuda pendiente base existe por sincronizacion.
             $pedido['advertencia_pago'] = 'Pedido creado, pero no se pudo guardar el detalle del pago: ' . $e->getMessage();
+        }
+
+                // Notificación al panel (historial) para que el dashboard lo valide.
+        try {
+            $origenNotif = (!empty($datos['origen_pedido']) && $datos['origen_pedido'] === 'vendedor') ? 'portal_vendedor' : 'tienda_web';
+            $tituloNotif = $origenNotif === 'portal_vendedor' ? 'Nuevo pedido de vendedor por validar' : 'Nuevo pedido web por validar';
+            NotificacionPanel::crear(
+                'pedido_web',
+                $tituloNotif,
+                "Pedido #{$pedidoId} del cliente " . ($cliente['nombre'] ?? '') . " ({$tipoPago}) por $" . number_format((float) ($pedido['total'] ?? $cotizacion['total'] ?? 0), 2, '.', '') . ".\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.",
+                [
+                    'pedido_id' => $pedidoId,
+                    'cliente_id' => $clienteId,
+                    'cliente_nombre' => $cliente['nombre'] ?? '',
+                    'tipo_pago' => $tipoPago,
+                    'total' => (float) ($pedido['total'] ?? $cotizacion['total'] ?? 0),
+                    'origen' => $origenNotif,
+                ]
+            );
+        } catch (Throwable $e) {
+            // La notificación no debe tumbar la compra.
         }
 
         return ['pedido' => $pedido, 'cotizacion' => $cotizacion];

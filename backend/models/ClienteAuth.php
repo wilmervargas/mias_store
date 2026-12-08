@@ -142,6 +142,7 @@ class ClienteAuth
         $stmt = $db->prepare(
             'SELECT id, codigo, nombre, rif, telefono, email, direccion, contacto,
                     observaciones, limite_credito, tiene_giftcard, descuento_giftcard,
+                    credito_aprobado, max_cuotas_credito,
                     idestatus, usuario_id, origen, created_at
              FROM clientes
              WHERE id = :id

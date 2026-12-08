@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useEmpresa, nombreEmpresa } from '../hooks/useEmpresa';
 
 const inputCls = 'w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm text-plum-800 outline-none transition placeholder:text-plum-400/70 focus:border-blush-400 focus:ring-4 focus:ring-blush-300/20 dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50';
 
@@ -13,6 +14,8 @@ const PREGUNTAS = [
 
 export default function ModalAuth({ abierto, onCerrar, onExito, modoInicial = 'login', contexto = '' }) {
   const { loginCliente, loginVendedor, registrarCliente, obtenerPreguntaSeguridad, recuperarClave, solicitarCodigoTelefono, confirmarRecuperacionTelefono } = useAuth();
+  const empresa = useEmpresa();
+  const [registroOk, setRegistroOk] = useState(false);
   const [tipo, setTipo] = useState('cliente'); // cliente | vendedor
   const [modo, setModo] = useState(modoInicial); // login | registro | recuperar
   const [metodoRecuperacion, setMetodoRecuperacion] = useState('pregunta'); // pregunta | whatsapp
@@ -34,7 +37,7 @@ export default function ModalAuth({ abierto, onCerrar, onExito, modoInicial = 'l
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const limpiarMsgs = () => { setError(''); setInfo(''); };
-  const cerrar = () => { limpiarMsgs(); setCargando(false); setModo('login'); setPregunta(''); setPasoWA(1); setMetodoRecuperacion('pregunta'); onCerrar(); };
+  const cerrar = () => { limpiarMsgs(); setCargando(false); setModo('login'); setPregunta(''); setPasoWA(1); setMetodoRecuperacion('pregunta'); setRegistroOk(false); onCerrar(); };
 
   const entrarVendedor = async (e) => {
     e.preventDefault(); limpiarMsgs(); setCargando(true);
@@ -72,8 +75,8 @@ export default function ModalAuth({ abierto, onCerrar, onExito, modoInicial = 'l
     });
     setCargando(false);
     if (!r.ok) return setError(r.error);
+    setRegistroOk(true);
     onExito?.('cliente');
-    cerrar();
   };
 
   const buscarPregunta = async (e) => {
@@ -173,6 +176,18 @@ export default function ModalAuth({ abierto, onCerrar, onExito, modoInicial = 'l
               </div>
             </form>
           ) : modo === 'registro' ? (
+            registroOk ? (
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+                  <p className="font-bold">Cuenta creada correctamente.</p>
+                  <p className="mt-2 text-[13px] leading-relaxed">
+                    Como eres un <strong>cliente nuevo</strong>, por favor comunícate con la empresa{nombreEmpresa(empresa) ? ` ${nombreEmpresa(empresa)}` : ''} al número de teléfono
+                    {(empresa?.whatsapp || empresa?.telefono) ? <> <strong>{empresa?.whatsapp || empresa?.telefono}</strong></> : ' registrado de la empresa'} para confirmar tu registro y coordinar los detalles de tu compra/crédito.
+                  </p>
+                </div>
+                <button type="button" onClick={cerrar} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md">Continuar</button>
+              </div>
+            ) : (
             <form onSubmit={registrar} className="space-y-3">
               <input className={inputCls} placeholder="Nombre completo" value={form.nombre} onChange={(e) => set('nombre', e.target.value)} required />
               <input className={inputCls} type="email" placeholder="Correo" value={form.email} onChange={(e) => set('email', e.target.value)} required />
@@ -185,6 +200,7 @@ export default function ModalAuth({ abierto, onCerrar, onExito, modoInicial = 'l
               <button disabled={cargando} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60">{cargando ? 'Creando cuenta...' : 'Crear cuenta'}</button>
               <p className="text-center text-xs text-plum-500 dark:text-cream-200/65">¿Ya tienes cuenta? <button type="button" onClick={() => { setModo('login'); limpiarMsgs(); }} className="font-semibold text-blush-600 dark:text-blush-300">Iniciar sesión</button></p>
             </form>
+            )
           ) : (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2 rounded-2xl bg-cream-100/80 p-1 dark:bg-plum-900/40">

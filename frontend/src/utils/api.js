@@ -56,4 +56,32 @@ export const api = {
       return await leerRespuesta(res);
     } catch { return { success: false, error: 'No se pudo conectar con el servidor.' }; }
   },
+  put: async (recurso, idOrDatos, datos) => {
+    try {
+      let url = `${API_URL}${recurso}`;
+      let payload = idOrDatos;
+      if (datos !== undefined && (typeof idOrDatos === 'number' || typeof idOrDatos === 'string')) {
+        url = `${API_URL}${recurso}/${idOrDatos}`;
+        payload = datos;
+      }
+      const res = await fetch(url, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { ...CABECERAS_APP, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload ?? {}),
+      });
+      return await leerRespuesta(res);
+    } catch { return { success: false, error: 'No se pudo conectar con el servidor.' }; }
+  },
+  delete: async (recurso, id) => {
+    try {
+      const sufijo = id !== undefined && id !== null ? `/${id}` : '';
+      const res = await fetch(`${API_URL}${recurso}${sufijo}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: CABECERAS_APP,
+      });
+      return await leerRespuesta(res);
+    } catch { return { success: false, error: 'No se pudo conectar con el servidor.' }; }
+  },
 };

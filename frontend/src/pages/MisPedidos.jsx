@@ -1,5 +1,5 @@
 ﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '../utils/api';
+import { api, API_BASE } from '../utils/api';
 import { formatearUSD } from '../utils/formato';
 import { useAuth } from '../context/AuthContext';
 import NotaWhatsApp from '../components/NotaWhatsApp';
@@ -21,6 +21,40 @@ const estadoTxt = (p) => {
   return 'Pendiente de pago';
 };
 
+const FORMAS_PAGO = [
+  { value: 'transferencia', label: 'Transferencia' },
+  { value: 'pago_movil', label: 'Pago móvil' },
+  { value: 'efectivo', label: 'Efectivo' },
+  { value: 'punto', label: 'Punto' },
+  { value: 'zelle', label: 'Zelle' },
+  { value: 'paypal', label: 'PayPal' },
+  { value: 'otro', label: 'Otro' },
+];
+
+const BANCOS = [
+  '0102 - Banco de Venezuela',
+  '0134 - Banesco',
+  '0105 - Banco Mercantil',
+  '0108 - BBVA Provincial',
+  '0175 - Banco Bicentenario',
+  '0191 - Banco Nacional de Credito (BNC)',
+  '0115 - Banco Exterior',
+  '0172 - Bancaribe',
+  '0163 - Banco del Tesoro',
+  '0151 - Banco Fondo Comun (BFC)',
+  '0174 - Banplus',
+  '0171 - Banco Activo',
+  '0138 - Banco Plaza',
+  '0128 - Banco Caroni',
+  '0104 - Banco Venezolano de Credito',
+  '0168 - Bancrecer',
+  '0169 - Mi Banco',
+  '0146 - Bangente',
+  '0137 - Banco Sofitasa',
+  '0156 - 100% Banco',
+  'Otro',
+];
+
 const fmtFechaHora = (v) => {
   if (!v) return '';
   const d = new Date(String(v).replace(' ', 'T'));
@@ -35,8 +69,9 @@ export default function MisPedidos() {
   const [sel, setSel] = useState(null);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
-  const [pago, setPago] = useState({ forma_pago: 'transferencia', referencia: '', banco: '', monto: '', cedula: '', titular: '', correo: '', fecha_pago: new Date().toISOString().slice(0,10), notas: '' });
+  const [pago, setPago] = useState({ forma_pago: 'transferencia', referencia: '', banco: '', monto: '', cedula: '', titular: '', correo: '', fecha_pago: new Date().toISOString().slice(0,10), notas: '', tipo_persona: 'natural' });
   const [comprobante, setComprobante] = useState(null);
+  const [cuotaSel, setCuotaSel] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [msgAbierto, setMsgAbierto] = useState(null);
   const selIdRef = useRef(null);
@@ -77,9 +112,24 @@ export default function MisPedidos() {
     setMsg(''); setError('');
     const res = await api.get(`mis-pedidos/${id}`);
     if (res?.success) {
-      setSel(res.datos);
+      const ped = res.datos || {};
+      const pg = ped?.pago || {};
+      setSel(ped);
       setMsgAbierto(null);
-      setPago((p) => ({ ...p, monto: String(res.datos?.total || ''), forma_pago: res.datos?.pago?.forma_pago || p.forma_pago || 'transferencia' }));
+      setComprobante(null);
+      setPago((p) => ({
+        ...p,
+        monto: String((pg.monto_reportado && Number(pg.monto_reportado) > 0) ? pg.monto_reportado : (ped?.total || '')),
+        forma_pago: pg.forma_pago || p.forma_pago || 'transferencia',
+        referencia: pg.referencia || '',
+        banco: pg.banco || '',
+        cedula: pg.cedula || '',
+        titular: pg.titular || cliente?.nombre || '',
+        correo: pg.correo || cliente?.email || '',
+        fecha_pago: (pg.fecha_pago || '').slice(0, 10) || new Date().toISOString().slice(0, 10),
+        notas: pg.notas || '',
+        tipo_persona: /^[JGVEP]-?/i.test(String(pg.cedula || '')) ? 'comercio' : 'natural',
+      }));
     } else {
       setError(res?.error || 'No se pudo cargar el detalle del pedido.');
     }
@@ -88,9 +138,12 @@ export default function MisPedidos() {
   const confirmarPago = async (e) => {
     e.preventDefault();
     if (!sel) return;
-    setEnviando(true); setMsg(''); setError('');
+    const esCredito = String(sel.tipo_pago || '').toLowerCase() === 'credito';
+    if (esCredito && !cuotaSel) return setError('Selecciona la cuota que deseas pagar.');
+    setEnviando(true); setError(''); setMsg('');
     const fd = new FormData();
     fd.append('pedido_id', String(sel.id));
+    if (esCredito) fd.append('cuota_id', String(cuotaSel));
     fd.append('forma_pago', pago.forma_pago);
     fd.append('referencia', pago.referencia);
     fd.append('banco', pago.banco);
@@ -99,13 +152,17 @@ export default function MisPedidos() {
     fd.append('correo', pago.correo);
     fd.append('fecha_pago', pago.fecha_pago || '');
     fd.append('notas', pago.notas || 'Confirmación web del cliente');
-    fd.append('monto', String(Number(pago.monto || sel.total || 0)));
+    const cuotaObj = esCredito ? (sel.cuotas || []).find((c) => Number(c.id) === Number(cuotaSel)) : null;
+    const montoEnviar = esCredito ? Number(cuotaObj?.monto || 0) : Number(pago.monto || sel.total || 0);
+    fd.append('monto', String(montoEnviar));
     if (comprobante) fd.append('comprobante', comprobante);
-    const res = await api.postForm('mis-pedidos/pago', fd);
+    const endpoint = esCredito ? 'mis-pedidos/cuota-pago' : 'mis-pedidos/pago';
+    const res = await api.postForm(endpoint, fd);
     setEnviando(false);
     if (!res?.success) return setError(res?.error || 'No se pudo registrar el pago.');
-    setMsg('Pago/confirmación enviado. La tienda lo verificará.');
+    setMsg(esCredito ? 'Pago de cuota enviado. La tienda lo verificará.' : 'Pago/confirmación enviado. La tienda lo verificará.');
     setComprobante(null);
+    setCuotaSel(null);
     await ver(sel.id);
     await cargar();
   };
@@ -115,7 +172,7 @@ export default function MisPedidos() {
       <div>
         <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-blush-500 dark:text-blush-300">Mi cuenta</p>
         <h1 className="mt-2 font-display text-3xl font-semibold text-plum-800 dark:text-cream-50">Mis pedidos</h1>
-        <p className="mt-1 text-sm text-plum-500 dark:text-cream-200/70">{cliente?.nombre} · {cliente?.email}</p>
+        <p className="mt-1 text-sm text-plum-500 dark:text-cream-200/70">{cliente?.nombre} ? {cliente?.email}</p>
       </div>
 
       {msg && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">{msg}</div>}
@@ -133,7 +190,7 @@ export default function MisPedidos() {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold text-plum-800 dark:text-cream-50">{p.numero_pedido || `Pedido #${p.id}`}</p>
-                      <p className="mt-1 text-xs text-plum-500 dark:text-cream-200/60">{String(p.fecha_pedido || '').slice(0, 10)} · {p.total_items || 0} ítems</p>
+                      <p className="mt-1 text-xs text-plum-500 dark:text-cream-200/60">{String(p.fecha_pedido || '').slice(0, 10)} / {p.total_items || 0} ítems</p>
                     </div>
                     <div className="text-right">
                       <p className="font-semibold text-plum-800 dark:text-cream-50">{formatearUSD(p.total)}</p>
@@ -152,7 +209,7 @@ export default function MisPedidos() {
             <div className="space-y-4">
               <div className="rounded-2xl bg-cream-50/80 p-4 dark:bg-plum-900/30">
                 <p className="font-semibold text-plum-800 dark:text-cream-50">{sel.numero_pedido || `Pedido #${sel.id}`}</p>
-                <p className="mt-1 text-xs text-plum-500 dark:text-cream-200/60">Estado: {estadoTxt(sel)} · Total: {formatearUSD(sel.total)}</p>
+                <p className="mt-1 text-xs text-plum-500 dark:text-cream-200/60">Estado: {estadoTxt(sel)} / Total: {formatearUSD(sel.total)}</p>
                 <p className="mt-1 text-xs text-plum-500 dark:text-cream-200/60">Entrega: {sel.tipo_entrega || 'Local'}</p>
                 {sel.direccion_envio && <p className="mt-1 text-xs text-plum-500 dark:text-cream-200/60">Dirección: {sel.direccion_envio}</p>}
               </div>
@@ -192,28 +249,96 @@ export default function MisPedidos() {
 
               {String(sel.estado) === 'procesada' && String(sel?.pago?.pago_estado || sel?.pago?.estado_pago || '') !== 'pagado' && (
                 <form onSubmit={confirmarPago} className="space-y-3 border-t border-cream-200/80 pt-4 dark:border-plum-700/70">
-                  <p className="text-sm font-semibold text-plum-800 dark:text-cream-50">Confirmar / actualizar pago</p>
-                  <p className="text-xs text-plum-500 dark:text-cream-200/60">Si ya reportaste el pago, puedes enviar una nueva referencia o comprobante. La tienda lo verificará.</p>
+                  <p className="text-sm font-semibold text-plum-800 dark:text-cream-50">{String(sel.tipo_pago || '').toLowerCase() === 'credito' ? 'Reportar pago de cuota' : 'Confirmar / actualizar pago'}</p>
+                  <p className="text-xs text-plum-500 dark:text-cream-200/60">{String(sel.tipo_pago || '').toLowerCase() === 'credito' ? 'Selecciona la cuota y envía el comprobante. La tienda verificará ese pago por cuota.' : 'Si ya reportaste el pago, puedes enviar una nueva referencia o comprobante. La tienda lo verificará.'}</p>
+
+                  {String(sel.tipo_pago || '').toLowerCase() === 'credito' && (
+                    <div className="space-y-2 rounded-2xl border border-cream-200/80 bg-cream-50/70 p-3 dark:border-plum-700 dark:bg-plum-900/30">
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-plum-500 dark:text-cream-200/70">Cuotas</p>
+                      {(sel.cuotas || []).length === 0 ? (
+                        <p className="text-xs text-plum-500">No hay cuotas registradas.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {(sel.cuotas || []).map((c) => {
+                            const pendiente = String(c.estado || '').toLowerCase() !== 'pagado';
+                            const seleccionada = Number(cuotaSel) === Number(c.id);
+                            return (
+                              <label key={c.id} className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${seleccionada ? 'border-blush-300 bg-blush-50/70 dark:border-blush-400/40 dark:bg-plum-800/40' : 'border-cream-200 bg-white/70 dark:border-plum-700 dark:bg-plum-900/20'} ${!pendiente ? 'opacity-70' : ''}`}>
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <input type="radio" name="cuota_pago" checked={seleccionada} onChange={() => pendiente && setCuotaSel(c.id)} disabled={!pendiente} />
+                                  <div className="min-w-0">
+                                    <p className="font-semibold text-plum-800 dark:text-cream-50">Cuota #{c.numero_cuota}</p>
+                                    <p className="text-[11px] text-plum-500 dark:text-cream-200/60">Vence: {String(c.fecha_vencimiento || '').slice(0,10)}{c.fecha_pago ? ` / Pagado: ${String(c.fecha_pago).slice(0,10)}` : ''}</p>
+                                  </div>
+                                </div>
+                                <div className="text-right shrink-0">
+                                  <p className="font-semibold text-plum-800 dark:text-cream-50">{formatearUSD(c.monto)}</p>
+                                  <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${String(c.estado||'').toLowerCase()==='pagado' ? 'bg-emerald-100 text-emerald-700' : String(c.estado||'').toLowerCase()==='parcial' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}`}>{c.estado || 'pendiente'}</span>
+                                </div>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <select value={pago.forma_pago} onChange={(e) => setPago({ ...pago, forma_pago: e.target.value })} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50">
-                    <option value="transferencia">Transferencia</option>
-                    <option value="pago_movil">Pago móvil</option>
-                    <option value="efectivo">Efectivo</option>
-                    <option value="punto">Punto</option>
-                    <option value="zelle">Zelle</option>
-                    <option value="paypal">PayPal</option>
-                    <option value="otro">Otro</option>
+                    {FORMAS_PAGO.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
                   </select>
+
                   <div className="grid grid-cols-2 gap-2">
-                    <input value={pago.banco} onChange={(e) => setPago({ ...pago, banco: e.target.value })} placeholder="Banco" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
-                    <input value={pago.referencia} onChange={(e) => setPago({ ...pago, referencia: e.target.value })} placeholder="Referencia" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                    <select value={pago.banco} onChange={(e) => setPago({ ...pago, banco: e.target.value })} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50">
+                      <option value="">Seleccionar banco...</option>
+                      {BANCOS.map((b) => <option key={b} value={b}>{b}</option>)}
+                    </select>
+                    <input value={pago.referencia} onChange={(e) => setPago({ ...pago, referencia: e.target.value })} placeholder={pago.forma_pago === 'efectivo' ? 'Referencia (opcional)' : 'Referencia *'} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
                   </div>
+
                   <div className="grid grid-cols-2 gap-2">
-                    <input value={pago.titular} onChange={(e) => setPago({ ...pago, titular: e.target.value })} placeholder="Titular" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
-                    <input value={pago.cedula} onChange={(e) => setPago({ ...pago, cedula: e.target.value })} placeholder="Cédula/RIF" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                    <select value={pago.tipo_persona} onChange={(e) => setPago({ ...pago, tipo_persona: e.target.value })} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50">
+                      <option value="natural">Persona natural</option>
+                      <option value="comercio">Comercio / Jur?dica</option>
+                    </select>
+                    <input value={pago.cedula} onChange={(e) => setPago({ ...pago, cedula: e.target.value })} placeholder={pago.tipo_persona === 'comercio' ? 'J-12345678-9' : 'V-12345678'} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
                   </div>
-                  <input type="file" accept="image/*" onChange={(e) => setComprobante(e.target.files?.[0] || null)} className="block w-full text-xs text-plum-500 file:mr-3 file:rounded-full file:border-0 file:bg-blush-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blush-700" />
-                  <input value={pago.monto} onChange={(e) => setPago({ ...pago, monto: e.target.value })} placeholder="Monto" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
-                  <button disabled={enviando} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60">{enviando ? 'Enviando...' : 'Enviar confirmación de pago'}</button>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <input value={pago.titular} onChange={(e) => setPago({ ...pago, titular: e.target.value })} placeholder="Titular (opcional)" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                    <input type="date" value={pago.fecha_pago} onChange={(e) => setPago({ ...pago, fecha_pago: e.target.value })} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                  </div>
+
+                  <input type="email" value={pago.correo} onChange={(e) => setPago({ ...pago, correo: e.target.value })} placeholder="Correo (opcional)" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-plum-500 dark:text-cream-200/65">Comprobante (opcional)</label>
+                    {sel?.pago?.comprobante && !comprobante && (
+                      <div className="mb-2 flex items-center gap-3 rounded-2xl border border-cream-200 bg-cream-50/70 p-2 dark:border-plum-700 dark:bg-plum-900/40">
+                        <a href={`${API_BASE}/imagenes/${sel.pago.comprobante}`} target="_blank" rel="noreferrer" className="shrink-0" title="Ver captura enviada">
+                          <img src={`${API_BASE}/imagenes/${sel.pago.comprobante}`} alt="Comprobante enviado" className="h-16 w-16 rounded-xl object-cover border border-cream-200 dark:border-plum-700" />
+                        </a>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-semibold text-plum-700 dark:text-cream-100">Captura enviada anteriormente</p>
+                          <p className="text-[10px] text-plum-500 dark:text-cream-200/60">Puedes enviar una nueva si deseas reemplazarla.</p>
+                        </div>
+                      </div>
+                    )}
+                    <input type="file" accept="image/*" onChange={(e) => setComprobante(e.target.files?.[0] || null)} className="block w-full text-xs text-plum-500 file:mr-3 file:rounded-full file:border-0 file:bg-blush-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blush-700" />
+                    {comprobante && <p className="mt-1 text-[10px] text-plum-500 dark:text-cream-200/60">Nuevo archivo seleccionado: {comprobante.name}</p>}
+                  </div>
+
+                  <textarea value={pago.notas} onChange={(e) => setPago({ ...pago, notas: e.target.value })} rows={2} placeholder="Nota del pago (opcional)" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+
+                  {String(sel.tipo_pago || '').toLowerCase() === 'credito' ? (
+                    <div className="rounded-2xl border border-cream-200 bg-white/70 px-4 py-3 text-sm text-plum-700 dark:border-plum-700 dark:bg-plum-900/40 dark:text-cream-100">
+                      <span className="text-plum-500 dark:text-cream-200/60">Monto a reportar:</span> {cuotaSel ? formatearUSD(((sel.cuotas || []).find((c)=>Number(c.id)===Number(cuotaSel))?.monto) || 0) : 'Selecciona una cuota'}
+                    </div>
+                  ) : (
+                    <input value={pago.monto} onChange={(e) => setPago({ ...pago, monto: e.target.value })} placeholder="Monto" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                  )}
+
+                  <p className="text-[11px] text-plum-400 dark:text-cream-200/55">El pago quedar? pendiente hasta que la tienda lo verifique.</p>
+                  <button disabled={enviando || (String(sel.tipo_pago || '').toLowerCase() === 'credito' && !cuotaSel)} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60">{enviando ? 'Enviando...' : (String(sel.tipo_pago || '').toLowerCase() === 'credito' ? 'Enviar pago de cuota' : 'Enviar confirmación de pago')}</button>
                 </form>
               )}
               {String(sel?.pago?.pago_estado || sel?.pago?.estado_pago || '') === 'pagado' && (

@@ -94,7 +94,7 @@ class DeudaCobro
             INDEX idx_dc_estado (estado),
             INDEX idx_dc_tipo (tipo_pago),
             INDEX idx_dc_vencimiento (fecha_vencimiento)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
     }
 
     /**
@@ -123,9 +123,17 @@ class DeudaCobro
 
         // Un borrador todavia no genera deuda. Las cuotas de credito se
         // programan en deudas_cobros al guardar el pedido y se conservan.
+        // Excepción: conservar registros con datos reportados (ej. pago web pendiente de validación).
         if ($estado !== 'procesada') {
             $db->prepare("DELETE FROM deudas_cobros
-                          WHERE pedido_id = :id AND tipo_pago = 'contado' AND estado <> 'pagado' AND monto_pagado <= 0")
+                          WHERE pedido_id = :id AND tipo_pago = 'contado' AND estado <> 'pagado' AND monto_pagado <= 0
+                            AND (comprobante IS NULL OR comprobante = '')
+                            AND (referencia IS NULL OR referencia = '')
+                            AND (banco IS NULL OR banco = '')
+                            AND (titular IS NULL OR titular = '')
+                            AND (cedula IS NULL OR cedula = '')
+                            AND (forma_pago IS NULL OR forma_pago = '')
+                            AND (notas IS NULL OR notas = '')")
                 ->execute([':id' => $pedidoId]);
             return;
         }
@@ -203,7 +211,8 @@ class DeudaCobro
         self::asegurarTabla($db);
 
         $sql = "SELECT dc.*, c.nombre AS cliente_nombre, c.codigo AS cliente_codigo, c.telefono AS cliente_telefono,
-                       p.numero_pedido, p.estado AS pedido_estado, p.fecha_pedido, p.moneda
+                       p.numero_pedido, p.estado AS pedido_estado, p.fecha_pedido, p.moneda,
+                       p.modo_tasa AS modo_tasa, p.modo_tasa AS pedido_modo_tasa, p.tasa_cambio AS pedido_tasa_cambio
                 FROM deudas_cobros dc
                 JOIN clientes c ON c.id = dc.cliente_id
                 JOIN pedidos p ON p.id = dc.pedido_id
@@ -533,7 +542,7 @@ class DeudaCobro
             $sql .= " HAVING cuotas_pendientes > 0";
         }
 
-        $sql .= " ORDER BY cuotas_vencidas DESC, p.fecha_pedido ASC, p.id DESC LIMIT 500";
+        $sql .= " ORDER BY p.numero_pedido DESC, p.id DESC LIMIT 500";
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll();
@@ -588,6 +597,34 @@ class DeudaCobro
         $r['pago_estado'] = $r['cuotas_total'] > 0 && $r['cuotas_pendientes'] === 0 ? 'pagado' : 'pendiente';
         $r['estado_pago'] = $r['pago_estado']; // alias compat frontend
         foreach (['monto_total', 'monto_pagado', 'saldo_pendiente'] as $k) $r[$k] = round($r[$k], 2);
+
+        // Detalle del ultimo registro con datos (para prellenar confirmacion web / validacion).
+        $detalle = null;
+        for ($i = count($rows) - 1; $i >= 0; $i--) {
+            $row = $rows[$i];
+            $tieneDatos = trim((string) ($row['comprobante'] ?? '')) !== ''
+                || trim((string) ($row['referencia'] ?? '')) !== ''
+                || trim((string) ($row['banco'] ?? '')) !== ''
+                || trim((string) ($row['titular'] ?? '')) !== ''
+                || trim((string) ($row['cedula'] ?? '')) !== ''
+                || trim((string) ($row['forma_pago'] ?? '')) !== ''
+                || trim((string) ($row['notas'] ?? '')) !== '';
+            if ($tieneDatos) { $detalle = $row; break; }
+        }
+        if (!$detalle && !empty($rows)) $detalle = $rows[count($rows) - 1];
+        if ($detalle) {
+            $r['forma_pago'] = (string) ($detalle['forma_pago'] ?? '');
+            $r['banco'] = (string) ($detalle['banco'] ?? '');
+            $r['referencia'] = (string) ($detalle['referencia'] ?? '');
+            $r['cedula'] = (string) ($detalle['cedula'] ?? '');
+            $r['titular'] = (string) ($detalle['titular'] ?? '');
+            $r['correo'] = (string) ($detalle['correo'] ?? '');
+            $r['fecha_pago'] = (string) ($detalle['fecha_pago'] ?? '');
+            $r['notas'] = (string) ($detalle['notas'] ?? '');
+            $r['comprobante'] = (string) ($detalle['comprobante'] ?? '');
+            $r['monto_reportado'] = (float) ($detalle['monto_pagado'] ?? 0);
+            $r['estado_registro'] = (string) ($detalle['estado'] ?? '');
+        }
         return $r;
     }
 

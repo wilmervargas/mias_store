@@ -112,6 +112,14 @@ class ClientePedidoController
             $det->execute([':id' => $id]);
             $pedido['detalles'] = $det->fetchAll();
             $pedido['pago'] = DeudaCobro::resumenPedido($id);
+            try {
+                $qc = $db->prepare("SELECT id, numero_cuota, monto, monto_pagado, fecha_vencimiento, fecha_pago, estado, forma_pago, banco, referencia, comprobante, notas, moneda
+                                    FROM deudas_cobros WHERE pedido_id = :id ORDER BY numero_cuota ASC, id ASC");
+                $qc->execute([':id' => $id]);
+                $pedido['cuotas'] = $qc->fetchAll() ?: [];
+            } catch (Throwable $e) {
+                $pedido['cuotas'] = [];
+            }
             $usuarioId = (int) ($_SESSION['tienda_user_id'] ?? 0);
             $pedido['mensajes'] = NotificacionCliente::listarPorPedido($usuarioId, $id);
             responder(true, $pedido, 200);
@@ -153,6 +161,29 @@ class ClientePedidoController
             responder(false, $e->getMessage(), 400);
         } catch (Throwable $e) {
             responder(false, 'No se pudo completar el pedido: ' . $e->getMessage(), 500);
+        }
+    }
+
+    public function avisoCarrito(): void
+    {
+        $clienteId = $this->clienteId();
+        try {
+            $db = Database::conectar();
+            $stmt = $db->prepare("SELECT nombre, telefono FROM clientes WHERE id = :id LIMIT 1");
+            $stmt->execute([':id' => $clienteId]);
+            $cliente = $stmt->fetch() ?: [];
+            $nombre = trim((string) ($cliente['nombre'] ?? 'Cliente'));
+            $telCliente = trim((string) ($cliente['telefono'] ?? ''));
+
+            $destinos = NotificacionPanel::telefonosDestinatariosStaff();
+            $mensaje = "Mia's Store: {$nombre}" . ($telCliente !== '' ? " ({$telCliente})" : '') . " está en proceso de compra en la tienda web (carrito/pago). Por favor actualiza/verifica.";
+            foreach ($destinos as $tel) {
+                $this->enviarWhatsApp($tel, $mensaje);
+            }
+            responder(true, ['enviado' => count($destinos) > 0], 200);
+        } catch (Throwable $e) {
+            // No bloquear al cliente por un aviso interno.
+            responder(true, ['enviado' => false], 200);
         }
     }
 
@@ -204,7 +235,7 @@ class ClientePedidoController
                 'titular' => trim((string) ($d['titular'] ?? '')),
                 'correo' => trim((string) ($d['correo'] ?? '')),
                 'fecha_pago' => trim((string) ($d['fecha_pago'] ?? date('Y-m-d'))),
-                'notas' => trim((string) ($d['notas'] ?? 'Confirmación web del cliente')),
+                'notas' => trim((string) ($d['notas'] ?? $d['notas_pago'] ?? $d['nota_pago'] ?? 'Confirmación web del cliente')),
                 'tasa_cambio' => (float) ($d['tasa_cambio'] ?? $pedido['tasa_cambio'] ?? 1),
                 'usuario_id' => null,
             ];
@@ -217,6 +248,60 @@ class ClientePedidoController
             responder(true, ['mensaje' => 'Pago/confirmaci??n registrado. Ser? verificado por la tienda.', 'pago' => $deuda], 201);
         } catch (Throwable $e) {
             responder(false, 'No se pudo registrar el pago: ' . $e->getMessage(), 500);
+        }
+    }
+
+    public function registrarPagoCuota(): void
+    {
+        $clienteId = $this->clienteId();
+        $d = $this->datosRequest();
+        $pedidoId = (int) ($d['pedido_id'] ?? 0);
+        $cuotaId = (int) ($d['cuota_id'] ?? $d['deuda_id'] ?? 0);
+        if ($pedidoId <= 0 || $cuotaId <= 0) responder(false, 'Pedido o cuota inválida.', 422);
+
+        try {
+            $db = Database::conectar();
+            $stmt = $db->prepare("SELECT id, cliente_id, estado, tipo_pago, total, tasa_cambio, modo_tasa FROM pedidos WHERE id = :id AND cliente_id = :cid LIMIT 1");
+            $stmt->execute([':id' => $pedidoId, ':cid' => $clienteId]);
+            $pedido = $stmt->fetch();
+            if (!$pedido) responder(false, 'Pedido no encontrado.', 404);
+            if (($pedido['estado'] ?? '') === 'anulada') responder(false, 'No puedes confirmar pagos de un pedido anulado.', 422);
+
+            DeudaCobro::asegurarTabla($db);
+            $q = $db->prepare("SELECT * FROM deudas_cobros WHERE id = :id AND pedido_id = :pid LIMIT 1");
+            $q->execute([':id' => $cuotaId, ':pid' => $pedidoId]);
+            $cuota = $q->fetch();
+            if (!$cuota) responder(false, 'Cuota no encontrada para este pedido.', 404);
+
+            $montoCuota = (float) ($cuota['monto'] ?? 0);
+            $monto = (float) ($d['monto'] ?? $d['monto_pagado'] ?? $montoCuota);
+            if ($monto <= 0) $monto = $montoCuota;
+            if ($monto <= 0) responder(false, 'Monto inválido.', 422);
+
+            $comprobante = $this->guardarComprobante($pedidoId);
+            $pago = [
+                'estado' => 'pendiente',
+                'conservar_detalle' => true,
+                'monto_pagado' => 0,
+                'forma_pago' => trim((string) ($d['forma_pago'] ?? $d['metodo'] ?? 'transferencia')),
+                'banco' => trim((string) ($d['banco'] ?? '')),
+                'referencia' => trim((string) ($d['referencia'] ?? '')),
+                'cedula' => trim((string) ($d['cedula'] ?? '')),
+                'titular' => trim((string) ($d['titular'] ?? '')),
+                'correo' => trim((string) ($d['correo'] ?? '')),
+                'fecha_pago' => trim((string) ($d['fecha_pago'] ?? date('Y-m-d'))),
+                'notas' => trim((string) ($d['notas'] ?? $d['notas_pago'] ?? $d['nota_pago'] ?? 'Confirmación web del cliente (cuota)')),
+                'tasa_cambio' => (float) ($d['tasa_cambio'] ?? $cuota['tasa_cambio'] ?? $pedido['tasa_cambio'] ?? 1),
+                'usuario_id' => null,
+            ];
+            if ($comprobante) $pago['comprobante'] = $comprobante;
+            $deuda = DeudaCobro::registrarPago($cuotaId, $pago);
+
+            $this->notificarConfirmacionPagoAdmin($pedidoId, $clienteId, $pago + ['cuota_id' => $cuotaId, 'numero_cuota' => $cuota['numero_cuota'] ?? null], (float) $monto);
+
+            responder(true, ['mensaje' => 'Pago de cuota enviado. Será verificado por la tienda.', 'pago' => $deuda], 201);
+        } catch (Throwable $e) {
+            responder(false, 'No se pudo registrar el pago de la cuota: ' . $e->getMessage(), 500);
         }
     }
 
@@ -269,7 +354,7 @@ class ClientePedidoController
             if (!empty($pago['banco'])) $lineas[] = '- Banco: ' . $pago['banco'];
             if (!empty($pago['referencia'])) $lineas[] = '- Referencia: ' . $pago['referencia'];
             if (!empty($pago['titular'])) $lineas[] = '- Titular: ' . $pago['titular'];
-            if (!empty($pago['cedula'])) $lineas[] = '- C?dula/RIF pago: ' . $pago['cedula'];
+            if (!empty($pago['cedula'])) $lineas[] = '- Cédula/RIF pago: ' . $pago['cedula'];
             if (!empty($pago['correo'])) $lineas[] = '- Correo pago: ' . $pago['correo'];
             if (!empty($pago['fecha_pago'])) $lineas[] = '- Fecha pago: ' . $pago['fecha_pago'];
             if (!empty($pago['notas'])) $lineas[] = '- Notas: ' . $pago['notas'];
@@ -280,7 +365,7 @@ class ClientePedidoController
 
             $mensaje = implode("\n", $lineas);
 
-            // Notificaci?n visible en el dashboard (campana).
+            // Notificación visible en el dashboard (campana).
             try {
                 $resumenPanel = "Cliente: {$clienteNombre}";
                 if ($clienteCodigo !== '') $resumenPanel .= " ({$clienteCodigo})";

@@ -3,12 +3,12 @@ import ModalProducto from '../components/ModalProducto';
 import Paginacion from '../components/Paginacion';
 import { useCarrito } from '../context/CarritoContext';
 import { useEmpresa, nombreEmpresa } from '../hooks/useEmpresa';
-import { API_BASE, imagenProductoUrl, IMAGEN_SIN_FOTO } from '../utils/api';
+import { api, API_BASE, imagenProductoUrl, IMAGEN_SIN_FOTO } from '../utils/api';
 import { formatearUSD } from '../utils/formato';
 
 const POR_PAGINA = 20;
 
-export default function Tienda() {
+export default function Tienda({ modoVenta = false, clienteVenta = null, onClienteVenta, onSalirModoVenta, onIrPedidos }) {
   const { agregarAlCarrito } = useCarrito();
   const empresa = useEmpresa();
 
@@ -22,6 +22,35 @@ export default function Tienda() {
   const [seleccion, setSeleccion] = useState({});
   const [pagina, setPagina] = useState(1);
   const gridRef = useRef(null);
+
+  // Modo venta (vendedor/admin): selector de cliente
+  const [busquedaCliente, setBusquedaCliente] = useState('');
+  const [clientesResultados, setClientesResultados] = useState([]);
+  const [buscandoClientes, setBuscandoClientes] = useState(false);
+
+  useEffect(() => {
+    if (!modoVenta) {
+      setClientesResultados([]);
+      return;
+    }
+    const q = busquedaCliente.trim();
+    let activo = true;
+    setBuscandoClientes(true);
+    const t = setTimeout(async () => {
+      try {
+        const qs = q.length >= 1 ? `q=${encodeURIComponent(q)}&idestatus=1` : 'idestatus=1';
+        const res = await api.get('clientes', qs);
+        if (!activo) return;
+        const lista = res?.success ? (Array.isArray(res.datos) ? res.datos : (res.datos?.items || [])) : [];
+        setClientesResultados(lista);
+      } catch {
+        if (activo) setClientesResultados([]);
+      } finally {
+        if (activo) setBuscandoClientes(false);
+      }
+    }, q ? 250 : 0);
+    return () => { activo = false; clearTimeout(t); };
+  }, [modoVenta, busquedaCliente]);
 
   useEffect(() => {
     fetch(`${API_BASE}/index.php?url=productos`)
@@ -133,6 +162,50 @@ export default function Tienda() {
 
   return (
     <div className="space-y-8">
+      {modoVenta && (
+        <section className="rounded-[1.5rem] border border-emerald-200 bg-emerald-50/80 p-4 sm:p-5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-emerald-700 dark:text-emerald-300">Modo venta (vendedor)</p>
+              <p className="mt-1 text-sm text-emerald-800/90 dark:text-emerald-100/90">Selecciona el cliente y arma el pedido con el mismo flujo de la tienda web.</p>
+              {clienteVenta?.id ? (
+                <div className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-plum-900/40 dark:text-emerald-200">
+                  <span>Cliente: {clienteVenta.nombre || 'Cliente'}</span>
+                  {clienteVenta.codigo && <span className="text-emerald-700/70 dark:text-emerald-200/70">({clienteVenta.codigo})</span>}
+                  {clienteVenta.telefono && <span className="text-emerald-700/70 dark:text-emerald-200/70">/ {clienteVenta.telefono}</span>}
+                  <button type="button" onClick={() => { onClienteVenta?.(null); setBusquedaCliente(''); setClientesResultados([]); }} className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-200">Quitar</button>
+                </div>
+              ) : (
+                <p className="mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">Debes seleccionar un cliente antes de confirmar el checkout.</p>
+              )}
+            </div>
+            <div className="flex gap-2">
+              {onIrPedidos && <button type="button" onClick={onIrPedidos} className="rounded-full border border-emerald-200 bg-white/80 px-4 py-2 text-xs font-bold uppercase text-emerald-800 dark:border-emerald-500/30 dark:bg-plum-900/40 dark:text-emerald-200">Ver pedidos</button>}
+              {onSalirModoVenta && <button type="button" onClick={onSalirModoVenta} className="rounded-full border border-rose-200 bg-white/80 px-4 py-2 text-xs font-bold uppercase text-rose-700 dark:border-rose-500/30 dark:bg-plum-900/40 dark:text-rose-200">Salir modo venta</button>}
+            </div>
+          </div>
+
+          <div className="mt-4 max-w-xl">
+            <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700/80 dark:text-emerald-300/80">Cliente</label>
+            <select
+              value={clienteVenta?.id ? String(clienteVenta.id) : ''}
+              onChange={(e) => {
+                const id = Number(e.target.value);
+                const c = clientesResultados.find((x) => Number(x.id) === id);
+                if (c) onClienteVenta?.(c);
+              }}
+              className="w-full rounded-full border border-emerald-200 bg-white/90 px-4 py-3 text-sm text-plum-800 shadow-sm outline-none transition focus:border-emerald-400 focus:ring-4 focus:ring-emerald-300/20 dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50"
+            >
+              <option value="">{buscandoClientes ? 'Cargando clientes...' : `Selecciona un cliente (${clientesResultados.length})`}</option>
+              {clientesResultados.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {(c.nombre || `Cliente #${c.id}`) + (c.codigo ? ` (${c.codigo})` : '') + (c.telefono ? ` - ${c.telefono}` : '')}
+                </option>
+              ))}
+            </select>
+          </div>
+        </section>
+      )}
       {/* Hero con bienvenida y buscador */}
       <section className="animate-rise relative overflow-hidden rounded-[2rem] border border-cream-200/80 bg-gradient-to-br from-cream-50 via-peach-100/70 to-lavender-100/80 p-6 shadow-[0_30px_70px_-45px_rgba(74,47,59,0.6)] sm:p-10 dark:border-plum-700/70 dark:from-plum-800 dark:via-plum-800/90 dark:to-plum-700/80">
         <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-blush-300/30 blur-2xl dark:bg-blush-500/10" />
@@ -301,7 +374,7 @@ export default function Tienda() {
                         </h3>
                         <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-plum-400 dark:text-cream-200/55">
                           {prod.categoria || 'General'}
-                          {prod.modelo && prod.modelo !== 'Sin modelo' ? ` · ${prod.modelo}` : ''}
+                          {prod.modelo && prod.modelo !== 'Sin modelo' ? ` ? ${prod.modelo}` : ''}
                         </p>
                       </div>
 

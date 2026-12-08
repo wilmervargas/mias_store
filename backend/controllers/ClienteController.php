@@ -44,8 +44,13 @@ class ClienteController
             responder(true, ['id' => $id, 'cliente' => $cliente, 'mensaje' => 'Cliente creado correctamente'], 201);
         } catch (InvalidArgumentException $e) {
             responder(false, $e->getMessage(), 400);
-        } catch (PDOException $e) {
-            if ($e->getCode() === '23000') responder(false, 'Conflicto de datos: el código u otro valor único ya está en uso.', 409);
+                } catch (PDOException $e) {
+            if ($e->getCode() === '23000' || str_contains($e->getMessage(), 'Duplicate')) {
+                $raw = $e->getMessage();
+                if (stripos($raw, 'email') !== false) responder(false, 'Ya existe un cliente con ese correo electrónico.', 409);
+                if (stripos($raw, 'codigo') !== false || stripos($raw, 'c�digo') !== false) responder(false, 'Ya existe un cliente con ese código.', 409);
+                responder(false, 'Conflicto de datos: el código o el correo ya está en uso por otro cliente.', 409);
+            }
             responder(false, 'Error al crear cliente: ' . $e->getMessage(), 500);
         } catch (Throwable $e) {
             responder(false, 'Error al crear cliente: ' . $e->getMessage(), 500);
@@ -65,8 +70,13 @@ class ClienteController
             responder(false, $e->getMessage(), 400);
         } catch (RuntimeException $e) {
             responder(false, $e->getMessage(), 404);
-        } catch (PDOException $e) {
-            if ($e->getCode() === '23000') responder(false, 'Conflicto de datos: el código u otro valor único ya está en uso.', 409);
+                } catch (PDOException $e) {
+            if ($e->getCode() === '23000' || str_contains($e->getMessage(), 'Duplicate')) {
+                $raw = $e->getMessage();
+                if (stripos($raw, 'email') !== false) responder(false, 'Ya existe un cliente con ese correo electrónico.', 409);
+                if (stripos($raw, 'codigo') !== false) responder(false, 'Ya existe un cliente con ese código.', 409);
+                responder(false, 'Conflicto de datos: el código o el correo ya está en uso por otro cliente.', 409);
+            }
             responder(false, 'Error al actualizar cliente: ' . $e->getMessage(), 500);
         } catch (Throwable $e) {
             responder(false, 'Error al actualizar cliente: ' . $e->getMessage(), 500);

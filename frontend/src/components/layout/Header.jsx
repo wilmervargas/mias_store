@@ -4,11 +4,12 @@ import { useCarrito } from '../../context/CarritoContext';
 import { useAuth } from '../../context/AuthContext';
 import { useEmpresa, nombreEmpresa } from '../../hooks/useEmpresa';
 import { formatearUSD } from '../../utils/formato';
+import { api } from '../../utils/api';
 import CarritoDrawer from '../CarritoDrawer';
 import ModalAuth from '../ModalAuth';
 import ModalCheckout from '../ModalCheckout';
 
-export default function Header({ vista = 'tienda', onCambiarVista }) {
+export default function Header({ vista = 'tienda', onCambiarVista, modoVenta = false, clienteVenta = null, onClienteVenta }) {
   const { isDark, toggleTheme } = useTheme();
   const { totalArticulos, totalPrecio } = useCarrito();
   const { sesion, esCliente, esVendedor, logout } = useAuth();
@@ -33,6 +34,15 @@ export default function Header({ vista = 'tienda', onCambiarVista }) {
   };
 
   const iniciarPago = () => {
+    if (modoVenta && esVendedor) {
+      if (!clienteVenta?.id) {
+        window.alert('Selecciona un cliente antes de enviar el pedido.');
+        return;
+      }
+      setCarritoAbierto(false);
+      setCheckoutAbierto(true);
+      return;
+    }
     if (esVendedor) {
       window.alert('El portal vendedor no realiza compras. Ingresa con una cuenta de cliente.');
       return;
@@ -45,6 +55,8 @@ export default function Header({ vista = 'tienda', onCambiarVista }) {
     }
     setCarritoAbierto(false);
     setCheckoutAbierto(true);
+    // Aviso interno por WhatsApp (no bloquea el checkout)
+    api.post('mis-pedidos/aviso-carrito', {}).catch(() => {});
   };
 
   return (
@@ -82,6 +94,14 @@ export default function Header({ vista = 'tienda', onCambiarVista }) {
                 className={`hidden rounded-full px-3 py-2 text-xs font-semibold transition sm:inline-flex ${(vista === 'mis-pedidos' || vista === 'vendedor-pedidos') ? 'bg-blush-100 text-blush-700 dark:bg-plum-700 dark:text-blush-300' : 'text-plum-600 hover:text-blush-600 dark:text-cream-100'}`}
               >
                 {esVendedor ? 'Pedidos' : 'Mis pedidos'}
+              </button>
+            )}
+            {sesion && esVendedor && (
+              <button
+                onClick={() => onCambiarVista?.('clientes')}
+                className={`hidden rounded-full px-3 py-2 text-xs font-semibold transition sm:inline-flex ${vista === 'clientes' ? 'bg-blush-100 text-blush-700 dark:bg-plum-700 dark:text-blush-300' : 'text-plum-600 hover:text-blush-600 dark:text-cream-100'}`}
+              >
+                Clientes
               </button>
             )}
 
@@ -128,11 +148,12 @@ export default function Header({ vista = 'tienda', onCambiarVista }) {
         <div className="flex items-center justify-center gap-2 border-t border-cream-200/60 px-4 py-2 sm:hidden dark:border-plum-700/60">
           <button onClick={() => onCambiarVista?.('tienda')} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ${vista === 'tienda' ? 'bg-blush-100 text-blush-700 dark:bg-plum-700 dark:text-blush-300' : 'text-plum-600 dark:text-cream-100'}`}>Tienda</button>
           <button onClick={irCuenta} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ${(vista === 'mis-pedidos' || vista === 'vendedor-pedidos') ? 'bg-blush-100 text-blush-700 dark:bg-plum-700 dark:text-blush-300' : 'text-plum-600 dark:text-cream-100'}`}>{esVendedor ? 'Pedidos' : (esCliente ? 'Mis pedidos' : 'Ingresar')}</button>
+          {sesion && esVendedor && <button onClick={() => onCambiarVista?.('clientes')} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ${vista === 'clientes' ? 'bg-blush-100 text-blush-700 dark:bg-plum-700 dark:text-blush-300' : 'text-plum-600 dark:text-cream-100'}`}>Clientes</button>}
           {sesion && <button onClick={salir} className="rounded-full px-3 py-1.5 text-[11px] font-semibold text-plum-600 dark:text-cream-100">Salir</button>}
         </div>
       </header>
 
-      <CarritoDrawer abierto={carritoAbierto} onCerrar={() => setCarritoAbierto(false)} onPagar={iniciarPago} />
+      <CarritoDrawer abierto={carritoAbierto} onCerrar={() => setCarritoAbierto(false)} onPagar={iniciarPago} modoVenta={modoVenta && esVendedor} />
       <ModalAuth
         abierto={authAbierto}
         contexto={authContexto}
@@ -147,7 +168,13 @@ export default function Header({ vista = 'tienda', onCambiarVista }) {
           setAuthContexto('');
         }}
       />
-      <ModalCheckout abierto={checkoutAbierto} onCerrar={() => setCheckoutAbierto(false)} onVerPedidos={() => onCambiarVista?.('cuenta')} />
+      <ModalCheckout
+        abierto={checkoutAbierto}
+        onCerrar={() => setCheckoutAbierto(false)}
+        onVerPedidos={() => onCambiarVista?.('cuenta')}
+        modoVenta={modoVenta}
+        clienteVenta={clienteVenta}
+      />
     </>
   );
 }

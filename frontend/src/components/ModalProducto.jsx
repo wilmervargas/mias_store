@@ -90,7 +90,7 @@ export default function ModalProducto({ producto, onClose }) {
                                     <p className="font-mono text-[10px]">
                                         SKU: <strong className="font-semibold">{producto.sku_base}</strong>
                                         {producto.sku_almacen && (
-                                            <span className="text-plum-400 dark:text-cream-200/40"> · {String(producto.sku_almacen).split(',')[0]}</span>
+                                            <span className="text-plum-400 dark:text-cream-200/40"> / {String(producto.sku_almacen).split(',')[0]}</span>
                                         )}
                                     </p>
                                 )}

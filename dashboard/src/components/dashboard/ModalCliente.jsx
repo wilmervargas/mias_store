@@ -18,6 +18,7 @@ const VACIO = {
   tiene_giftcard: 0,
   descuento_giftcard: 0,
   credito_aprobado: 0,
+  max_cuotas_credito: 1,
   idestatus: 1,
 };
 
@@ -42,6 +43,7 @@ export default function ModalCliente({ clienteEditar, onClose, onGuardado }) {
         tiene_giftcard: Number(clienteEditar.tiene_giftcard ?? 0) ? 1 : 0,
         descuento_giftcard: Number(clienteEditar.descuento_giftcard ?? 0),
         credito_aprobado: Number(clienteEditar.credito_aprobado ?? 0) ? 1 : 0,
+        max_cuotas_credito: Math.max(1, Number(clienteEditar.max_cuotas_credito ?? 1)),
         idestatus: Number(clienteEditar.idestatus ?? 1),
       });
     } else {
@@ -62,6 +64,7 @@ export default function ModalCliente({ clienteEditar, onClose, onGuardado }) {
       descuento_giftcard: form.tiene_giftcard ? Math.max(0, Math.min(100, Number(form.descuento_giftcard || 0))) : 0,
       limite_credito: Math.max(0, Number(form.limite_credito || 0)),
       credito_aprobado: form.credito_aprobado ? 1 : 0,
+      max_cuotas_credito: Math.max(1, Number(form.max_cuotas_credito || 1)),
     };
     const res = esEdicion
       ? await api.put('clientes', clienteEditar.id, payload)

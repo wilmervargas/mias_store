@@ -25,6 +25,17 @@ class NotificacionPanelController
         }
     }
 
+    public function historial(): void
+    {
+        $usuarioId = $this->usuarioId();
+        try {
+            $limite = isset($_GET['limite']) ? (int) $_GET['limite'] : 30;
+            responder(true, NotificacionPanel::listarHistorial($usuarioId, $limite), 200);
+        } catch (Throwable $e) {
+            responder(false, 'No se pudo cargar el historial de notificaciones: ' . $e->getMessage(), 500);
+        }
+    }
+
     public function leer(int $id): void
     {
         $usuarioId = $this->usuarioId();

@@ -64,12 +64,12 @@ const fmtMontoCuota = (monto, moneda) => {
 
 const etiquetaModoTasa = (modo) => {
   const m = String(modo || '').toLowerCase();
-  return ({ usd_bcv: 'Dolar BCV', eur_bcv: 'Euro BCV', usdt: 'USDT', ajuste: 'Personalizada', pedido: 'Tasa del pedido' })[m] || '';
+  return ({ usd_bcv: 'Dolar BCV', eur_bcv: 'Euro', usdt: 'USDT', ajuste: 'Personalizada', pedido: 'Tasa del pedido' })[m] || '';
 };
 
 const resolverTasaMensaje = ({ pedido, pago, tasasDia }) => {
-  const tasaPedido = Number(pedido?.tasa_cambio || 0);
-  const modoPedido = String(pedido?.modo_tasa || '').toLowerCase();
+  const tasaPedido = Number(pedido?.tasa_cambio || pedido?.pedido_tasa_cambio || pedido?.tasa || 0);
+  const modoPedido = String(pedido?.modo_tasa || pedido?.pedido_modo_tasa || pedido?.modo_tasa_pedido || '').toLowerCase();
   let modo = modoPedido || 'pedido';
   let tasa = tasaPedido;
 
@@ -113,9 +113,13 @@ const resolverTasaMensaje = ({ pedido, pago, tasasDia }) => {
   }
 
   const tipo = etiquetaModoTasa(modo) || etiquetaModoTasa(modoPedido) || 'Tasa';
-  const etiqueta = (modo === 'pedido' || (!modo && modoPedido))
-    ? `Tasa del pedido - ${etiquetaModoTasa(modoPedido) || tipo}`
-    : tipo;
+  const esTasaPedido = !(pago && (['pagado', 'parcial'].includes(String(pago.estado || '').toLowerCase()) || Number(pago.monto_pagado || 0) > 0 || String(pago.fecha_pago || '').trim() !== '')) && (tasaPedido > 0);
+  const modoLabel = etiquetaModoTasa(modoPedido) || etiquetaModoTasa(modo) || (String(pedido?.moneda || '').toUpperCase() === 'EUR' ? 'Euro BCV' : (String(pedido?.moneda || '').toUpperCase() === 'USDT' ? 'USDT' : 'Dolar BCV'));
+  const etiqueta = esTasaPedido
+    ? `Tasa contratada (${modoLabel})`
+    : ((modo === 'pedido' || (!modo && modoPedido))
+      ? `Tasa contratada (${modoLabel})`
+      : tipo);
   return { tasa: Number(tasa || 0), modo, etiqueta };
 };
 
@@ -887,7 +891,7 @@ export default function CrudDeudasCobros() {
               <Td className="text-right font-mono">{fmtUSD(r.saldo_pendiente)}</Td>
               <Td>
                 <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${pagado ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : vencidas > 0 ? 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'}`}>
-                  {pagado ? 'Cancelado' : vencidas > 0 ? 'Con vencidas' : 'Pendiente'}
+                  {pagado ? 'Cancelado' : vencidas > 0 ? 'Vencidas' : 'Pendiente'}
                 </span>
               </Td>
               <Td>
@@ -1024,6 +1028,28 @@ export default function CrudDeudasCobros() {
                   <div className="text-sm font-semibold text-slate-900 dark:text-white">
                     {pagoForm.estado === 'pendiente' ? 'Revertir cobro' : 'Registrar cobro'} — Cuota #{pagoDe.numero_cuota || 1} · {fmtUSD(pagoDe.monto)}
                   </div>
+                  {(() => {
+                    const d = pagoDe || {};
+                    const esReporteWeb = String(d.estado || '').toLowerCase() === 'pendiente'
+                      && !!(d.comprobante || d.referencia || d.banco || d.forma_pago || /web|confirmaci|tienda web/i.test(String(d.notas || '')));
+                    if (!esReporteWeb) return null;
+                    return (
+                      <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/20 p-3 text-xs">
+                        <div className="mb-1"><span className="inline-flex items-center rounded-full bg-amber-100 dark:bg-amber-900/40 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Pago web pendiente de validación</span></div>
+                        <p className="text-[11px] text-amber-800/90 dark:text-amber-200/90 mb-2">El cliente registró este pago desde la web. Verifica los datos y la captura antes de confirmar.</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+                          <div><span className="text-slate-500">Forma de pago:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.forma_pago || '—'}</span></div>
+                          <div><span className="text-slate-500">Referencia:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.referencia || '—'}</span></div>
+                          <div><span className="text-slate-500">Banco:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.banco || '—'}</span></div>
+                          <div><span className="text-slate-500">Fecha reportada:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.fecha_pago ? fmtFecha(d.fecha_pago) : '—'}</span></div>
+                          <div><span className="text-slate-500">Titular:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.titular || '—'}</span></div>
+                          <div><span className="text-slate-500">Cédula/RIF:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.cedula || '—'}</span></div>
+                          <div className="sm:col-span-2"><span className="text-slate-500">Correo:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.correo || '—'}</span></div>
+                          {d.notas ? <div className="sm:col-span-2"><span className="text-slate-500">Notas del cliente:</span> <span className="font-medium text-slate-800 dark:text-slate-100">{d.notas}</span></div> : null}
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3 space-y-3">
                     <div className="flex justify-between text-sm">

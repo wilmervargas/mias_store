@@ -4,7 +4,7 @@ import { imagenProductoUrl, IMAGEN_SIN_FOTO } from '../utils/api';
 import { formatearUSD } from '../utils/formato';
 import TasasDelDia from './TasasDelDia';
 
-export default function CarritoDrawer({ abierto, onCerrar, onPagar }) {
+export default function CarritoDrawer({ abierto, onCerrar, onPagar, modoVenta = false }) {
   const { carrito, actualizarCantidad, eliminarDelCarrito, vaciarCarrito, totalArticulos, totalPrecio } = useCarrito();
 
   useEffect(() => {
@@ -83,7 +83,7 @@ export default function CarritoDrawer({ abierto, onCerrar, onPagar }) {
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-plum-800 dark:text-cream-50">{item.nombre}</p>
                           <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-plum-400 dark:text-cream-200/55">
-                            {[item.color && item.color !== 'Sin color' ? item.color : null, item.talla && item.talla !== 'Sin talla' ? `Talla ${item.talla}` : null].filter(Boolean).join(' · ') || 'Producto'}
+                            {[item.color && item.color !== 'Sin color' ? item.color : null, item.talla && item.talla !== 'Sin talla' ? `Talla ${item.talla}` : null].filter(Boolean).join(' ? ') || 'Producto'}
                           </p>
                         </div>
                         <button
@@ -159,7 +159,7 @@ export default function CarritoDrawer({ abierto, onCerrar, onPagar }) {
               disabled={carrito.length === 0}
               className="col-span-2 rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md shadow-blush-500/25 transition hover:-translate-y-0.5 disabled:opacity-40"
             >
-              Pagar
+              {modoVenta ? 'Enviar pedido' : 'Pagar'}
             </button>
           </div>
         </div>

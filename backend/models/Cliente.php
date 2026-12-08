@@ -5,12 +5,8 @@ require_once __DIR__ . '/../config/Database.php';
 
 class Cliente
 {
-    private static bool $colCreditoVerificada = false;
-
     private static function asegurarColCredito(PDO $db): void
     {
-        if (self::$colCreditoVerificada) return;
-        self::$colCreditoVerificada = true;
         $cols = $db->query("SHOW COLUMNS FROM clientes")->fetchAll(PDO::FETCH_COLUMN);
         $tiene = array_fill_keys(array_map('strtolower', $cols), true);
         if (!isset($tiene['credito_aprobado'])) {
@@ -93,12 +89,15 @@ class Cliente
             ':credito_aprobado' => !empty($datos['credito_aprobado']) ? 1 : 0,
             ':max_cuotas_credito' => max(1, (int) ($datos['max_cuotas_credito'] ?? 1)),
         ]);
-        return (int) $db->lastInsertId();
+        $id = (int) $db->lastInsertId();
+        self::crearUsuarioWebParaCliente($db, $id, $datos, $codigo);
+        return $id;
     }
 
     public static function actualizar(int $id, array $datos): bool
     {
         $db = Database::conectar();
+        self::asegurarColCredito($db);
         $actual = self::obtenerPorId($id);
         if (!$actual) throw new RuntimeException("Cliente #{$id} no encontrado");
 
@@ -219,5 +218,76 @@ class Cliente
     {
         $v = trim((string) ($valor ?? ''));
         return $v === '' ? null : $v;
+    }
+
+    /**
+     * Crea (o vincula) un usuario con rol CLIENTEWEB para el cliente.
+     * Se ejecuta al crear clientes desde dashboard/frontend para que
+     * el cliente tenga acceso web.
+     */
+    private static function crearUsuarioWebParaCliente(PDO $db, int $clienteId, array $datos, string $codigo): void
+    {
+        try {
+            $nombre = trim((string) ($datos['nombre'] ?? 'Cliente'));
+            $email = trim((string) ($datos['email'] ?? ''));
+            $telefono = self::nuloOVacio($datos['telefono'] ?? null);
+
+            if ($email === '') {
+                $base = strtolower(preg_replace('/[^a-z0-9]+/i', '.', $codigo));
+                $base = trim($base, '.');
+                if ($base === '') $base = 'cliente' . $clienteId;
+                $email = $base . '@cliente.mias.local';
+            } else {
+                $email = strtolower($email);
+            }
+
+            // Si ya existe usuario con ese email, vincularlo solo si es cuenta web (no staff/superuser).
+            $stmt = $db->prepare('SELECT id, is_staff, is_superuser FROM users WHERE email = :email LIMIT 1');
+            $stmt->execute([':email' => $email]);
+            $uExist = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+            $userId = 0;
+            if ($uExist) {
+                $esStaff = ((int) ($uExist['is_staff'] ?? 0) === 1) || ((int) ($uExist['is_superuser'] ?? 0) === 1);
+                if ($esStaff) {
+                    // No tocar cuentas administrativas.
+                    return;
+                }
+                $userId = (int) ($uExist['id'] ?? 0);
+            }
+
+            if ($userId <= 0) {
+                $passBase = preg_replace('/\D+/', '', (string) ($telefono ?? ''));
+                if (strlen($passBase) < 4) $passBase = $codigo;
+                if (strlen($passBase) < 4) $passBase = 'Mias12345';
+
+                $stmt = $db->prepare(
+                    'INSERT INTO users (full_name, email, password_hash, telefono, is_active, is_staff, is_superuser)
+                     VALUES (:full_name, :email, :password_hash, :telefono, 1, 0, 0)'
+                );
+                $stmt->execute([
+                    ':full_name' => $nombre !== '' ? $nombre : ('Cliente ' . $codigo),
+                    ':email' => $email,
+                    ':password_hash' => password_hash($passBase, PASSWORD_DEFAULT),
+                    ':telefono' => $telefono,
+                ]);
+                $userId = (int) $db->lastInsertId();
+            }
+
+            // Asegurar rol CLIENTEWEB
+            $stmtRol = $db->prepare("SELECT id FROM roles WHERE UPPER(name) = 'CLIENTEWEB' LIMIT 1");
+            $stmtRol->execute();
+            $rolId = (int) ($stmtRol->fetchColumn() ?: 0);
+            if ($rolId > 0 && $userId > 0) {
+                $stmtUR = $db->prepare('INSERT IGNORE INTO user_roles (user_id, role_id) SELECT :uid, :rid FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM user_roles WHERE user_id = :uid2 AND role_id = :rid2)');
+                $stmtUR->execute([':uid' => $userId, ':rid' => $rolId, ':uid2' => $userId, ':rid2' => $rolId]);
+            }
+
+            if ($userId > 0) {
+                $upd = $db->prepare('UPDATE clientes SET usuario_id = :uid WHERE id = :id');
+                $upd->execute([':uid' => $userId, ':id' => $clienteId]);
+            }
+        } catch (Throwable $e) {
+            error_log('[Cliente::crearUsuarioWebParaCliente] ' . $e->getMessage());
+        }
     }
 }

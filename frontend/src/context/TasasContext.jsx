@@ -14,13 +14,8 @@ export const MONEDAS = [
 const FUENTE_LABEL = { bcv: 'BCV', usdt: 'USDT', manual: 'Manual', ajustada: 'Ajustada' };
 
 const leerTasaAplicada = () => {
-  try {
-    const guardada = localStorage.getItem(STORAGE_KEY);
-    if (guardada && MONEDAS.some((m) => m.id === guardada)) return guardada;
-  } catch {
-    // ignorar
-  }
-  return 'USD';
+  // La tasa de cobro es referencial y fija en Euro.
+  return 'EUR';
 };
 
 const normalizarMonedas = (lista) => {
@@ -84,19 +79,15 @@ export const TasasProvider = ({ children }) => {
     try { localStorage.setItem(STORAGE_KEY, moneda); } catch { /* noop */ }
   }, []);
 
-  // La tasa seleccionada se muestra siempre; si no tiene valor, no se convierte (se oculta Bs).
+  // Tasa de cobro referencial: por defecto Euro.
   const tasaActual = useMemo(() => {
-    return lista.find((m) => m.id === tasaAplicada) || lista.find((m) => m.id === 'USD') || lista[0];
+    return lista.find((m) => m.id === 'EUR') || lista.find((m) => m.id === tasaAplicada) || lista[0];
   }, [lista, tasaAplicada]);
 
-  // Si la tasa seleccionada no está disponible, cambia automáticamente a una utilizable.
+  // Mantener seleccionada en EUR (referencial, no seleccionable por el cliente).
   useEffect(() => {
     if (cargando) return;
-    const actual = lista.find((m) => m.id === tasaAplicada);
-    if (actual?.tasa) return;
-    const usd = lista.find((m) => m.id === 'USD' && m.tasa);
-    const fallback = usd || lista.find((m) => m.tasa);
-    if (fallback && fallback.id !== tasaAplicada) setTasaAplicada(fallback.id);
+    if (tasaAplicada !== 'EUR') setTasaAplicada('EUR');
   }, [cargando, lista, tasaAplicada, setTasaAplicada]);
 
   const convertirBs = useCallback((precioUsd) => {

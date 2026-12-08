@@ -695,6 +695,14 @@ if ($metodo === 'GET' && preg_match('#^(?:api/)?pedidos/([0-9]+)$#', $url, $m)) 
     $ctrlPed->mostrar((int) $m[1]);
     exit;
 }
+if ($metodo === 'POST' && ($url === 'pedidos/cotizar' || $url === 'api/pedidos/cotizar')) {
+    $ctrlPed->cotizar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'pedidos/checkout' || $url === 'api/pedidos/checkout')) {
+    $ctrlPed->checkoutStaff();
+    exit;
+}
 if ($metodo === 'GET' && ($url === 'pedidos' || $url === 'api/pedidos')) {
     $ctrlPed->listar();
     exit;
@@ -751,6 +759,10 @@ if ($metodo === 'POST' && ($url === 'mis-pedidos/cotizar' || $url === 'api/mis-p
     $ctrlClientePedido->cotizar();
     exit;
 }
+if ($metodo === 'POST' && ($url === 'mis-pedidos/aviso-carrito' || $url === 'api/mis-pedidos/aviso-carrito')) {
+    $ctrlClientePedido->avisoCarrito();
+    exit;
+}
 if ($metodo === 'POST' && ($url === 'mis-pedidos/checkout' || $url === 'api/mis-pedidos/checkout')) {
     $ctrlClientePedido->checkout();
     exit;
@@ -760,11 +772,20 @@ if ($metodo === 'POST' && ($url === 'mis-pedidos/pago' || $url === 'api/mis-pedi
     exit;
 }
 
+if ($metodo === 'POST' && ($url === 'mis-pedidos/cuota-pago' || $url === 'api/mis-pedidos/cuota-pago')) {
+    $ctrlClientePedido->registrarPagoCuota();
+    exit;
+}
+
 // ==============================================================
 // 9.z NOTIFICACIONES DEL PANEL (admin/vendedores)
 // ==============================================================
 if ($metodo === 'GET' && ($url === 'notificaciones-panel' || $url === 'api/notificaciones-panel')) {
     $ctrlNotifPanel->listar();
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'notificaciones-panel/historial' || $url === 'api/notificaciones-panel/historial')) {
+    $ctrlNotifPanel->historial();
     exit;
 }
 if ($metodo === 'POST' && ($url === 'notificaciones-panel/leer-todas' || $url === 'api/notificaciones-panel/leer-todas')) {

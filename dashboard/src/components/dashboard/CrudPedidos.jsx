@@ -266,7 +266,7 @@ export default function CrudPedidos() {
     try {
       const [res, resPedido] = await Promise.all([
         api.get(`deudas-cobros/pedido/${pedido.id}/cuotas`),
-        (!pedido?.tasa_cambio ? api.get(`pedidos/${pedido.id}`) : Promise.resolve(null)),
+        api.get(`pedidos/${pedido.id}`),
       ]);
       const raw = res?.success ? res.datos : null;
       const cuotas = Array.isArray(raw) ? raw : (Array.isArray(raw?.items) ? raw.items : []);
@@ -276,17 +276,35 @@ export default function CrudPedidos() {
         return;
       }
       const pedidoFull = (resPedido?.success && resPedido?.datos) ? { ...pedido, ...resPedido.datos } : pedido;
+      const pagoResumen = pedidoFull?.pago || {};
+      // Fallback: si la cuota no trae los datos del reporte web, usar el resumen enriquecido del pedido.
+      const mezcla = (campo) => {
+        const v = deuda?.[campo];
+        if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+        const vr = pagoResumen?.[campo];
+        return (vr !== undefined && vr !== null && String(vr).trim() !== '') ? vr : v;
+      };
       const monto = Number(deuda.monto || pedidoFull.total || 0);
       const tasaPedido = Number(pedidoFull?.tasa_cambio || deuda?.tasa_cambio || 0);
       const modoTasaPedido = String(pedidoFull?.modo_tasa || deuda?.modo_tasa || 'pedido');
+      const fechaPagoReportada = String(mezcla('fecha_pago') || '').slice(0, 10);
+      const notasBase = String(mezcla('notas') || deuda.notas || '');
+      const formaPago = String(mezcla('forma_pago') || '');
+      const banco = String(mezcla('banco') || '');
+      const referencia = String(mezcla('referencia') || '');
+      const cedula = String(mezcla('cedula') || '');
+      const titular = String(mezcla('titular') || '');
+      const correo = String(mezcla('correo') || '');
+      const comprobante = String(mezcla('comprobante') || deuda.comprobante || '');
+
       const pagoRegistrado = ['pagado', 'parcial'].includes(String(deuda.estado || '').toLowerCase())
         || Number(deuda.monto_pagado || 0) > 0
-        || String(deuda.fecha_pago || '').trim() !== '';
+        || String(deuda.fecha_pago || '').trim() !== ''
+        || String(fechaPagoReportada || '').trim() !== '';
 
       // Si ya hay un pago registrado, conservar la tasa/modo con la que se hizo la transaccion.
       let modoTasaPago = 'pedido';
       let tasaPorDefecto = tasaPedido > 0 ? tasaPedido : (Number(tasasPago?.USD || 0) || '');
-      const notasBase = deuda.notas || '';
 
       if (pagoRegistrado) {
         const nota = String(notasBase);
@@ -328,26 +346,41 @@ export default function CrudPedidos() {
         ? notasBase
         : construirNotaPagoBs(notasBase, monto, tasaPorDefecto, modoTasaPago);
 
+      // Para mostrar el banner de "reporte web" aunque la cuota venga incompleta,
+      // combinamos la deuda con el resumen enriquecido.
+      const deudaVista = {
+        ...deuda,
+        forma_pago: formaPago || deuda.forma_pago || '',
+        banco: banco || deuda.banco || '',
+        referencia: referencia || deuda.referencia || '',
+        cedula: cedula || deuda.cedula || '',
+        titular: titular || deuda.titular || '',
+        correo: correo || deuda.correo || '',
+        fecha_pago: fechaPagoReportada || deuda.fecha_pago || '',
+        notas: notasBase || deuda.notas || '',
+        comprobante: comprobante || deuda.comprobante || '',
+      };
+
       setPagoArchivo(null);
       setPagoArchivoPreview('');
       setPagoForm({
         estado: deuda.estado === 'pendiente' ? 'pagado' : (deuda.estado || 'pagado'),
         monto_pagado: String((deuda.monto_pagado && Number(deuda.monto_pagado) > 0) ? deuda.monto_pagado : monto),
-        forma_pago: deuda.forma_pago || 'efectivo',
-        banco: deuda.banco || '',
-        cedula: deuda.cedula || '',
-        titular: deuda.titular || '',
-        correo: deuda.correo || '',
-        referencia: deuda.referencia || '',
-        fecha_pago: (deuda.fecha_pago || '').slice(0, 10) || new Date().toISOString().slice(0, 10),
+        forma_pago: formaPago || 'efectivo',
+        banco,
+        cedula,
+        titular,
+        correo,
+        referencia,
+        fecha_pago: fechaPagoReportada || new Date().toISOString().slice(0, 10),
         notas: notasConBs,
-        comprobante: deuda.comprobante || '',
+        comprobante,
         quitar_comprobante: false,
-        tipo_persona: (deuda.cedula || '').match(/^[JGVEP]-?/i) ? 'comercio' : 'natural',
+        tipo_persona: (cedula || '').match(/^[JGVEP]-?/i) ? 'comercio' : 'natural',
         modo_tasa_pago: modoTasaPago,
         tasa_pago: tasaPorDefecto !== '' ? Number(tasaPorDefecto).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '',
       });
-      setPagoDe({ pedido, deuda, monto, tasaPedido, modoTasaPedido });
+      setPagoDe({ pedido, deuda: deudaVista, monto, tasaPedido, modoTasaPedido });
     } catch (e) {
       toast.error('No se pudo cargar el pago del pedido.');
     }
@@ -753,12 +786,18 @@ export default function CrudPedidos() {
         />
       )}
 
-      {pagoDe && (
+      {pagoDe && (() => {
+        const d = pagoDe?.deuda || {};
+        const esReporteWeb = String(d.estado || '').toLowerCase() === 'pendiente'
+          && !!(d.comprobante || d.referencia || d.banco || d.forma_pago || /web|confirmaci|tienda web/i.test(String(d.notas || '')));
+        return (
         <Modal
-          titulo={`Registrar pago - ${pagoDe.pedido?.numero_pedido || ''}`}
-          subtitulo="Pedido de contado: registra el pago ahora o dejalo pendiente. Debe estar pagado antes de entregar."
+          titulo={esReporteWeb ? `Validar pago web - ${pagoDe.pedido?.numero_pedido || ''}` : `Registrar pago - ${pagoDe.pedido?.numero_pedido || ''}`}
+          subtitulo={esReporteWeb
+            ? 'Este pago fue reportado por el cliente desde la web. Verifica los datos y la captura; luego guarda para confirmarlo.'
+            : 'Pedido de contado: registra el pago ahora o dejalo pendiente. Debe estar pagado antes de entregar.'}
           icono="dinero"
-          tono="exito"
+          tono={esReporteWeb ? 'advertencia' : 'exito'}
           onClose={() => { if (!guardandoPago) setPagoDe(null); }}
           maxW="max-w-lg"
           footer={
@@ -769,6 +808,30 @@ export default function CrudPedidos() {
           }
         >
           <div className="space-y-3">
+            {(() => {
+              const d = pagoDe?.deuda || {};
+              const esReporteWeb = String(d.estado || '').toLowerCase() === 'pendiente'
+                && !!(d.comprobante || d.referencia || d.banco || d.forma_pago || /web|confirmaci|tienda web/i.test(String(d.notas || '')));
+              if (!esReporteWeb) return null;
+              return (
+                <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/20 p-3 text-sm">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="inline-flex items-center rounded-full bg-amber-100 dark:bg-amber-900/40 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Pago web pendiente de validación</span>
+                  </div>
+                  <p className="text-[11px] text-amber-800/90 dark:text-amber-200/90 mb-2">El cliente registró este pago desde la tienda web. Revisa los datos y la captura antes de confirmar.</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                    <div><span className="text-slate-500">Forma de pago:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.forma_pago || '—'}</span></div>
+                    <div><span className="text-slate-500">Referencia:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.referencia || '—'}</span></div>
+                    <div><span className="text-slate-500">Banco:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.banco || '—'}</span></div>
+                    <div><span className="text-slate-500">Fecha reportada:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.fecha_pago ? fmtFecha(d.fecha_pago) : '—'}</span></div>
+                    <div><span className="text-slate-500">Titular:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.titular || '—'}</span></div>
+                    <div><span className="text-slate-500">Cédula/RIF:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.cedula || '—'}</span></div>
+                    <div className="sm:col-span-2"><span className="text-slate-500">Correo:</span> <span className="font-semibold text-slate-800 dark:text-slate-100">{d.correo || '—'}</span></div>
+                    {d.notas ? <div className="sm:col-span-2"><span className="text-slate-500">Notas del cliente:</span> <span className="font-medium text-slate-800 dark:text-slate-100">{d.notas}</span></div> : null}
+                  </div>
+                </div>
+              );
+            })()}
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 p-3 text-sm">
               <div className="flex justify-between"><span className="text-slate-500">Cliente</span><span className="font-semibold text-slate-900 dark:text-white">{pagoDe.pedido?.cliente_nombre || '?'}</span></div>
               <div className="flex justify-between mt-1"><span className="text-slate-500">Total</span><span className="font-bold text-slate-900 dark:text-white">{fmtUSD(pagoDe.monto)}</span></div>
@@ -943,7 +1006,8 @@ export default function CrudPedidos() {
             </Campo>
           </div>
         </Modal>
-      )}
+        );
+      })()}
 
       {entregarDe && (
         <Modal

@@ -18,10 +18,36 @@ const FORMAS_PAGO = [
   { value: 'otro', label: 'Otro' },
 ];
 
-export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
+const BANCOS = [
+  '0102 - Banco de Venezuela',
+  '0134 - Banesco',
+  '0105 - Banco Mercantil',
+  '0108 - BBVA Provincial',
+  '0175 - Banco Bicentenario',
+  '0191 - Banco Nacional de Credito (BNC)',
+  '0115 - Banco Exterior',
+  '0172 - Bancaribe',
+  '0163 - Banco del Tesoro',
+  '0151 - Banco Fondo Comun (BFC)',
+  '0174 - Banplus',
+  '0171 - Banco Activo',
+  '0138 - Banco Plaza',
+  '0128 - Banco Caroni',
+  '0104 - Banco Venezolano de Credito',
+  '0168 - Bancrecer',
+  '0169 - Mi Banco',
+  '0146 - Bangente',
+  '0137 - Banco Sofitasa',
+  '0156 - 100% Banco',
+  'Otro',
+];
+
+export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVenta = false, clienteVenta = null }) {
   const { carrito, totalPrecio, vaciarCarrito } = useCarrito();
-  const { tasaActual } = useTasas();
-  const { cliente } = useAuth();
+  const { lista: tasasLista } = useTasas();
+  const { cliente: clienteSesion } = useAuth();
+  const cliente = modoVenta ? clienteVenta : clienteSesion;
+  const tasaEuro = useMemo(() => tasasLista.find((t) => t.id === 'EUR') || null, [tasasLista]);
   const [paso, setPaso] = useState(1);
   const [cotizando, setCotizando] = useState(false);
   const [cotizacion, setCotizacion] = useState(null);
@@ -44,44 +70,65 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
     referencia: '',
     fecha_pago: new Date().toISOString().slice(0, 10),
     notas_pago: '',
+    tipo_persona: 'natural',
   });
 
   useEffect(() => {
     if (!abierto) return;
+    const puedeCreditoCliente = modoVenta ? !!cliente?.id : Number(cliente?.credito_aprobado) === 1;
     setPaso(1); setError(''); setExito(null); setComprobante(null);
-    setForm((f) => ({
-      ...f,
-      telefono: cliente?.telefono || f.telefono || '',
-      correo: cliente?.email || f.correo || '',
-      titular: cliente?.nombre || f.titular || '',
-      direccion_envio: cliente?.direccion || f.direccion_envio || '',
+    setForm({
+      tipo_entrega: 'Local',
+      direccion_envio: cliente?.direccion || '',
+      telefono: cliente?.telefono || '',
+      notas: '',
+      tipo_pago: puedeCreditoCliente ? 'credito' : 'contado',
+      num_cuotas: Math.min(2, Math.max(1, Number(cliente?.max_cuotas_credito || 2))),
+      forma_pago: 'transferencia',
+      banco: '',
+      cedula: '',
+      titular: cliente?.nombre || '',
+      correo: cliente?.email || '',
+      referencia: '',
       fecha_pago: new Date().toISOString().slice(0, 10),
-      tipo_pago: 'contado',
-      num_cuotas: 1,
-    }));
-  }, [abierto, cliente]);
+      notas_pago: '',
+      tipo_persona: 'natural',
+    });
+  }, [abierto, cliente, modoVenta]);
 
   useEffect(() => {
     if (!abierto || !carrito.length) return;
+    if (modoVenta && !clienteVenta?.id) {
+      setCotizacion(null);
+      setError('Selecciona un cliente para continuar con la venta.');
+      return;
+    }
     let activo = true;
     (async () => {
       setCotizando(true);
-      const res = await api.post('mis-pedidos/cotizar', { items: carrito.map((i) => ({ producto_id: i.id, cantidad: i.cantidad })) });
+      const endpoint = modoVenta ? 'pedidos/cotizar' : 'mis-pedidos/cotizar';
+      const res = await api.post(endpoint, { items: carrito.map((i) => ({ producto_id: i.id, cantidad: i.cantidad })) });
       if (!activo) return;
       if (res?.success) setCotizacion(res.datos);
       else setError(res?.error || 'No se pudo validar el carrito.');
       setCotizando(false);
     })();
     return () => { activo = false; };
-  }, [abierto, carrito]);
+  }, [abierto, carrito, modoVenta, clienteVenta?.id]);
 
-  const total = Number(cotizacion?.total ?? totalPrecio ?? 0);
+  const totalBruto = Number(cotizacion?.total ?? totalPrecio ?? 0);
+  const giftcardPct = (Number(cliente?.tiene_giftcard) === 1) ? Math.max(0, Math.min(100, Number(cliente?.descuento_giftcard || 0))) : 0;
+  const giftcardMonto = giftcardPct > 0 ? Math.round((totalBruto * (giftcardPct / 100)) * 100) / 100 : 0;
+  const total = Math.max(0, Math.round((totalBruto - giftcardMonto) * 100) / 100);
   const items = cotizacion?.items?.length ? cotizacion.items : carrito;
   const requiereDireccion = form.tipo_entrega !== 'Local';
   const requiereReferencia = form.forma_pago !== 'efectivo';
-  const puedeCredito = Number(cliente?.credito_aprobado) === 1;
-  const maxCuotas = Math.max(1, Number(cliente?.max_cuotas_credito || 1));
-  const esCredito = puedeCredito && form.tipo_pago === 'credito';
+  const puedeCredito = modoVenta ? !!clienteVenta?.id : Number(cliente?.credito_aprobado) === 1;
+  const maxCuotas = Math.max(1, Number((modoVenta ? (clienteVenta?.max_cuotas_credito ?? 1) : (cliente?.max_cuotas_credito ?? 1)) || 1));
+  const clienteCreditoAprobado = Number(clienteVenta?.credito_aprobado) === 1;
+  const esCredito = modoVenta
+    ? (clienteCreditoAprobado && !!clienteVenta?.id)
+    : (puedeCredito && form.tipo_pago === 'credito');
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -94,13 +141,19 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
   const confirmar = async (e) => {
     e.preventDefault();
     setError('');
+    if (modoVenta && !clienteVenta?.id) {
+      setPaso(1);
+      return setError('Selecciona un cliente para registrar la venta.');
+    }
     const errPaso = puedeSeguir();
     if (errPaso) { setPaso(1); return setError(errPaso); }
-    if (!esCredito && requiereReferencia && !form.referencia.trim()) return setError('Indica la referencia del pago (o selecciona efectivo).');
+    if (!modoVenta && !esCredito && requiereReferencia && !form.referencia.trim()) return setError('Indica la referencia del pago (o selecciona efectivo).');
     if (esCredito && (Number(form.num_cuotas) < 1 || Number(form.num_cuotas) > maxCuotas)) return setError(`El numero de cuotas debe estar entre 1 y ${maxCuotas}.`);
     if (!carrito.length) return setError('El carrito esta vacio.');
 
     setEnviando(true);
+    // Tasa de cobro referencial/fija: Euro (de contado se calcula en base al Euro).
+    const tasaCobro = tasaEuro;
     const payload = {
       items: carrito.map((i) => ({ producto_id: i.id, cantidad: i.cantidad })),
       tipo_entrega: form.tipo_entrega,
@@ -108,21 +161,23 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
       telefono: form.telefono,
       notas: form.notas,
       tipo_pago: esCredito ? 'credito' : 'contado',
-      num_cuotas: esCredito ? Number(form.num_cuotas || 1) : undefined,
+      num_cuotas: esCredito ? Math.min(maxCuotas, Math.max(1, Number(form.num_cuotas || maxCuotas))) : undefined,
       periodo_dias: esCredito ? 15 : undefined,
-      forma_pago: form.forma_pago,
-      banco: form.banco,
-      cedula: form.cedula,
-      titular: form.titular,
-      correo: form.correo,
-      referencia: form.referencia,
-      fecha_pago: form.fecha_pago,
-      notas_pago: form.notas_pago,
-      moneda: tasaActual?.id || 'USD',
-      modo_tasa: (tasaActual?.id === 'EUR' ? 'eur_bcv' : (tasaActual?.id === 'USDT' ? 'usdt' : 'usd_bcv')),
-      tasa_cambio: Number(tasaActual?.tasa || 1),
+      forma_pago: esCredito ? undefined : form.forma_pago,
+      banco: esCredito ? '' : form.banco,
+      cedula: esCredito ? '' : form.cedula,
+      titular: esCredito ? '' : form.titular,
+      correo: esCredito ? '' : form.correo,
+      referencia: esCredito ? '' : form.referencia,
+      fecha_pago: esCredito ? '' : form.fecha_pago,
+      notas_pago: esCredito ? '' : form.notas_pago,
+      moneda: 'EUR',
+      modo_tasa: 'eur_bcv',
+      tasa_cambio: Number(tasaCobro?.tasa || 1),
     };
+    if (modoVenta && clienteVenta?.id) payload.cliente_id = clienteVenta.id;
 
+    const endpoint = modoVenta ? 'pedidos/checkout' : 'mis-pedidos/checkout';
     let res;
     if (comprobante) {
       const fd = new FormData();
@@ -131,9 +186,9 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
         else if (v !== undefined && v !== null) fd.append(k, v);
       });
       fd.append('comprobante', comprobante);
-      res = await api.postForm('mis-pedidos/checkout', fd);
+      res = await api.postForm(endpoint, fd);
     } else {
-      res = await api.post('mis-pedidos/checkout', payload);
+      res = await api.post(endpoint, payload);
     }
 
     setEnviando(false);
@@ -150,12 +205,22 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
         <div className="flex items-center justify-between border-b border-cream-200/80 px-6 py-5 dark:border-plum-700/70">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-blush-500 dark:text-blush-300">Checkout</p>
-            <h2 className="mt-1 font-display text-2xl font-semibold text-plum-800 dark:text-cream-50">{exito ? 'Pedido recibido' : 'Confirmar pedido'}</h2>
+            <h2 className="mt-1 font-display text-2xl font-semibold text-plum-800 dark:text-cream-50">{exito ? (modoVenta ? 'Pedido enviado' : 'Pedido recibido') : (modoVenta ? 'Enviar pedido' : 'Confirmar pedido')}</h2>
           </div>
           <button onClick={onCerrar} className="grid h-9 w-9 place-items-center rounded-full border border-cream-200 bg-white/80 text-plum-600 dark:border-plum-700 dark:bg-plum-900/60 dark:text-cream-100">X</button>
         </div>
 
         <div className="max-h-[calc(92vh-88px)] overflow-y-auto px-6 py-5">
+          {modoVenta && (
+            <div className={`mb-4 rounded-2xl border px-4 py-3 text-sm ${clienteVenta?.id ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200' : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200'}`}>
+              <p className="text-[10px] font-bold uppercase tracking-wide opacity-80">Venta por vendedor</p>
+              {clienteVenta?.id ? (
+                <p className="mt-1 font-semibold">Cliente: {clienteVenta.nombre || 'Cliente'}{clienteVenta.codigo ? ` (${clienteVenta.codigo})` : ''}</p>
+              ) : (
+                <p className="mt-1 font-semibold">Selecciona un cliente en la tienda antes de confirmar la venta.</p>
+              )}
+            </div>
+          )}
           {exito ? (
             <div className="space-y-4 text-center">
               <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-100 text-3xl">OK</div>
@@ -191,9 +256,23 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
                     </div>
                   ))}
                 </div>
-                <div className="mt-4 flex items-center justify-between rounded-2xl bg-cream-100/80 px-4 py-3 dark:bg-plum-900/40">
-                  <span className="text-sm font-semibold text-plum-700 dark:text-cream-100">Total</span>
-                  <span className="font-display text-2xl font-semibold text-plum-800 dark:text-cream-50">{formatearUSD(total)}</span>
+                <div className="mt-4 rounded-2xl bg-cream-100/80 px-4 py-3 dark:bg-plum-900/40 space-y-1">
+                  {giftcardMonto > 0 && (
+                    <>
+                      <div className="flex items-center justify-between text-sm text-plum-500 dark:text-cream-200/70">
+                        <span>Subtotal</span>
+                        <span>{formatearUSD(totalBruto)}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-sm text-emerald-700 dark:text-emerald-300">
+                        <span>Descuento GiftCard ({giftcardPct}%)</span>
+                        <span>-{formatearUSD(giftcardMonto)}</span>
+                      </div>
+                    </>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-plum-700 dark:text-cream-100">Total</span>
+                    <span className="font-display text-2xl font-semibold text-plum-800 dark:text-cream-50">{formatearUSD(total)}</span>
+                  </div>
                 </div>
                 {cotizando && <p className="mt-2 text-xs text-plum-400">Validando precios y stock...</p>}
               </div>
@@ -218,35 +297,49 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
                     <input className={inputCls} placeholder="Telefono de contacto *" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} />
                     <textarea className={inputCls} rows={3} placeholder="Notas para la tienda (opcional)" value={form.notas} onChange={(e) => set('notas', e.target.value)} />
 
-                    {puedeCredito && (
+                    {(puedeCredito && !modoVenta) && (
                       <div className="rounded-2xl border border-cream-200/80 bg-cream-50/70 p-3 space-y-2 dark:border-plum-700 dark:bg-plum-900/30">
                         <p className="text-[11px] font-bold uppercase tracking-wide text-plum-500 dark:text-cream-200/70">Tipo de compra</p>
                         <div className="grid grid-cols-2 gap-2">
                           <button type="button" onClick={() => set('tipo_pago', 'contado')} className={`rounded-xl px-3 py-2 text-xs font-bold border ${!esCredito ? 'bg-blush-100 text-blush-700 border-blush-200' : 'bg-white/70 text-plum-600 border-cream-200 dark:bg-plum-900/40 dark:text-cream-100 dark:border-plum-700'}`}>Contado</button>
-                          <button type="button" onClick={() => set('tipo_pago', 'credito')} className={`rounded-xl px-3 py-2 text-xs font-bold border ${esCredito ? 'bg-blush-100 text-blush-700 border-blush-200' : 'bg-white/70 text-plum-600 border-cream-200 dark:bg-plum-900/40 dark:text-cream-100 dark:border-plum-700'}`}>Credito</button>
+                          <button type="button" onClick={() => setForm((f) => ({ ...f, tipo_pago: 'credito', num_cuotas: Math.min(2, maxCuotas) }))} className={`rounded-xl px-3 py-2 text-xs font-bold border ${esCredito ? 'bg-blush-100 text-blush-700 border-blush-200' : 'bg-white/70 text-plum-600 border-cream-200 dark:bg-plum-900/40 dark:text-cream-100 dark:border-plum-700'}`}>Crédito</button>
                         </div>
                         {esCredito && (
-                          <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-plum-500 dark:text-cream-200/65">Numero de cuotas (max. {maxCuotas})</label>
-                            <input className={inputCls} type="number" min="1" max={maxCuotas} step="1" value={form.num_cuotas} onChange={(e) => set('num_cuotas', e.target.value)} />
-                          </div>
+                          <p className="text-[11px] text-plum-500 dark:text-cream-200/70">
+                            Crédito en hasta {maxCuotas} cuota(s).
+                          </p>
                         )}
                       </div>
                     )}
 
-                    <button type="button" onClick={() => { const err = puedeSeguir(); if (err) return setError(err); if (esCredito && (Number(form.num_cuotas) < 1 || Number(form.num_cuotas) > maxCuotas)) return setError(`El numero de cuotas debe estar entre 1 y ${maxCuotas}.`); setError(''); setPaso(2); }} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md">{esCredito ? 'Continuar' : 'Continuar al pago'}</button>
+
+                    <button type="button" onClick={() => { const err = puedeSeguir(); if (err) return setError(err); if (esCredito && (Number(form.num_cuotas) < 1 || Number(form.num_cuotas) > maxCuotas)) return setError(`El numero de cuotas debe estar entre 1 y ${maxCuotas}.`); setError(''); setPaso(2); }} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md">{modoVenta ? 'Continuar' : (esCredito ? 'Continuar' : 'Continuar al pago')}</button>
                   </>
                 ) : (
                   esCredito ? (
                     <>
-                      <div className="rounded-2xl border border-cream-200/80 bg-cream-50/70 p-4 space-y-2 dark:border-plum-700 dark:bg-plum-900/30">
-                        <p className="text-sm font-semibold text-plum-800 dark:text-cream-50">Compra a credito</p>
-                        <p className="text-xs text-plum-500 dark:text-cream-200/70">Se creara el pedido a credito con {form.num_cuotas} cuota(s), siguiendo las reglas del sistema.</p>
-                        <p className="text-xs text-plum-500 dark:text-cream-200/70">Maximo permitido: {maxCuotas} cuota(s).</p>
+                      <div className="rounded-2xl border border-cream-200/80 bg-cream-50/70 p-4 space-y-3 dark:border-plum-700 dark:bg-plum-900/30">
+                        <p className="text-sm font-semibold text-plum-800 dark:text-cream-50">{modoVenta ? 'Enviar pedido a crédito' : 'Compra a crédito'}</p>
+                        <p className="text-xs text-plum-500 dark:text-cream-200/70">{modoVenta ? `Se enviará el pedido a crédito para ${clienteVenta?.nombre || 'el cliente'}.` : 'Se creará el pedido a crédito siguiendo las reglas del sistema.'}</p>
+                        <label className="block">
+                          <span className="mb-1 block text-[11px] font-semibold text-plum-600 dark:text-cream-100">Cantidad de cuotas (máx. {maxCuotas})</span>
+                          <input type="number" min={1} max={maxCuotas} className={inputCls} value={form.num_cuotas} onChange={(e) => set('num_cuotas', Math.max(1, Math.min(maxCuotas, Number(e.target.value || 1))))} />
+                        </label>
                       </div>
                       <textarea className={inputCls} rows={2} placeholder="Nota (opcional)" value={form.notas_pago} onChange={(e) => set('notas_pago', e.target.value)} />
                       <button disabled={enviando || cotizando} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60">
-                        {enviando ? 'Procesando...' : `Confirmar pedido a credito - ${formatearUSD(total)}`}
+                        {enviando ? 'Procesando...' : (modoVenta ? `Enviar pedido a crédito - ${formatearUSD(total)}` : `Confirmar pedido a crédito - ${formatearUSD(total)}`)}
+                      </button>
+                    </>
+                  ) : modoVenta ? (
+                    <>
+                      <div className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4 space-y-2 dark:border-amber-500/30 dark:bg-amber-500/10">
+                        <p className="text-sm font-semibold text-amber-800 dark:text-amber-100">Enviar pedido (contado)</p>
+                        <p className="text-xs text-amber-700 dark:text-amber-200/80">{clienteVenta?.nombre || 'El cliente'} no tiene crédito aprobado (cliente nuevo). El pedido se enviará como <strong>contado</strong> y quedará pendiente de validación/pago.</p>
+                      </div>
+                      <textarea className={inputCls} rows={2} placeholder="Nota (opcional)" value={form.notas_pago} onChange={(e) => set('notas_pago', e.target.value)} />
+                      <button disabled={enviando || cotizando} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60">
+                        {enviando ? 'Procesando...' : `Enviar pedido - ${formatearUSD(total)}`}
                       </button>
                     </>
                   ) : (
@@ -255,17 +348,24 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos }) {
                         {FORMAS_PAGO.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
                       </select>
                       <div className="grid grid-cols-2 gap-2">
-                        <input className={inputCls} placeholder="Banco (opcional)" value={form.banco} onChange={(e) => set('banco', e.target.value)} />
+                        <select className={inputCls} value={form.banco} onChange={(e) => set('banco', e.target.value)}>
+                          <option value="">Seleccionar banco...</option>
+                          {BANCOS.map((b) => <option key={b} value={b}>{b}</option>)}
+                        </select>
                         <input className={inputCls} placeholder={requiereReferencia ? 'Referencia *' : 'Referencia (opcional)'} value={form.referencia} onChange={(e) => set('referencia', e.target.value)} />
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        <input className={inputCls} placeholder="Titular (opcional)" value={form.titular} onChange={(e) => set('titular', e.target.value)} />
-                        <input className={inputCls} placeholder="Cedula/RIF (opcional)" value={form.cedula} onChange={(e) => set('cedula', e.target.value)} />
+                        <select className={inputCls} value={form.tipo_persona} onChange={(e) => set('tipo_persona', e.target.value)}>
+                          <option value="natural">Persona natural</option>
+                          <option value="comercio">Comercio / Juridica</option>
+                        </select>
+                        <input className={inputCls} placeholder={form.tipo_persona === 'comercio' ? 'J-12345678-9' : 'V-12345678'} value={form.cedula} onChange={(e) => set('cedula', e.target.value)} />
                       </div>
                       <div className="grid grid-cols-2 gap-2">
+                        <input className={inputCls} placeholder="Titular (opcional)" value={form.titular} onChange={(e) => set('titular', e.target.value)} />
                         <input className={inputCls} type="date" value={form.fecha_pago} onChange={(e) => set('fecha_pago', e.target.value)} />
-                        <input className={inputCls} placeholder="Correo (opcional)" value={form.correo} onChange={(e) => set('correo', e.target.value)} />
                       </div>
+                      <input className={inputCls} placeholder="Correo (opcional)" value={form.correo} onChange={(e) => set('correo', e.target.value)} />
                       <div>
                         <label className="mb-1 block text-[11px] font-semibold text-plum-500 dark:text-cream-200/65">Comprobante (opcional)</label>
                         <input type="file" accept="image/*" onChange={(e) => setComprobante(e.target.files?.[0] || null)} className="block w-full text-xs text-plum-500 file:mr-3 file:rounded-full file:border-0 file:bg-blush-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blush-700" />
