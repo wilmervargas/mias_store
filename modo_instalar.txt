@@ -1,0 +1,51 @@
+Requisitos (PC local, Windows)
+1) Backend PHP (XAMPP)
+- XAMPP con PHP 8.1+ (8.2 recomendado) y MySQL/MariaDB activos.
+- Extensiones PHP habilitadas en php.ini (en XAMPP casi todas vienen; verifica que estén descomentadas):
+- extension=pdo_mysql (obligatoria, BD)
+- extension=mbstring (manejo UTF-8)
+- extension=curl (sincronización de tasas/llamadas HTTP)
+- extension=fileinfo (subida/validación de archivos)
+- extension=openssl
+- extension=gd (recomendada para manejo de imágenes)
+- No usa Composer (no hay composer.json): no hay composer install.
+Base de datos
+- Config actual: localhost, BD mias_store, usuario root, contraseña vacía (backend/config/Database.php), charset utf8mb4.
+- Crea/importa la BD en phpMyAdmin: importa database/schema_completo.sql (recomendado).
+(El backend también intenta “bootstrap”/crear BD al conectar, pero en una instalación limpia es más seguro importar el esquema.)
+- Asegúrate de que MySQL quede en utf8mb4 / utf8mb4_general_ci (el proyecto ya lo espera).
+Levantar el backend (API en http://localhost:8000)
+- Opción A (simple, sin configurar Apache): en una terminal
+cd C:\py\websystemdev\mias_store
+php -S localhost:8000 -t backend
+(sirve backend/index.php como front controller; el front ya apunta a http://localhost:8000/index.php?url=).
+- Opción B (Apache de XAMPP): crea un VirtualHost/Alias que apunte al directorio backend y escuche en 8000 (o ajusta la URL del API en front). La opción A evita tocar Apache.
+2) Frontend (tienda) y Dashboard (React + Vite)
+- Node.js >= 20 (LTS recomendado). npm incluido.
+- No hay librerías globales que instalar; todo se instala por proyecto.
+cd C:\py\websystemdev\mias_store\frontend
+npm install
+npm run dev      # desarrollo (Vite, normalmente http://localhost:5173)
+
+cd C:\py\websystemdev\mias_store\dashboard
+npm install
+npm run dev      # desarrollo (puede tomar 5174 si 5173 está ocupado)
+- Para build de producción: npm run build (genera dist/).
+3) Servicio WhatsApp (WS / Baileys)
+- Node.js >= 20 (lo exige ws/server/package.json).
+- Dependencias (se instalan con npm install): @whiskeysockets/baileys, express, cors, pino, qrcode, qrcode-terminal.
+cd C:\py\websystemdev\mias_store\ws\server
+npm install
+npm start        # node index.js (escucha en http://localhost:3001)
+- Variables opcionales (por defecto ya sirven en local): PORT=3001, CORS_ORIGIN (por defecto permite http://localhost:5173/5174), API_BASE (por defecto http://localhost:8000).
+- Al iniciar la primera vez escanea el QR (también se expone por la API del WS) para vincular WhatsApp.
+Orden recomendado al levantar
+1. Encender MySQL (XAMPP) y tener la BD mias_store importada.
+2. Levantar backend PHP en :8000.
+3. Levantar ws/server en :3001 (npm start).
+4. Levantar frontend y/o dashboard (npm run dev).
+Notas/compatibilidad
+- Front y dashboard resuelven el API a http://<host>:8000 automáticamente (según el hostname del navegador), así que en la misma PC funciona sin cambios.
+- El WS permite orígenes localhost por CORS; si cambias puertos/orígenes, ajusta CORS_ORIGIN.
+- Si MySQL no usa root/sin clave, actualiza las credenciales en backend/config/Database.php.
+- La carpeta del proyecto puede quedar en C:\py\websystemdev\mias_store tal cual; no es necesario moverla a htdocs si usas php -S.
