@@ -15,6 +15,7 @@ class Database
     private static string $charset = 'utf8mb4';
     private static ?PDO $conexion  = null;
     private static bool $bootstrapped = false;
+    private static bool $collationVerificada = false;
 
     public static function conectar(): PDO
     {
@@ -38,6 +39,18 @@ class Database
         if (!self::$bootstrapped) {
             self::$bootstrapped = true;
             self::bootstrapUnaVez();
+        }
+
+        // Garantiza utf8mb4 / utf8mb4_general_ci en BD, tablas y columnas.
+        // Solo ejecuta ALTER TABLE si detecta diferencias (consulta liviana).
+        if (!self::$collationVerificada) {
+            self::$collationVerificada = true;
+            try {
+                require_once __DIR__ . '/../core/DbBootstrap.php';
+                DbBootstrap::asegurarCollation(self::$conexion, self::$db);
+            } catch (Throwable $e) {
+                error_log('[Database] asegurarCollation: ' . $e->getMessage());
+            }
         }
 
         return self::$conexion;
@@ -96,7 +109,7 @@ class Database
             echo json_encode([
                 'success' => false,
                 'error'   => 'Fallo de conexion a la base de datos Mias_Store: ' . $original->getMessage(),
-            ], JSON_UNESCAPED_UNICODE);
+            ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
             exit;
         }
     }

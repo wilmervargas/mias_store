@@ -28,6 +28,10 @@ const fmtFecha = (v) => {
   return y && m && d ? `${d}/${m}/${y}` : s;
 };
 
+const TIPOS_ENTREGA = ['Local', 'En Mano', 'En Puerta', 'Delivery Gratis', 'Delivery Pago', 'Encomienda', 'Punto de Encuentro', 'Otro'];
+
+const inputCls = 'w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm text-plum-800 outline-none transition focus:border-blush-400 focus:ring-4 focus:ring-blush-300/20 dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50';
+
 const pagoEstadoBadge = (estado) => {
   const e = String(estado || '').toLowerCase();
   if (e === 'pagado') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300';
@@ -47,6 +51,11 @@ export default function VendedorPedidos({ onTomarPedido }) {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
+  const [procesando, setProcesando] = useState(false);
+  const [entregando, setEntregando] = useState(false);
+  const [entregaModal, setEntregaModal] = useState(false);
+  const [entregaTipo, setEntregaTipo] = useState('Local');
+  const [confirmProcesar, setConfirmProcesar] = useState(false);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -82,17 +91,50 @@ export default function VendedorPedidos({ onTomarPedido }) {
     }
   };
 
-  const accion = async (fn, okMsg) => {
+  const abrirProcesar = () => {
+    if (!sel || procesando) return;
     setMsg(''); setError('');
-    const res = await fn();
-    if (!res?.success) return setError(res?.error || 'Operación no completada.');
-    setMsg(okMsg);
-    await cargar();
-    if (sel?.id) await ver(sel.id);
+    setConfirmProcesar(true);
   };
 
-  const procesar = () => sel && accion(() => api.post(`pedidos/${sel.id}/procesar`, {}), 'Pedido procesado.');
-  const entregar = () => sel && accion(() => api.post(`pedidos/${sel.id}/entregar`, { tipo_entrega: sel.tipo_entrega || 'Local' }), 'Pedido marcado como entregado.');
+  const confirmarProcesar = async () => {
+    if (!sel || procesando) return;
+    setConfirmProcesar(false);
+    setMsg(''); setError(''); setProcesando(true);
+    const res = await api.post(`pedidos/${sel.id}/procesar`, {});
+    setProcesando(false);
+    if (!res?.success) { setError(res?.error || 'No se pudo procesar el pedido.'); return; }
+    setMsg(res?.datos?.mensaje || res?.mensaje || 'Pedido procesado.');
+    await cargar();
+    await ver(sel.id);
+  };
+
+  const abrirEntrega = () => {
+    if (!sel) return;
+    setEntregaTipo(sel.tipo_entrega || (Number(sel.es_delivery) ? 'Delivery Pago' : 'Local'));
+    setMsg(''); setError('');
+    setEntregaModal(true);
+  };
+
+  const confirmarEntrega = async () => {
+    if (!sel || entregando) return;
+    setEntregando(true); setMsg(''); setError('');
+    const res = await api.post(`pedidos/${sel.id}/entregar`, { tipo_entrega: entregaTipo });
+    setEntregando(false);
+    if (!res?.success) { setError(res?.error || 'No se pudo registrar la entrega.'); return; }
+    setMsg(res?.datos?.mensaje || res?.mensaje || 'Pedido marcado como entregado.');
+    setEntregaModal(false);
+    await cargar();
+    await ver(sel.id);
+  };
+
+  const estadoSel = String(sel?.estado || '').toLowerCase();
+  const estaEntregado = Boolean(sel?.entregado_at);
+  const puedeProcesar = Boolean(sel) && estadoSel === 'borrador';
+  const pagoAlDia = String(sel?.pago_estado || '').toLowerCase() === 'pagado'
+    || String(sel?.tipo_pago || 'contado').toLowerCase() === 'credito';
+  const puedeEntregar = Boolean(sel) && estadoSel === 'procesada' && !estaEntregado && pagoAlDia;
+  const entregaPendientePago = Boolean(sel) && estadoSel === 'procesada' && !estaEntregado && !pagoAlDia;
 
   return (
     <div className="space-y-6">
@@ -149,6 +191,27 @@ export default function VendedorPedidos({ onTomarPedido }) {
                 <p className="mt-1 text-xs text-plum-500 dark:text-cream-200/60">{sel.cliente_nombre || ''}{sel.cliente_telefono ? ` / ${sel.cliente_telefono}` : ''}{sel.cliente_email ? ` / ${sel.cliente_email}` : ''}</p>
                 <p className="mt-1 text-xs text-plum-500 dark:text-cream-200/60">Estado: {estadoTxt(sel)} / Total: {formatearUSD(sel.total)}</p>
                 <p className="mt-1 text-xs text-plum-500 dark:text-cream-200/60">Tipo: {String(sel.tipo_pago || 'contado').toLowerCase() === 'credito' ? 'Crédito' : 'Contado'} / Entrega: {sel.tipo_entrega || 'Local'}{sel.direccion_envio ? ` / ${sel.direccion_envio}` : ''}</p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {puedeProcesar && (
+                  <button type="button" onClick={abrirProcesar} disabled={procesando} className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60">
+                    {procesando ? 'Procesando...' : 'Procesar pedido'}
+                  </button>
+                )}
+                {puedeEntregar && (
+                  <button type="button" onClick={abrirEntrega} className="inline-flex items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    Procesar entrega
+                  </button>
+                )}
+                {estaEntregado && (
+                  <span className="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    Entregado {fmtFecha(sel.entregado_at)}
+                  </span>
+                )}
+                {entregaPendientePago && (
+                  <span className="text-[11px] text-amber-600 dark:text-amber-400">El pago del pedido está pendiente. Regístralo para poder marcar la entrega.</span>
+                )}
               </div>
 
               <div className="space-y-3">
@@ -292,6 +355,105 @@ export default function VendedorPedidos({ onTomarPedido }) {
           )}
         </div>
       </div>
+
+      {confirmProcesar && sel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-plum-900/60 p-4 backdrop-blur-md">
+          <div className="w-full max-w-md overflow-hidden rounded-[2rem] border border-cream-200/80 bg-cream-50/95 shadow-2xl dark:border-plum-700/70 dark:bg-plum-800/95">
+            <div className="border-b border-cream-200/80 px-6 py-5 dark:border-plum-700/70">
+              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-blush-500 dark:text-blush-300">Procesar pedido</p>
+              <h2 className="mt-1 font-display text-2xl font-semibold text-plum-800 dark:text-cream-50">Confirmar procesamiento</h2>
+              <p className="mt-2 text-sm text-plum-500 dark:text-cream-200/70">
+                ¿Procesar el pedido <span className="font-semibold text-plum-700 dark:text-cream-100">{sel.numero_pedido || `#${sel.id}`}</span>? Esta acción descontará el inventario y no se podrá editar.
+              </p>
+            </div>
+            <div className="flex justify-end gap-2 px-6 py-4">
+              <button
+                type="button"
+                onClick={() => { if (!procesando) setConfirmProcesar(false); }}
+                className="rounded-full border border-cream-200 bg-white/80 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-plum-600 dark:border-plum-700 dark:bg-plum-900/40 dark:text-cream-100"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmarProcesar}
+                disabled={procesando}
+                className="rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-5 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60"
+              >
+                {procesando ? 'Procesando...' : 'Sí, procesar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {entregaModal && sel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-plum-900/60 p-4 backdrop-blur-md">
+          <div className="w-full max-w-lg overflow-hidden rounded-[2rem] border border-cream-200/80 bg-cream-50/95 shadow-2xl dark:border-plum-700/70 dark:bg-plum-800/95">
+            <div className="flex items-center justify-between border-b border-cream-200/80 px-6 py-5 dark:border-plum-700/70">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-blush-500 dark:text-blush-300">Entrega</p>
+                <h2 className="mt-1 font-display text-2xl font-semibold text-plum-800 dark:text-cream-50">Marcar como entregado</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => { if (!entregando) setEntregaModal(false); }}
+                className="grid h-9 w-9 place-items-center rounded-full border border-cream-200 bg-white/80 text-plum-600 dark:border-plum-700 dark:bg-plum-900/60 dark:text-cream-100"
+              >
+                X
+              </button>
+            </div>
+
+            <div className="space-y-4 px-6 py-5">
+              <div className="rounded-2xl bg-cream-100/80 p-4 text-sm dark:bg-plum-900/40">
+                <div className="flex justify-between gap-3">
+                  <span className="text-plum-500 dark:text-cream-200/60">Cliente</span>
+                  <span className="text-right font-semibold text-plum-800 dark:text-cream-50">{sel.cliente_nombre || '—'}</span>
+                </div>
+                <div className="mt-1 flex justify-between gap-3">
+                  <span className="text-plum-500 dark:text-cream-200/60">Pedido</span>
+                  <span className="font-semibold text-plum-800 dark:text-cream-50">{sel.numero_pedido || `#${sel.id}`}</span>
+                </div>
+              </div>
+
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-semibold text-plum-600 dark:text-cream-100">Tipo de entrega</span>
+                <select value={entregaTipo} onChange={(e) => setEntregaTipo(e.target.value)} className={inputCls}>
+                  {TIPOS_ENTREGA.map((tipo) => (
+                    <option key={tipo} value={tipo}>{tipo}</option>
+                  ))}
+                </select>
+              </label>
+
+              {entregaTipo !== 'Local' && (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                  {entregaTipo === 'En Mano'
+                    ? 'La entrega se registrará en mano al cliente.'
+                    : `Se registrará como entrega por ${entregaTipo.toLowerCase()}.`}
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-cream-200/80 px-6 py-4 dark:border-plum-700/70">
+              <button
+                type="button"
+                onClick={() => { if (!entregando) setEntregaModal(false); }}
+                className="rounded-full border border-cream-200 bg-white/80 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-plum-600 dark:border-plum-700 dark:bg-plum-900/40 dark:text-cream-100"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmarEntrega}
+                disabled={entregando}
+                className="rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 px-5 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60"
+              >
+                {entregando ? 'Guardando...' : 'Confirmar entrega'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

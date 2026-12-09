@@ -51,6 +51,17 @@ function telefonoValido(v) {
   return /^58\d{10}$/.test(normalizarTelefono(v));
 }
 
+function formatearTelefono(v) {
+  const d = normalizarTelefono(v);
+  if (!d) return '';
+  // 58 + 3 dígitos de operadora + 7 dígitos => 0XXX-XXXXXXX
+  if (/^58(\d{10})$/.test(d)) {
+    const local = '0' + d.slice(2); // 0XXXXXXXXXX
+    return local.replace(/^(0\d{3})(\d{7})$/, '$1-$2');
+  }
+  return String(v || '').trim();
+}
+
 function fmtBytes(bytes) {
   const n = Number(bytes || 0);
   if (n < 1024) return `${n.toLocaleString('es-VE')} B`;
@@ -264,8 +275,8 @@ export default function ModuloEmpresa() {
         columnas: [
           { header: 'Dirección', valor: (r) => r.direccion },
           { header: 'Eslogan', valor: (r) => r.eslogan },
-          { header: 'Teléfono 1', valor: (r) => r.telefonos?.[0] || '' },
-          { header: 'Teléfono 2', valor: (r) => r.telefonos?.[1] || '' },
+          { header: 'Teléfono 1', valor: (r) => formatearTelefono(r.telefonos?.[0] || '') },
+          { header: 'Teléfono 2', valor: (r) => formatearTelefono(r.telefonos?.[1] || '') },
         ],
         filas: [{ ...form }],
       },

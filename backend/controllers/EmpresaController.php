@@ -39,6 +39,44 @@ class EmpresaController
         }
     }
 
+    /** PUT/POST /?url=empresa/tasa-cobro */
+    public function guardarTasaCobro(): void
+    {
+        try {
+            $usuario = Authz::requiereAutenticado();
+            $this->requierePuedeCambiarTasa($usuario);
+            $datos = cuerpoJson();
+            $tasa = strtoupper(trim((string) ($datos['tasa_cobro'] ?? '')));
+            $permitidas = ['USD', 'EUR', 'USDT', 'AJU'];
+            if (!in_array($tasa, $permitidas, true)) {
+                responder(false, 'Tasa de cobro inválida. Usa USD, EUR, USDT o AJU.', 422);
+            }
+            $empresa = Empresa::guardar(['tasa_cobro' => $tasa]);
+            $empresa = $this->enriquecerLogo($empresa);
+            responder(true, $empresa, 200);
+        } catch (InvalidArgumentException $e) {
+            responder(false, $e->getMessage(), 422);
+        } catch (Throwable $e) {
+            responder(false, 'Error al guardar la tasa de cobro: ' . $e->getMessage(), 500);
+        }
+    }
+
+    private function requierePuedeCambiarTasa(array $usuario): void
+    {
+        if ((int) ($usuario['is_superuser'] ?? 0) === 1) return;
+        if (Authz::puede('empresa.editar')) return;
+
+        require_once __DIR__ . '/../models/Rol.php';
+        $roles = Rol::obtenerDeUsuario((int) $usuario['id']);
+        foreach ($roles as $rol) {
+            $name = strtoupper(trim((string) ($rol['name'] ?? '')));
+            if (in_array($name, ['ADMIN', 'ADMINISTRADOR', 'VENDEDOR', 'OPERADOR'], true)) {
+                return;
+            }
+        }
+        responder(false, 'No tienes permisos para cambiar la tasa de cobro.', 403);
+    }
+
     /** POST /?url=empresa/logo */
     public function subirLogo(): void
     {

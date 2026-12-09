@@ -307,7 +307,7 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
     moneda: form.moneda || 'USD',
     modo_tasa: form.modo_tasa || 'usd_bcv',
     tasa_cambio: Number(form.tasa_cambio || 1),
-    es_delivery: form.tipo_entrega && form.tipo_entrega !== 'Local' ? 1 : 0,
+    es_delivery: form.tipo_entrega && !['Local', 'En Mano'].includes(form.tipo_entrega) ? 1 : 0,
     tipo_entrega: form.tipo_entrega || 'Local',
     detalle: lineasPedido.map((l) => l.tipo_linea === 'combo'
       ? {
@@ -465,6 +465,7 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
               <Campo label="Tipo de entrega">
                 <Select className="!py-2 !h-[34px]" value={form.tipo_entrega || 'Local'} onChange={(e) => set('tipo_entrega', e.target.value)} disabled={soloLecturaBase}>
                   <option value="Local">Local</option>
+                  <option value="En Mano">En Mano</option>
                   <option value="Delivery Gratis">Delivery Gratis</option>
                   <option value="Delivery Pago">Delivery Pago</option>
                   <option value="Encomienda">Encomienda</option>
@@ -612,7 +613,7 @@ export default function ModalPedido({ pedidoEditar, modo = 'crear', onClose, onG
                                   <div className="flex flex-wrap gap-1">
                                     {(g.comboInfo?.detalle || []).map((c) => (
                                       <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                                        {Number(c.cantidad || 0)}Ã— {c.producto_nombre}
+                                        {Number(c.cantidad || 0)}× {c.producto_nombre}
                                       </span>
                                     ))}
                                   </div>

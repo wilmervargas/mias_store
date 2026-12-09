@@ -67,6 +67,20 @@ const etiquetaModoTasa = (modo) => {
   return ({ usd_bcv: 'Dolar BCV', eur_bcv: 'Euro', usdt: 'USDT', ajuste: 'Personalizada', pedido: 'Tasa del pedido' })[m] || '';
 };
 
+// Etiqueta legible de la moneda configurada como tasa de cobro de la empresa.
+const etiquetaMonedaTasa = (moneda) => {
+  const m = String(moneda || '').toUpperCase();
+  return ({ USD: 'Dólar BCV', EUR: 'Euro BCV', USDT: 'USDT', AJU: 'Ajuste' })[m] || m;
+};
+
+// Los recordatorios de pago usan la tasa de cobro configurada en la empresa
+// (no la tasa contratada del pedido ni un dolar por defecto).
+const resolverTasaCobro = ({ empresa, tasasDia }) => {
+  const moneda = String(empresa?.tasa_cobro || 'EUR').toUpperCase();
+  const tasa = Number(tasasDia?.[moneda] || 0);
+  return { moneda, tasa, etiqueta: `Tasa de cobro (${etiquetaMonedaTasa(moneda)})` };
+};
+
 const resolverTasaMensaje = ({ pedido, pago, tasasDia }) => {
   const tasaPedido = Number(pedido?.tasa_cambio || pedido?.pedido_tasa_cambio || pedido?.tasa || 0);
   const modoPedido = String(pedido?.modo_tasa || pedido?.pedido_modo_tasa || pedido?.modo_tasa_pedido || '').toLowerCase();
@@ -127,7 +141,7 @@ const construirMensajeCobro = ({ empresa, row, cuotas, tasasDia }) => {
   const nombreEmpresa = (empresa?.nombre_comercial || empresa?.razon_social || 'Nuestra empresa').trim();
   const cliente = row?.cliente_nombre || '-';
   const numero = row?.numero_pedido || '-';
-  const tasaInfo = resolverTasaMensaje({ pedido: row, pago: null, tasasDia });
+  const tasaInfo = resolverTasaCobro({ empresa, tasasDia });
   const fmtBs = (v) => `Bs ${Number(v || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   if (Array.isArray(cuotas) && cuotas.length > 0) {
@@ -174,7 +188,7 @@ const construirMensajeCobro = ({ empresa, row, cuotas, tasasDia }) => {
       '',
       `*Total pendiente:* ${fmtMontoCuota(totalPendiente, moneda)}`,
       ...(tasaInfo.tasa > 0 ? [
-        `*Tasa (${tasaInfo.etiqueta}):* ${fmtBs(tasaInfo.tasa)}`,
+        `*${tasaInfo.etiqueta}:* ${fmtBs(tasaInfo.tasa)}`,
         `*Total pendiente en Bs:* ${fmtBs(totalPendiente * tasaInfo.tasa)}`,
       ] : []),
       '',
@@ -191,7 +205,7 @@ const construirMensajeCobro = ({ empresa, row, cuotas, tasasDia }) => {
     `- *Pedido:* ${numero}`,
     `- *Saldo pendiente:* ${fmtUSD(row?.saldo_pendiente)}`,
     ...(tasaInfo.tasa > 0 ? [
-      `- *Tasa (${tasaInfo.etiqueta}):* ${fmtBs(tasaInfo.tasa)}`,
+      `- *${tasaInfo.etiqueta}:* ${fmtBs(tasaInfo.tasa)}`,
       `- *Saldo pendiente en Bs:* ${fmtBs(Number(row?.saldo_pendiente || 0) * tasaInfo.tasa)}`,
     ] : []),
     '',

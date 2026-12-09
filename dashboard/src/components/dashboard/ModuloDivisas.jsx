@@ -71,6 +71,8 @@ const ModuloDivisas = () => {
   const [guardando, setGuardando] = useState(false);
   const [sincronizando, setSincronizando] = useState(false);
   const [filtros, setFiltros] = useState({ moneda_base: '', fuente: '', desde: '', hasta: '' });
+  const [tasaCobro, setTasaCobro] = useState('EUR');
+  const [puedeCambiarTasa, setPuedeCambiarTasa] = useState(false);
 
   const cargarResumen = useCallback(async () => {
     const res = await api.get('tasas-cambio/resumen');
@@ -93,10 +95,45 @@ const ModuloDivisas = () => {
   useEffect(() => { cargarResumen(); }, [cargarResumen]);
   useEffect(() => { cargarTasas(); }, [cargarTasas]);
 
+  useEffect(() => {
+    (async () => {
+      try {
+        const [rEmp, rMe] = await Promise.all([api.get('empresa'), api.get('auth/me')]);
+        if (rEmp?.success && rEmp?.datos?.tasa_cobro) {
+          const t = String(rEmp.datos.tasa_cobro).toUpperCase();
+          if (['USD','EUR','USDT'].includes(t)) setTasaCobro(t);
+        }
+        if (rMe?.success) {
+          const u = rMe.datos?.usuario || {};
+          const roles = Array.isArray(u.roles) ? u.roles : [];
+          const rolOk = roles.some((rol) => ['ADMIN','ADMINISTRADOR','VENDEDOR','OPERADOR'].includes(String(rol?.name || '').toUpperCase()));
+          const permisos = Array.isArray(rMe.datos?.permisos) ? rMe.datos.permisos : [];
+          const puedeEmpresa = permisos.includes('empresa.editar') || Number(u.is_superuser) === 1;
+          setPuedeCambiarTasa(rolOk || puedeEmpresa);
+        }
+      } catch { /* noop */ }
+    })();
+  }, []);
+
   const resumenPorMoneda = useMemo(() => {
     const map = new Map(resumen.map((r) => [r.moneda, r]));
     return MONEDAS.map((m) => ({ ...m, ...(map.get(m.id) || {}) }));
   }, [resumen]);
+
+  const seleccionarTasaCobro = async (moneda) => {
+    if (!['USD','EUR','USDT','AJU'].includes(moneda)) return;
+    if (!puedeCambiarTasa) {
+      return toast.error('No tienes permisos para cambiar la tasa de cobro.');
+    }
+    const anterior = tasaCobro;
+    setTasaCobro(moneda);
+    const res = await api.post('empresa/tasa-cobro', { tasa_cobro: moneda });
+    if (!res?.success) {
+      setTasaCobro(anterior);
+      return toast.error(res?.error || 'No se pudo cambiar la tasa de cobro.');
+    }
+    toast.exito(`Tasa de cobro actualizada a ${moneda}.`);
+  };
 
   const abrirCrear = (monedaBase) => {
     const previa = resumen.find((r) => r.moneda === monedaBase);
@@ -222,63 +259,55 @@ const ModuloDivisas = () => {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {resumenPorMoneda.map((r) => {
+      <div className="grid gap-2.5 grid-cols-2 xl:grid-cols-4">
+                {resumenPorMoneda.map((r) => {
           const estilos = {
-            USD: {
-              card: 'bg-gradient-to-br from-emerald-50 via-white to-teal-100/70 dark:from-emerald-950/40 dark:via-slate-900/40 dark:to-teal-900/20 border-emerald-200/80 dark:border-emerald-800/50',
-              acento: 'bg-emerald-500',
-              label: 'text-emerald-700 dark:text-emerald-300',
-              monto: 'text-emerald-950 dark:text-emerald-50',
-              icono: 'text-emerald-600/15 dark:text-emerald-400/10',
-            },
-            EUR: {
-              card: 'bg-gradient-to-br from-indigo-50 via-white to-blue-100/70 dark:from-indigo-950/40 dark:via-slate-900/40 dark:to-blue-900/20 border-indigo-200/80 dark:border-indigo-800/50',
-              acento: 'bg-indigo-500',
-              label: 'text-indigo-700 dark:text-indigo-300',
-              monto: 'text-indigo-950 dark:text-indigo-50',
-              icono: 'text-indigo-600/15 dark:text-indigo-400/10',
-            },
-            USDT: {
-              card: 'bg-gradient-to-br from-cyan-50 via-white to-sky-100/70 dark:from-cyan-950/40 dark:via-slate-900/40 dark:to-sky-900/20 border-cyan-200/80 dark:border-cyan-800/50',
-              acento: 'bg-cyan-500',
-              label: 'text-cyan-700 dark:text-cyan-300',
-              monto: 'text-cyan-950 dark:text-cyan-50',
-              icono: 'text-cyan-600/15 dark:text-cyan-400/10',
-            },
-            AJU: {
-              card: 'bg-gradient-to-br from-amber-50 via-white to-orange-100/70 dark:from-amber-950/40 dark:via-slate-900/40 dark:to-orange-900/20 border-amber-200/80 dark:border-amber-800/50',
-              acento: 'bg-amber-500',
-              label: 'text-amber-700 dark:text-amber-300',
-              monto: 'text-amber-950 dark:text-amber-50',
-              icono: 'text-amber-600/15 dark:text-amber-400/10',
-            },
+            USD: { card: 'bg-gradient-to-br from-emerald-50 via-white to-teal-100/70 dark:from-emerald-950/40 dark:via-slate-900/40 dark:to-teal-900/20 border-emerald-200/80 dark:border-emerald-800/50', acento: 'bg-emerald-500', label: 'text-emerald-700 dark:text-emerald-300', monto: 'text-emerald-950 dark:text-emerald-50' },
+            EUR: { card: 'bg-gradient-to-br from-indigo-50 via-white to-blue-100/70 dark:from-indigo-950/40 dark:via-slate-900/40 dark:to-blue-900/20 border-indigo-200/80 dark:border-indigo-800/50', acento: 'bg-indigo-500', label: 'text-indigo-700 dark:text-indigo-300', monto: 'text-indigo-950 dark:text-indigo-50' },
+            USDT:{ card: 'bg-gradient-to-br from-cyan-50 via-white to-sky-100/70 dark:from-cyan-950/40 dark:via-slate-900/40 dark:to-sky-900/20 border-cyan-200/80 dark:border-cyan-800/50', acento: 'bg-cyan-500', label: 'text-cyan-700 dark:text-cyan-300', monto: 'text-cyan-950 dark:text-cyan-50' },
+            AJU: { card: 'bg-gradient-to-br from-amber-50 via-white to-orange-100/70 dark:from-amber-950/40 dark:via-slate-900/40 dark:to-orange-900/20 border-amber-200/80 dark:border-amber-800/50', acento: 'bg-amber-500', label: 'text-amber-700 dark:text-amber-300', monto: 'text-amber-950 dark:text-amber-50' },
           };
           const st = estilos[r.id] || estilos.USD;
+          const seleccionable = !!r.tasa && puedeCambiarTasa;
+          const activaCobro = tasaCobro === r.id;
           return (
-          <div key={r.id} className={`relative overflow-hidden rounded-2xl border p-4 shadow-sm ${st.card}`}>
-            <div className={`absolute -right-3 -top-3 h-20 w-20 rounded-full ${st.acento} opacity-[0.07]`} />
-            <div className={`absolute right-6 -bottom-5 h-16 w-16 rounded-full ${st.acento} opacity-[0.05]`} />
-            <div className="relative flex items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className={`inline-block h-2 w-2 rounded-full ${st.acento}`} />
-                  <p className={`text-[11px] font-black uppercase tracking-wider ${st.label}`}>{r.label}</p>
+          <div
+            key={r.id}
+            onClick={seleccionable ? () => seleccionarTasaCobro(r.id) : undefined}
+            onKeyDown={seleccionable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); seleccionarTasaCobro(r.id); } } : undefined}
+            role={seleccionable ? 'button' : undefined}
+            tabIndex={seleccionable ? 0 : undefined}
+            title={seleccionable ? `Usar ${r.label} como tasa de cobro` : ''}
+            className={`relative overflow-hidden rounded-xl border p-3 shadow-sm ${st.card} ${seleccionable ? 'cursor-pointer transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-400/40' : ''} ${activaCobro ? 'ring-2 ring-indigo-400/60' : ''}`}
+          >
+            <div className={`absolute -right-3 -top-3 h-14 w-14 rounded-full ${st.acento} opacity-[0.07]`} />
+            <div className="relative flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className={`inline-block h-1.5 w-1.5 rounded-full ${st.acento}`} />
+                  <p className={`truncate text-[10px] font-black uppercase tracking-wider ${st.label}`}>{r.label}</p>
                 </div>
-                <p className={`mt-2 text-2xl font-black ${st.monto}`}>
-                  <span className="text-base mr-1 font-bold opacity-70">Bs</span>{fmtMonto(r.tasa)}
+                <p className={`mt-1.5 text-xl font-black leading-tight ${st.monto}`}>
+                  <span className="mr-1 text-sm font-bold opacity-70">Bs</span>{fmtMonto(r.tasa)}
                 </p>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">por 1 {r.id === 'AJU' ? 'unidad' : r.id}</p>
+                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">por 1 {r.id === 'AJU' ? 'unidad' : r.id}</p>
               </div>
-              {r.tasa ? (
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${r.es_del_dia ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'}`}>
-                  {r.es_del_dia ? 'Del día' : 'Anterior'}
-                </span>
-              ) : null}
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                {r.tasa ? (
+                  <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${r.es_del_dia ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'}`}>
+                    {r.es_del_dia ? 'Del día' : 'Anterior'}
+                  </span>
+                ) : null}
+                {activaCobro ? (
+                  <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">
+                    Tasa de cobro
+                  </span>
+                ) : null}
+              </div>
             </div>
-            <div className="relative mt-4 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-              <span>{r.tasa ? `${FUENTE_LABEL[r.fuente] || r.fuente} · ${fmtFecha(r.vigente_desde)}` : 'Sin tasa registrada'}</span>
-              <Boton tamano="sm" variante="info" icono="refrescar" onClick={() => abrirCrear(r.id)}>{r.tasa ? 'Actualizar' : 'Registrar'}</Boton>
+            <div className="relative mt-3 flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
+              <span className="min-w-0 truncate">{r.tasa ? `${FUENTE_LABEL[r.fuente] || r.fuente} · ${fmtFecha(r.vigente_desde)}` : 'Sin tasa registrada'}</span>
+              <Boton tamano="sm" variante="info" icono="refrescar" onClick={(e) => { e.stopPropagation(); abrirCrear(r.id); }}>{r.tasa ? 'Actualizar' : 'Registrar'}</Boton>
             </div>
           </div>
           );

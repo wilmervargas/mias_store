@@ -373,7 +373,7 @@ export default function Tienda({ modoVenta = false, clienteVenta = null, onClien
                         </h3>
                         <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-plum-400 dark:text-cream-200/55">
                           {prod.categoria || 'General'}
-                          {prod.modelo && prod.modelo !== 'Sin modelo' ? ` ? ${prod.modelo}` : ''}
+                          {prod.modelo && prod.modelo !== 'Sin modelo' ? ` · ${prod.modelo}` : ''}
                         </p>
                       </div>
 

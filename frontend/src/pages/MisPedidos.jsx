@@ -172,7 +172,7 @@ export default function MisPedidos() {
       <div>
         <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-blush-500 dark:text-blush-300">Mi cuenta</p>
         <h1 className="mt-2 font-display text-3xl font-semibold text-plum-800 dark:text-cream-50">Mis pedidos</h1>
-        <p className="mt-1 text-sm text-plum-500 dark:text-cream-200/70">{cliente?.nombre} ? {cliente?.email}</p>
+        <p className="mt-1 text-sm text-plum-500 dark:text-cream-200/70">{cliente?.nombre} · {cliente?.email}</p>
       </div>
 
       {msg && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">{msg}</div>}
@@ -298,7 +298,7 @@ export default function MisPedidos() {
                   <div className="grid grid-cols-2 gap-2">
                     <select value={pago.tipo_persona} onChange={(e) => setPago({ ...pago, tipo_persona: e.target.value })} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50">
                       <option value="natural">Persona natural</option>
-                      <option value="comercio">Comercio / Jur?dica</option>
+                      <option value="comercio">Comercio / Jurídica</option>
                     </select>
                     <input value={pago.cedula} onChange={(e) => setPago({ ...pago, cedula: e.target.value })} placeholder={pago.tipo_persona === 'comercio' ? 'J-12345678-9' : 'V-12345678'} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
                   </div>

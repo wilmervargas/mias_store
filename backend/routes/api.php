@@ -539,6 +539,10 @@ if (($metodo === 'PUT' || $metodo === 'POST') && ($url === 'empresa' || $url ===
     $ctrlEmp->guardar();
     exit;
 }
+if (($metodo === 'PUT' || $metodo === 'POST') && ($url === 'empresa/tasa-cobro' || $url === 'api/empresa/tasa-cobro')) {
+    $ctrlEmp->guardarTasaCobro();
+    exit;
+}
 if ($metodo === 'POST' && ($url === 'empresa/logo' || $url === 'api/empresa/logo')) {
     $ctrlEmp->subirLogo();
     exit;

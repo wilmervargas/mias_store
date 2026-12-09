@@ -216,7 +216,7 @@ class ClienteAuthController
     {
         $base = getenv('WHATSAPP_WS_URL') ?: 'http://127.0.0.1:3001';
         $url = rtrim($base, '/') . '/api/whatsapp/send';
-        $payload = json_encode(['to' => $telefono, 'message' => $mensaje], JSON_UNESCAPED_UNICODE);
+        $payload = json_encode(['to' => $telefono, 'message' => $mensaje], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,

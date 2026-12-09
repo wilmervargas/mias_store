@@ -48,7 +48,7 @@ class ClienteController
             if ($e->getCode() === '23000' || str_contains($e->getMessage(), 'Duplicate')) {
                 $raw = $e->getMessage();
                 if (stripos($raw, 'email') !== false) responder(false, 'Ya existe un cliente con ese correo electrónico.', 409);
-                if (stripos($raw, 'codigo') !== false || stripos($raw, 'c�digo') !== false) responder(false, 'Ya existe un cliente con ese código.', 409);
+                if (stripos($raw, 'codigo') !== false || stripos($raw, 'código') !== false) responder(false, 'Ya existe un cliente con ese código.', 409);
                 responder(false, 'Conflicto de datos: el código o el correo ya está en uso por otro cliente.', 409);
             }
             responder(false, 'Error al crear cliente: ' . $e->getMessage(), 500);

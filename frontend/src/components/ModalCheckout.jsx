@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 
 const inputCls = 'w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm text-plum-800 outline-none transition placeholder:text-plum-400/70 focus:border-blush-400 focus:ring-4 focus:ring-blush-300/20 dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50';
 
-const TIPOS_ENTREGA = ['Local', 'Delivery Gratis', 'Delivery Pago', 'Encomienda', 'Punto de Encuentro', 'Otro'];
+const TIPOS_ENTREGA = ['Local', 'En Mano', 'En Puerta', 'Delivery Gratis', 'Delivery Pago', 'Encomienda', 'Punto de Encuentro', 'Otro'];
 const FORMAS_PAGO = [
   { value: 'transferencia', label: 'Transferencia' },
   { value: 'pago_movil', label: 'Pago movil' },
@@ -44,10 +44,13 @@ const BANCOS = [
 
 export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVenta = false, clienteVenta = null }) {
   const { carrito, totalPrecio, vaciarCarrito } = useCarrito();
-  const { lista: tasasLista } = useTasas();
+  const { lista: tasasLista, tasaActual } = useTasas();
   const { cliente: clienteSesion } = useAuth();
   const cliente = modoVenta ? clienteVenta : clienteSesion;
-  const tasaEuro = useMemo(() => tasasLista.find((t) => t.id === 'EUR') || null, [tasasLista]);
+  const tasaCobroSeleccionada = useMemo(() => {
+    const id = String(tasaActual?.id || 'EUR').toUpperCase();
+    return tasasLista.find((t) => t.id === id) || tasasLista.find((t) => t.id === 'EUR') || null;
+  }, [tasasLista, tasaActual]);
   const [paso, setPaso] = useState(1);
   const [cotizando, setCotizando] = useState(false);
   const [cotizacion, setCotizacion] = useState(null);
@@ -121,7 +124,7 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
   const giftcardMonto = giftcardPct > 0 ? Math.round((totalBruto * (giftcardPct / 100)) * 100) / 100 : 0;
   const total = Math.max(0, Math.round((totalBruto - giftcardMonto) * 100) / 100);
   const items = cotizacion?.items?.length ? cotizacion.items : carrito;
-  const requiereDireccion = form.tipo_entrega !== 'Local';
+  const requiereDireccion = !['Local', 'En Mano'].includes(form.tipo_entrega);
   const requiereReferencia = form.forma_pago !== 'efectivo';
   const puedeCredito = modoVenta ? !!clienteVenta?.id : Number(cliente?.credito_aprobado) === 1;
   const maxCuotas = Math.max(1, Number((modoVenta ? (clienteVenta?.max_cuotas_credito ?? 1) : (cliente?.max_cuotas_credito ?? 1)) || 1));
@@ -152,8 +155,9 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
     if (!carrito.length) return setError('El carrito esta vacio.');
 
     setEnviando(true);
-    // Tasa de cobro referencial/fija: Euro (de contado se calcula en base al Euro).
-    const tasaCobro = tasaEuro;
+    // Tasa de cobro seleccionada por la tienda (configurable por admin/vendedor/operador).
+    const tasaCobro = tasaCobroSeleccionada || tasasLista.find((t) => t.id === 'EUR') || null;
+    const monedaTasa = String(tasaCobro?.id || 'EUR').toUpperCase();
     const payload = {
       items: carrito.map((i) => ({ producto_id: i.id, cantidad: i.cantidad })),
       tipo_entrega: form.tipo_entrega,
@@ -171,8 +175,8 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
       referencia: esCredito ? '' : form.referencia,
       fecha_pago: esCredito ? '' : form.fecha_pago,
       notas_pago: esCredito ? '' : form.notas_pago,
-      moneda: 'EUR',
-      modo_tasa: 'eur_bcv',
+      moneda: monedaTasa,
+      modo_tasa: monedaTasa.toLowerCase(),
       tasa_cambio: Number(tasaCobro?.tasa || 1),
     };
     if (modoVenta && clienteVenta?.id) payload.cliente_id = clienteVenta.id;
@@ -191,9 +195,15 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
       res = await api.post(endpoint, payload);
     }
 
+    if (!res?.success) {
+      setEnviando(false);
+      return setError(res?.error || 'No se pudo completar el pedido.');
+    }
+
+    const pedidoCreado = res.datos?.pedido || res.datos || null;
+
     setEnviando(false);
-    if (!res?.success) return setError(res?.error || 'No se pudo completar el pedido.');
-    setExito(res.datos?.pedido || res.datos);
+    setExito(pedidoCreado || {});
     vaciarCarrito();
   };
 
@@ -226,18 +236,20 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
               <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-100 text-3xl">OK</div>
               <p className="text-lg font-semibold text-plum-800 dark:text-cream-50">Pedido {exito.numero_pedido || `#${exito.id}`} creado</p>
               <p className="text-sm text-plum-500 dark:text-cream-200/70">
-                {String(exito.tipo_pago || '').toLowerCase() === 'credito'
-                  ? 'Tu pedido a credito fue registrado. Puedes ver el detalle en Mis pedidos.'
-                  : 'Tu pago quedo registrado como pendiente de verificacion. La tienda lo confirmara.'}
+                {modoVenta
+                  ? 'Pedido registrado. Ve a Pedidos para procesarlo y luego confirmar la entrega.'
+                  : (String(exito.tipo_pago || '').toLowerCase() === 'credito'
+                    ? 'Tu pedido a crédito fue registrado. Puedes ver el detalle en Mis pedidos.'
+                    : 'Tu pago quedó registrado como pendiente de verificación. La tienda lo confirmará.')}
               </p>
               <div className="rounded-2xl bg-cream-100/80 p-4 text-left text-sm dark:bg-plum-900/40">
                 <p><span className="text-plum-500">Total:</span> <b className="text-plum-800 dark:text-cream-50">{formatearUSD(exito.total)}</b></p>
                 <p><span className="text-plum-500">Entrega:</span> {exito.tipo_entrega || 'Local'}</p>
-                <p><span className="text-plum-500">Tipo:</span> {String(exito.tipo_pago || (esCredito ? 'credito' : 'contado')).toLowerCase() === 'credito' ? 'Credito' : 'Contado'}</p>
+                <p><span className="text-plum-500">Tipo:</span> {String(exito.tipo_pago || (esCredito ? 'credito' : 'contado')).toLowerCase() === 'credito' ? 'Crédito' : 'Contado'}</p>
               </div>
               <div className="flex gap-2">
                 <button onClick={onCerrar} className="flex-1 rounded-full border border-cream-200 bg-white/80 px-4 py-3 text-xs font-bold uppercase tracking-wide text-plum-700 dark:border-plum-700 dark:bg-plum-900/40 dark:text-cream-100">Seguir viendo</button>
-                <button onClick={() => { onCerrar(); onVerPedidos?.(); }} className="flex-1 rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white">Ver mis pedidos</button>
+                <button onClick={() => { onCerrar(); onVerPedidos?.(); }} className="flex-1 rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white">{modoVenta ? 'Ir a pedidos' : 'Ver mis pedidos'}</button>
               </div>
             </div>
           ) : (

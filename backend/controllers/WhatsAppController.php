@@ -42,7 +42,7 @@ class WhatsAppController
         ];
 
         if ($payload !== null) {
-            $json = json_encode($payload, JSON_UNESCAPED_UNICODE);
+            $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
             if ($json === false) {
                 $json = '{}';
             }

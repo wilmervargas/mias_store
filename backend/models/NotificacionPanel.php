@@ -48,7 +48,7 @@ class NotificacionPanel
             ':tipo' => $tipo,
             ':titulo' => $titulo,
             ':mensaje' => $mensaje,
-            ':data_json' => $data ? json_encode($data, JSON_UNESCAPED_UNICODE) : null,
+            ':data_json' => $data ? json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) : null,
         ]);
         $id = (int) $db->lastInsertId();
         return self::obtener($id);

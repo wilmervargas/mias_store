@@ -105,10 +105,10 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
 
     const ok = await confirmar({
       titulo: 'Desactivar marca',
-      mensaje: `Â¿Deseas desactivar la marca "${marca.nombre}"?`,
+      mensaje: `¿Deseas desactivar la marca "${marca.nombre}"?`,
       variante: 'advertencia',
-      textoConfirmar: 'SÃ­, desactivar',
-      detalle: ['DejarÃ¡ de mostrarse en la tienda.', 'PodrÃ¡s reactivarla mÃ¡s adelante.'],
+      textoConfirmar: 'Sí, desactivar',
+      detalle: ['Dejará de mostrarse en la tienda.', 'Podrás reactivarla más adelante.'],
     });
     if (!ok) return;
 
@@ -124,9 +124,9 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
   const reactivar = async (marca) => {
     const ok = await confirmar({
       titulo: 'Reactivar marca',
-      mensaje: `Â¿Deseas reactivar la marca "${marca.nombre}"?`,
+      mensaje: `¿Deseas reactivar la marca "${marca.nombre}"?`,
       variante: 'exito',
-      textoConfirmar: 'SÃ­, reactivar',
+      textoConfirmar: 'Sí, reactivar',
     });
     if (!ok) return;
 
@@ -147,14 +147,14 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
 
     const ok = await confirmar({
       titulo: 'Eliminar marca definitivamente',
-      mensaje: `Esta acciÃ³n eliminarÃ¡ la marca "${marca.nombre}" de forma permanente.`,
+      mensaje: `Esta acción eliminará la marca "${marca.nombre}" de forma permanente.`,
       variante: 'peligro',
-      textoConfirmar: 'SÃ­, eliminar',
+      textoConfirmar: 'Sí, eliminar',
       detalle: [
         'No se puede deshacer.',
         'Solo se permite porque no tiene productos ni modelos vinculados.',
       ],
-      checkLabel: 'Entiendo que esta acciÃ³n es permanente y no se puede deshacer.',
+      checkLabel: 'Entiendo que esta acción es permanente y no se puede deshacer.',
     });
     if (!ok) return;
 
@@ -192,7 +192,7 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
       { header: 'Estatus', valor: (r) => Number(r.idestatus) === 1 ? 'Activo' : 'Inactivo' },
     ];
     const filtrosRep = [];
-    if (filtros.q) filtrosRep.push({ label: 'BÃºsqueda', value: filtros.q });
+    if (filtros.q) filtrosRep.push({ label: 'Búsqueda', value: filtros.q });
     if (filtros.estatus !== '') filtrosRep.push({ label: 'Estatus', value: filtros.estatus === '1' ? 'Activo' : 'Inactivo' });
     const opts = { nombre: 'reporte_marcas', titulo: 'Reporte de Marcas', filtros: filtrosRep, columnas: cols, filas: marcas };
     if (tipo === 'excel') await exportarExcel({ ...opts, hoja: 'Marcas' });
@@ -276,7 +276,7 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
                       variante="advertencia"
                       icono="poder"
                       disabled={!marca.puede_desactivar}
-                      title={!marca.puede_desactivar ? 'Tiene productos vinculados. ReasÃ­gnalos primero.' : undefined}
+                      title={!marca.puede_desactivar ? 'Tiene productos vinculados. Reasígnalos primero.' : undefined}
                       onClick={() => desactivar(marca)}
                      aria-label="Desactivar"></Boton>
                   ) : (
@@ -301,7 +301,7 @@ const CrudMarcas = forwardRef(({ embebido = false }, ref) => {
       {modalAbierto && (
         <Modal
           titulo={marcaEditar ? 'Editar marca' : 'Nueva marca'}
-          subtitulo={marcaEditar ? `ID #${marcaEditar.id}` : 'Registra una marca en el catÃ¡logo'}
+          subtitulo={marcaEditar ? `ID #${marcaEditar.id}` : 'Registra una marca en el catálogo'}
           icono="marca"
           onClose={() => setModalAbierto(false)}
           footer={

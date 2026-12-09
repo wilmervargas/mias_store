@@ -242,10 +242,10 @@ class ClientePedidoController
             if ($comprobante) $pago['comprobante'] = $comprobante;
             $deuda = DeudaCobro::registrarPago($deudaId, $pago);
 
-            // Notificar a administraci?n por WhatsApp (best-effort).
+            // Notificar a administración por WhatsApp (best-effort).
             $this->notificarConfirmacionPagoAdmin($pedidoId, $clienteId, $pago, (float) ($pedido['total'] ?? $monto));
 
-            responder(true, ['mensaje' => 'Pago/confirmaci??n registrado. Ser? verificado por la tienda.', 'pago' => $deuda], 201);
+            responder(true, ['mensaje' => 'Pago/confirmación registrado. Será verificado por la tienda.', 'pago' => $deuda], 201);
         } catch (Throwable $e) {
             responder(false, 'No se pudo registrar el pago: ' . $e->getMessage(), 500);
         }
@@ -413,7 +413,7 @@ class ClientePedidoController
     {
         $base = getenv('WHATSAPP_WS_URL') ?: 'http://127.0.0.1:3001';
         $url = rtrim($base, '/') . '/api/whatsapp/send';
-        $payload = json_encode(['to' => $telefono, 'message' => $mensaje], JSON_UNESCAPED_UNICODE);
+        $payload = json_encode(['to' => $telefono, 'message' => $mensaje], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,

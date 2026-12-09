@@ -97,7 +97,7 @@ async function startConnection() {
       void handleConnectionUpdate(socket, update);
     });
 
-    console.log('[INFO] Iniciando conexion con WhatsApp...');
+    console.log('[INFO] Iniciando conexión con WhatsApp...');
   } catch (error) {
     lastError = error.message;
     connectionState = 'close';
@@ -128,7 +128,7 @@ async function handleConnectionUpdate(socket, update) {
     if (sock === socket) {
       qrcodeTerminal.generate(qr, { small: true });
       console.log(
-        '\n[QR] Escanea este codigo en WhatsApp > Dispositivos vinculados > Vincular un dispositivo.\n'
+        '\n[QR] Escanea este código en WhatsApp > Dispositivos vinculados > Vincular un dispositivo.\n'
       );
     }
   }
@@ -259,6 +259,12 @@ app.use(
 );
 app.use(express.json({ limit: '1mb' }));
 
+// Todas las respuestas del servicio son JSON en UTF-8 (acentos y emojis).
+app.use((_req, res, next) => {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  next();
+});
+
 app.get('/', (_req, res) => {
   res.json({
     name: 'whatsapp-test-server',
@@ -295,18 +301,18 @@ app.post('/api/whatsapp/send', async (req, res) => {
     return res.status(400).json({
       success: false,
       error:
-        'Numero de destino invalido. Usa formato internacional y solo digitos (ej: 584144979139).',
+        'Número de destino inválido. Usa formato internacional y solo dígitos (ej: 584144979139).',
     });
   }
 
   if (typeof message !== 'string' || !message.trim()) {
-    return res.status(400).json({ success: false, error: 'El mensaje no puede estar vacio.' });
+    return res.status(400).json({ success: false, error: 'El mensaje no puede estar vacío.' });
   }
 
   if (connectionState !== 'open' || !sock) {
     return res.status(409).json({
       success: false,
-      error: 'WhatsApp no esta conectado. Vincula el dispositivo escaneando el codigo QR.',
+      error: 'WhatsApp no está conectado. Vincula el dispositivo escaneando el código QR.',
     });
   }
 
@@ -322,7 +328,7 @@ app.post('/api/whatsapp/send', async (req, res) => {
       if (!found?.exists) {
         return res.status(404).json({
           success: false,
-          error: `El numero ${phone} no esta registrado en WhatsApp.`,
+          error: `El número ${phone} no está registrado en WhatsApp.`,
         });
       }
 
@@ -387,7 +393,7 @@ app.post('/api/whatsapp/logout', async (_req, res) => {
 
     return res.json({
       success: true,
-      message: 'Sesion eliminada. En unos segundos aparecera un nuevo codigo QR.',
+      message: 'Sesión eliminada. En unos segundos aparecerá un nuevo código QR.',
     });
   } catch (error) {
     console.error('[ERROR] Fallo al cerrar sesion:', error);

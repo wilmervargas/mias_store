@@ -31,6 +31,10 @@ function responder(bool $success, mixed $contenido, int $codigo = 200): void
     http_response_code($codigo);
     header('Content-Type: application/json; charset=utf-8');
 
+    // JSON_INVALID_UTF8_SUBSTITUTE evita que una respuesta quede vacia si
+    // algun dato heredado trae bytes que no son UTF-8 valido.
+    $opcionesJson = JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
+
     if ($success) {
         $respuesta = [
             'success' => true,
@@ -42,7 +46,7 @@ function responder(bool $success, mixed $contenido, int $codigo = 200): void
             $respuesta['total'] = count($contenido);
         }
 
-        echo json_encode($respuesta, JSON_UNESCAPED_UNICODE);
+        echo json_encode($respuesta, $opcionesJson);
     } else {
         // Si recibimos varios errores de validacion, mostramos el primero y la lista completa
         $mensaje = is_array($contenido) ? implode(' | ', $contenido) : (string) $contenido;
@@ -51,7 +55,7 @@ function responder(bool $success, mixed $contenido, int $codigo = 200): void
             'success' => false,
             'error'   => $mensaje,
             'errores' => is_array($contenido) ? $contenido : [],
-        ], JSON_UNESCAPED_UNICODE);
+        ], $opcionesJson);
     }
 
     exit; // Una respuesta por peticion.

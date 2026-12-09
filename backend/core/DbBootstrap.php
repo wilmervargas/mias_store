@@ -95,6 +95,79 @@ class DbBootstrap
     private static bool $ubicacionesVerificadas = false;
 
     /**
+     * Normaliza la BD y sus columnas a utf8mb4 / utf8mb4_general_ci.
+     * - Evita tablas con utf8 (3 bytes) que no admiten emojis.
+     * - Corrige bases creadas con utf8mb4_unicode_ci u otros cotejamientos.
+     * La comprobacion es una consulta ligera; solo altera si hay diferencias.
+     */
+    public static function asegurarCollation(PDO $db, string $dbName): void
+    {
+        try {
+            $db->exec("ALTER DATABASE `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
+
+            $stmt = $db->prepare(
+                "SELECT COUNT(*) FROM information_schema.COLUMNS
+                 WHERE TABLE_SCHEMA = ? AND COLLATION_NAME IS NOT NULL
+                   AND COLLATION_NAME <> 'utf8mb4_general_ci'"
+            );
+            $stmt->execute([$dbName]);
+            $columnasMal = (int) $stmt->fetchColumn();
+
+            $stmt = $db->prepare(
+                "SELECT COUNT(*) FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'
+                   AND TABLE_COLLATION <> 'utf8mb4_general_ci'"
+            );
+            $stmt->execute([$dbName]);
+            $tablasMal = (int) $stmt->fetchColumn();
+
+            if ($columnasMal === 0 && $tablasMal === 0) {
+                return;
+            }
+
+            $tablas = $db->query(
+                "SELECT TABLE_NAME FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = " . $db->quote($dbName) . " AND TABLE_TYPE = 'BASE TABLE'"
+            )->fetchAll(PDO::FETCH_COLUMN);
+
+            $db->exec('SET FOREIGN_KEY_CHECKS = 0');
+            try {
+                foreach ($tablas as $tabla) {
+                    $stmt = $db->prepare(
+                        "SELECT TABLE_COLLATION FROM information_schema.TABLES
+                         WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?"
+                    );
+                    $stmt->execute([$dbName, $tabla]);
+                    $collationTabla = (string) $stmt->fetchColumn();
+
+                    $stmt = $db->prepare(
+                        "SELECT COUNT(*) FROM information_schema.COLUMNS
+                         WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLLATION_NAME IS NOT NULL
+                           AND COLLATION_NAME <> 'utf8mb4_general_ci'"
+                    );
+                    $stmt->execute([$dbName, $tabla]);
+                    $columnasMal = (int) $stmt->fetchColumn();
+
+                    if ($collationTabla === 'utf8mb4_general_ci' && $columnasMal === 0) {
+                        continue;
+                    }
+                    $seguro = str_replace('`', '``', (string) $tabla);
+                    $db->exec("ALTER TABLE `{$seguro}` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
+                }
+            } finally {
+                $db->exec('SET FOREIGN_KEY_CHECKS = 1');
+            }
+        } catch (Throwable $e) {
+            try {
+                $db->exec('SET FOREIGN_KEY_CHECKS = 1');
+            } catch (Throwable $ignorado) {
+                // sin accion
+            }
+            error_log('[DbBootstrap] asegurarCollation: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Migracion ligera e idempotente del modulo de ubicaciones.
      * Convierte el antiguo arbol (padre_id) en campos planos por nivel. La
      * ubicacion General de cada almacen se normaliza si existe, pero no se

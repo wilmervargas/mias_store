@@ -208,7 +208,7 @@ class TasaCambio
         try {
             $body = json_encode([
                 'query' => 'query { getCountryConversions(payload:{countryCode:"VE"}) { baseCurrency{code} conversionRates { baseValue rateValue official type rateCurrency{code} } } }'
-            ], JSON_UNESCAPED_UNICODE);
+            ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
             $ctx = stream_context_create(['http' => ['method' => 'POST', 'timeout' => 8, 'ignore_errors' => true, 'header' => "Content-Type: application/json\r\nAccept: application/json\r\n", 'content' => $body]]);
             $raw = @file_get_contents('https://api.alcambio.app/graphql', false, $ctx);
             if ($raw === false && function_exists('curl_init')) {

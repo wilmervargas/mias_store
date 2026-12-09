@@ -133,12 +133,14 @@ export default function Header({ vista = 'tienda', onCambiarVista, modoVenta = f
             <button
               type="button"
               onClick={() => setCarritoAbierto(true)}
-              className="relative grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-blush-500 to-blush-400 text-white shadow-lg shadow-blush-500/25 transition hover:-translate-y-0.5"
+              className="relative grid h-10 w-10 place-items-center rounded-full border border-cream-200 bg-white/80 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 dark:border-plum-700 dark:bg-plum-800/70"
               title="Abrir carrito"
               aria-label="Abrir carrito"
             >
-              <span className="text-base">🛒</span>
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-cream-50 bg-plum-800 px-1 text-[10px] font-bold text-cream-50 dark:border-plum-900">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" className="h-5 w-5 text-amber-500 dark:text-amber-400" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
+              </svg>
+              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-cream-50 bg-orange-500 px-1 text-[10px] font-bold text-white dark:border-plum-900">
                 {totalArticulos}
               </span>
             </button>

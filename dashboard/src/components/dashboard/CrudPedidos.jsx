@@ -1031,6 +1031,7 @@ export default function CrudPedidos() {
             <Campo label="Tipo de entrega">
               <Select value={entregarTipo} onChange={(e) => setEntregarTipo(e.target.value)}>
                 <option value="Local">Local</option>
+                <option value="En Mano">En Mano</option>
                 <option value="En Puerta">En Puerta</option>
                 <option value="Delivery Gratis">Delivery Gratis</option>
                 <option value="Delivery Pago">Delivery Pago</option>

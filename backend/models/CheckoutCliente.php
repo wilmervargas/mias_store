@@ -120,15 +120,15 @@ class CheckoutCliente
 
         $cotizacion = self::cotizar($carrito);
         $tipoEntrega = trim((string) ($datos['tipo_entrega'] ?? 'Local'));
-        $tiposEntrega = ['Local', 'Delivery Gratis', 'Delivery Pago', 'Encomienda', 'Punto de Encuentro', 'Otro'];
+        $tiposEntrega = ['Local', 'En Mano', 'En Puerta', 'Delivery Gratis', 'Delivery Pago', 'Encomienda', 'Punto de Encuentro', 'Otro'];
         if (!in_array($tipoEntrega, $tiposEntrega, true)) $tipoEntrega = 'Local';
-        $esDelivery = $tipoEntrega !== 'Local' ? 1 : 0;
+        $esDelivery = !in_array($tipoEntrega, ['Local', 'En Mano'], true) ? 1 : 0;
 
         $direccion = trim((string) ($datos['direccion_envio'] ?? ''));
         $telefono = trim((string) ($datos['telefono'] ?? ''));
         $notaCliente = trim((string) ($datos['notas'] ?? $datos['observaciones'] ?? ''));
 
-        if ($tipoEntrega !== 'Local' && $direccion === '') {
+        if (!in_array($tipoEntrega, ['Local', 'En Mano'], true) && $direccion === '') {
             throw new InvalidArgumentException('Indica la dirección o referencia de entrega.');
         }
 

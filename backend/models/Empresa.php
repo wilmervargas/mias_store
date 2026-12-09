@@ -39,6 +39,7 @@ class Empresa
         $eslogan = trim((string) ($entrada['eslogan'] ?? ''));
         $logo = trim((string) ($entrada['logo'] ?? $actual['logo'] ?? ''));
         $monedaBase = strtoupper(trim((string) ($entrada['moneda_base'] ?? 'USD')));
+        $tasaCobro = self::normalizarTasaCobro($entrada['tasa_cobro'] ?? $actual['tasa_cobro'] ?? 'EUR');
         $iva = self::decimal($entrada['iva_rate'] ?? 16.00);
         $igtf = self::decimal($entrada['igtf_rate'] ?? 0.00);
 
@@ -64,9 +65,9 @@ class Empresa
         $telefonoPrincipal = $telefonos[0] ?? '';
 
         $sql = "INSERT INTO empresa
-            (id, razon_social, nombre_comercial, rif, representante, direccion, telefono, telefonos, email, eslogan, logo, moneda_base, iva_rate, igtf_rate)
+            (id, razon_social, nombre_comercial, rif, representante, direccion, telefono, telefonos, email, eslogan, logo, moneda_base, tasa_cobro, iva_rate, igtf_rate)
             VALUES
-            (:id, :razon_social, :nombre_comercial, :rif, :representante, :direccion, :telefono, :telefonos, :email, :eslogan, :logo, :moneda_base, :iva_rate, :igtf_rate)
+            (:id, :razon_social, :nombre_comercial, :rif, :representante, :direccion, :telefono, :telefonos, :email, :eslogan, :logo, :moneda_base, :tasa_cobro, :iva_rate, :igtf_rate)
             ON DUPLICATE KEY UPDATE
             razon_social = VALUES(razon_social),
             nombre_comercial = VALUES(nombre_comercial),
@@ -79,6 +80,7 @@ class Empresa
             eslogan = VALUES(eslogan),
             logo = VALUES(logo),
             moneda_base = VALUES(moneda_base),
+            tasa_cobro = VALUES(tasa_cobro),
             iva_rate = VALUES(iva_rate),
             igtf_rate = VALUES(igtf_rate)";
 
@@ -91,11 +93,12 @@ class Empresa
             ':representante' => $representante,
             ':direccion' => $direccion,
             ':telefono' => $telefonoPrincipal,
-            ':telefonos' => json_encode(array_values($telefonos), JSON_UNESCAPED_UNICODE),
+            ':telefonos' => json_encode(array_values($telefonos), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
             ':email' => $email,
             ':eslogan' => $eslogan,
             ':logo' => $logo,
             ':moneda_base' => $monedaBase,
+            ':tasa_cobro' => $tasaCobro,
             ':iva_rate' => $iva,
             ':igtf_rate' => $igtf,
         ]);
@@ -128,6 +131,7 @@ class Empresa
             'eslogan' => '',
             'logo' => '',
             'moneda_base' => 'USD',
+            'tasa_cobro' => 'EUR',
             'iva_rate' => '16.00',
             'igtf_rate' => '0.00',
             'created_at' => null,
@@ -150,6 +154,7 @@ class Empresa
         $fila['iva_rate'] = number_format((float) ($fila['iva_rate'] ?? 16), 2, '.', '');
         $fila['igtf_rate'] = number_format((float) ($fila['igtf_rate'] ?? 0), 2, '.', '');
         $fila['moneda_base'] = strtoupper(trim((string) ($fila['moneda_base'] ?? 'USD'))) ?: 'USD';
+        $fila['tasa_cobro'] = self::normalizarTasaCobro($fila['tasa_cobro'] ?? 'EUR');
         return $fila;
     }
 
@@ -241,6 +246,19 @@ class Empresa
         return number_format($n, 2, '.', '');
     }
 
+    public static function obtenerTasaCobro(): string
+    {
+        $empresa = self::obtener();
+        return self::normalizarTasaCobro($empresa['tasa_cobro'] ?? 'EUR');
+    }
+
+    private static function normalizarTasaCobro(mixed $valor): string
+    {
+        $v = strtoupper(trim((string) $valor));
+        $permitidas = ['USD', 'EUR', 'USDT', 'AJU'];
+        return in_array($v, $permitidas, true) ? $v : 'EUR';
+    }
+
     private static function asegurarTabla(PDO $db): void
     {
         $db->exec(
@@ -257,6 +275,7 @@ class Empresa
                 eslogan varchar(200) NOT NULL DEFAULT '',
                 logo varchar(255) NOT NULL DEFAULT '',
                 moneda_base varchar(3) NOT NULL DEFAULT 'USD',
+                tasa_cobro varchar(10) NOT NULL DEFAULT 'EUR',
                 iva_rate decimal(5,2) NOT NULL DEFAULT 16.00,
                 igtf_rate decimal(5,2) NOT NULL DEFAULT 0.00,
                 created_at timestamp NOT NULL DEFAULT current_timestamp(),
@@ -264,7 +283,17 @@ class Empresa
                 PRIMARY KEY (id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
         );
+        self::asegurarColumnas($db);
         self::asegurarTablasDocumentos($db);
+    }
+
+    private static function asegurarColumnas(PDO $db): void
+    {
+        $stmt = $db->query("SHOW COLUMNS FROM empresa LIKE 'tasa_cobro'");
+        $existe = $stmt && $stmt->fetch();
+        if (!$existe) {
+            $db->exec("ALTER TABLE empresa ADD COLUMN tasa_cobro VARCHAR(10) NOT NULL DEFAULT 'EUR' AFTER moneda_base");
+        }
     }
 
     private static function asegurarTablasDocumentos(PDO $db): void

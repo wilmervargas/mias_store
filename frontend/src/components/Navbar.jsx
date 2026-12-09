@@ -59,7 +59,7 @@ export default function Navbar() {
                             }`}
                     >
                         <span className="text-base">🛒</span>
-                        <span className="text-xs font-bold font-mono bg-indigo-500 text-white px-2 py-0.5 rounded-full">
+                        <span className="text-xs font-bold font-mono bg-orange-500 text-white px-2 py-0.5 rounded-full">
                             {totalArticulos}
                         </span>
                     </button>
