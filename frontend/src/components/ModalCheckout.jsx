@@ -4,6 +4,7 @@ import { formatearUSD } from '../utils/formato';
 import { useCarrito } from '../context/CarritoContext';
 import { useTasas } from '../context/TasasContext';
 import { useAuth } from '../context/AuthContext';
+import { useEmpresa, nombreEmpresa } from '../hooks/useEmpresa';
 
 const inputCls = 'w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm text-plum-800 outline-none transition placeholder:text-plum-400/70 focus:border-blush-400 focus:ring-4 focus:ring-blush-300/20 dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50';
 
@@ -46,6 +47,7 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
   const { carrito, totalPrecio, vaciarCarrito } = useCarrito();
   const { lista: tasasLista, tasaActual } = useTasas();
   const { cliente: clienteSesion } = useAuth();
+  const empresa = useEmpresa();
   const cliente = modoVenta ? clienteVenta : clienteSesion;
   const tasaCobroSeleccionada = useMemo(() => {
     const id = String(tasaActual?.id || 'EUR').toUpperCase();
@@ -58,6 +60,7 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
   const [enviando, setEnviando] = useState(false);
   const [exito, setExito] = useState(null);
   const [comprobante, setComprobante] = useState(null);
+  const [avisoNuevo, setAvisoNuevo] = useState(null); // { telefonos: string[], enviado: boolean, mensaje?: string }
   const [form, setForm] = useState({
     tipo_entrega: 'Local',
     direccion_envio: '',
@@ -79,7 +82,7 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
   useEffect(() => {
     if (!abierto) return;
     const puedeCreditoCliente = modoVenta ? !!cliente?.id : Number(cliente?.credito_aprobado) === 1;
-    setPaso(1); setError(''); setExito(null); setComprobante(null);
+    setPaso(1); setError(''); setExito(null); setComprobante(null); setAvisoNuevo(null);
     setForm({
       tipo_entrega: 'Local',
       direccion_envio: cliente?.direccion || '',
@@ -139,6 +142,52 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
     if (requiereDireccion && !form.direccion_envio.trim()) return 'Indica la direccion o referencia de entrega.';
     if (!form.telefono.trim()) return 'Indica un telefono de contacto.';
     return '';
+  };
+
+  const telefonosEmpresa = useMemo(() => {
+    const lista = Array.isArray(empresa?.telefonos) ? empresa.telefonos.filter(Boolean) : [];
+    if (lista.length) return lista;
+    if (empresa?.telefono) return [String(empresa.telefono)];
+    return [];
+  }, [empresa]);
+
+  const formatearTelefonoVisible = (t) => {
+    const d = String(t || '').replace(/\D/g, '');
+    if (d.startsWith('58') && d.length === 12) return `+${d.slice(0, 2)} ${d.slice(2, 6)} ${d.slice(6)}`;
+    return d ? `+${d}` : '';
+  };
+
+  const continuarDesdeEntrega = async () => {
+    const err = puedeSeguir();
+    if (err) return setError(err);
+    if (esCredito && (Number(form.num_cuotas) < 1 || Number(form.num_cuotas) > maxCuotas)) {
+      return setError(`El numero de cuotas debe estar entre 1 y ${maxCuotas}.`);
+    }
+    setError('');
+
+    // Cliente nuevo (solo checkout cliente, no modo vendedor): mostrar aviso y enviar WhatsApp.
+    const esClienteNuevo = !modoVenta && Number(cliente?.credito_aprobado) !== 1;
+    if (esClienteNuevo) {
+      const nombreTienda = nombreEmpresa(empresa);
+      const tels = telefonosEmpresa.length ? telefonosEmpresa : ['(no registrados)'];
+      // Mostrar el diálogo inmediatamente (no bloquea por fallo de WS)
+      setAvisoNuevo({ telefonos: tels, enviado: false, cargando: true, nombreTienda });
+      try {
+        const res = await api.post('mis-pedidos/aviso-cliente-nuevo', {});
+        const telefonosResp = Array.isArray(res?.datos?.telefonos) && res.datos.telefonos.length ? res.datos.telefonos : tels;
+        setAvisoNuevo({
+          telefonos: telefonosResp,
+          enviado: !!res?.datos?.enviado,
+          cargando: false,
+          nombreTienda,
+        });
+      } catch {
+        setAvisoNuevo({ telefonos: tels, enviado: false, cargando: false, nombreTienda });
+      }
+      return;
+    }
+
+    setPaso(2);
   };
 
   const confirmar = async (e) => {
@@ -325,7 +374,7 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
                     )}
 
 
-                    <button type="button" onClick={() => { const err = puedeSeguir(); if (err) return setError(err); if (esCredito && (Number(form.num_cuotas) < 1 || Number(form.num_cuotas) > maxCuotas)) return setError(`El numero de cuotas debe estar entre 1 y ${maxCuotas}.`); setError(''); setPaso(2); }} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md">{modoVenta ? 'Continuar' : (esCredito ? 'Continuar' : 'Continuar al pago')}</button>
+                    <button type="button" onClick={continuarDesdeEntrega} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md">{modoVenta ? 'Continuar' : (esCredito ? 'Continuar' : 'Continuar al pago')}</button>
                   </>
                 ) : (
                   esCredito ? (
@@ -384,6 +433,57 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
           )}
         </div>
       </div>
+
+      {avisoNuevo && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-plum-900/65 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-[1.75rem] border border-cream-200/80 bg-cream-50/98 p-6 shadow-2xl dark:border-plum-700/70 dark:bg-plum-800/98">
+            <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-amber-100 text-2xl dark:bg-amber-500/15">!</div>
+            <p className="text-center text-[10px] font-bold uppercase tracking-[0.22em] text-blush-500 dark:text-blush-300">Cliente nuevo</p>
+            <h3 className="mt-2 text-center font-display text-2xl font-semibold text-plum-800 dark:text-cream-50">Comunícate con la tienda</h3>
+            <p className="mt-3 text-center text-sm leading-relaxed text-plum-600 dark:text-cream-100/80">
+              Como eres un cliente nuevo, para continuar con tu pedido debes comunicarte con los administradores de <span className="font-semibold text-plum-800 dark:text-cream-50">{avisoNuevo.nombreTienda || nombreEmpresa(empresa)}</span> a través de {avisoNuevo.telefonos.length === 1 ? 'este teléfono' : 'estos teléfonos'}:
+            </p>
+
+            <div className="mt-4 space-y-2">
+              {avisoNuevo.telefonos.map((t, i) => {
+                const limpio = String(t).replace(/\D/g, '');
+                const visible = formatearTelefonoVisible(t);
+                const esPlaceholder = !limpio || visible === '';
+                return esPlaceholder ? (
+                  <div key={i} className="rounded-2xl border border-cream-200 bg-white/80 px-4 py-3 text-center text-sm font-semibold text-plum-700 dark:border-plum-700 dark:bg-plum-900/40 dark:text-cream-100">{String(t)}</div>
+                ) : (
+                  <a
+                    key={i}
+                    href={`https://wa.me/${limpio}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200 dark:hover:bg-emerald-500/20"
+                  >
+                    <span>{visible}</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wide opacity-80">WhatsApp</span>
+                  </a>
+                );
+              })}
+            </div>
+
+            <p className="mt-4 text-center text-[11px] text-plum-400 dark:text-cream-200/55">
+              {avisoNuevo.cargando
+                ? 'Enviando aviso por WhatsApp...'
+                : (avisoNuevo.enviado
+                  ? 'También te enviamos este mensaje por WhatsApp.'
+                  : 'Si ya te contactaste con la tienda, espera a que aprueben tu cuenta para continuar.')}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setAvisoNuevo(null)}
+              className="mt-5 w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md"
+            >
+              Entendido
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

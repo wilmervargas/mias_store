@@ -767,6 +767,10 @@ if ($metodo === 'POST' && ($url === 'mis-pedidos/aviso-carrito' || $url === 'api
     $ctrlClientePedido->avisoCarrito();
     exit;
 }
+if ($metodo === 'POST' && ($url === 'mis-pedidos/aviso-cliente-nuevo' || $url === 'api/mis-pedidos/aviso-cliente-nuevo')) {
+    $ctrlClientePedido->avisoClienteNuevo();
+    exit;
+}
 if ($metodo === 'POST' && ($url === 'mis-pedidos/checkout' || $url === 'api/mis-pedidos/checkout')) {
     $ctrlClientePedido->checkout();
     exit;

@@ -9,6 +9,7 @@ require_once __DIR__ . '/../models/DeudaCobro.php';
 require_once __DIR__ . '/../models/CheckoutCliente.php';
 require_once __DIR__ . '/../models/NotificacionCliente.php';
 require_once __DIR__ . '/../models/NotificacionPanel.php';
+require_once __DIR__ . '/../models/Empresa.php';
 
 class ClientePedidoController
 {
@@ -161,6 +162,68 @@ class ClientePedidoController
             responder(false, $e->getMessage(), 400);
         } catch (Throwable $e) {
             responder(false, 'No se pudo completar el pedido: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Avisa a un cliente NUEVO (sin crédito aprobado) que debe comunicarse con
+     * los administradores de la tienda a través de los teléfonos de la empresa.
+     * Se dispara desde el botón "Continuar al pago" del checkout.
+     */
+    public function avisoClienteNuevo(): void
+    {
+        $clienteId = $this->clienteId();
+        try {
+            $db = Database::conectar();
+            $stmt = $db->prepare("SELECT nombre, telefono, credito_aprobado FROM clientes WHERE id = :id LIMIT 1");
+            $stmt->execute([':id' => $clienteId]);
+            $cliente = $stmt->fetch() ?: [];
+            $nombre = trim((string) ($cliente['nombre'] ?? 'Cliente'));
+            $telCliente = trim((string) ($cliente['telefono'] ?? ''));
+            $esNuevo = (int) ($cliente['credito_aprobado'] ?? 0) !== 1;
+
+            $empresa = Empresa::obtener();
+            $telefonosEmpresa = array_values(array_filter(array_map('strval', $empresa['telefonos'] ?? [])));
+            if (!$telefonosEmpresa && !empty($empresa['telefono'])) {
+                $telefonosEmpresa = [(string) $empresa['telefono']];
+            }
+
+            // Si ya dejó de ser cliente nuevo, no se envía nada.
+            if (!$esNuevo) {
+                responder(true, [
+                    'cliente_nuevo' => false,
+                    'enviado' => false,
+                    'telefonos' => $telefonosEmpresa,
+                ], 200);
+            }
+
+            $nombreEmpresa = trim((string) ($empresa['nombre_comercial'] ?? ''));
+            if ($nombreEmpresa === '') $nombreEmpresa = trim((string) ($empresa['razon_social'] ?? ''));
+            if ($nombreEmpresa === '') $nombreEmpresa = 'la tienda';
+
+            $listaTel = implode(' / ', array_map(static fn($t) => '+' . $t, $telefonosEmpresa));
+            if ($listaTel === '') $listaTel = '(teléfonos no registrados, consúltalos en la página de la tienda)';
+
+            $mensaje = "*{$nombreEmpresa} - Cliente nuevo*\n\n";
+            $mensaje .= "Hola {$nombre}, gracias por tu interés en comprar con nosotros.\n\n";
+            $mensaje .= "Como eres un cliente nuevo, para continuar con tu pedido comunícate con los administradores de la tienda a través de los siguientes teléfonos:\n";
+            $mensaje .= "{$listaTel}\n\n";
+            $mensaje .= "Ellos te ayudarán a completar tu compra.";
+
+            $enviado = false;
+            if ($telCliente !== '') {
+                $res = $this->enviarWhatsApp($telCliente, $mensaje);
+                $enviado = (bool) ($res['ok'] ?? false);
+            }
+
+            responder(true, [
+                'cliente_nuevo' => true,
+                'enviado' => $enviado,
+                'telefonos' => $telefonosEmpresa,
+                'mensaje' => $mensaje,
+            ], 200);
+        } catch (Throwable $e) {
+            responder(false, 'No se pudo enviar el aviso al cliente: ' . $e->getMessage(), 500);
         }
     }
 
