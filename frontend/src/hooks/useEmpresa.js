@@ -6,8 +6,8 @@ let inflight = null;
 
 const URL_EMPRESA = `${API_URL}empresa`;
 
-function cargarEmpresa() {
-  if (cache) return Promise.resolve(cache);
+function cargarEmpresa(forzar = false) {
+  if (!forzar && cache) return Promise.resolve(cache);
   if (!inflight) {
     inflight = fetch(URL_EMPRESA)
       .then((r) => r.json())
@@ -26,8 +26,20 @@ export function useEmpresa() {
 
   useEffect(() => {
     let vivo = true;
-    cargarEmpresa().then((d) => { if (vivo && d) setEmpresa(d); });
-    return () => { vivo = false; };
+    const sync = (forzar = false) => {
+      cargarEmpresa(forzar).then((d) => { if (vivo && d) setEmpresa(d); });
+    };
+    sync(false);
+    const intervalo = setInterval(() => sync(true), 30000);
+    const alVolver = () => { if (document.visibilityState === 'visible') sync(true); };
+    window.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('focus', alVolver);
+    return () => {
+      vivo = false;
+      clearInterval(intervalo);
+      window.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('focus', alVolver);
+    };
   }, []);
 
   return empresa;

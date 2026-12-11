@@ -20,16 +20,29 @@ class Auth
     private static bool $cargado = false;
     private static ?array $cachePermisos = null;
     private static ?int $idSesion = null;
+    private static ?string $nombreSesion = null;
+
+    /**
+     * Fija el nombre de sesion que corresponde a la peticion actual.
+     * Lo usa index.php antes del enrutador; asi cualquier controlador que
+     * llame a Auth::iniciar() sin nombre reutiliza la misma sesion.
+     */
+    public static function definirSesion(string $name): void
+    {
+        self::$nombreSesion = $name;
+    }
 
     /**
      * Configura la cookie de sesion y la inicia.
      * Debe llamarse antes de enviar cualquier salida.
      */
-    public static function iniciar(string $name = 'mias_store_sid'): void
+    public static function iniciar(?string $name = null): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
+
+        $name = $name ?? self::$nombreSesion ?? 'mias_store_sid';
 
         $seguro = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
             || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');

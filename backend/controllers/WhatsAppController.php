@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../helpers/response.php';
 require_once __DIR__ . '/../core/Authz.php';
+require_once __DIR__ . '/../models/NotificacionPanel.php';
 
 class WhatsAppController
 {
@@ -108,6 +109,28 @@ class WhatsAppController
                 $msg = $res['data']['error'] ?? ('Error HTTP ' . $res['status']);
                 responder(false, $msg, $res['status'] >= 400 ? $res['status'] : 400);
             }
+
+            // Guardar el mensaje en el historial del pedido/cobranza (modal de
+            // notificaciones). Es best-effort: nunca impide el envio.
+            $pedidoId = (int) ($datos['pedido_id'] ?? 0);
+            if ($pedidoId > 0) {
+                try {
+                    NotificacionPanel::crear(
+                        (string) ($datos['tipo'] ?? 'whatsapp'),
+                        (string) ($datos['titulo'] ?? 'Mensaje de WhatsApp enviado'),
+                        $message,
+                        [
+                            'pedido_id' => $pedidoId,
+                            'cliente_id' => (int) ($datos['cliente_id'] ?? 0),
+                            'telefono' => $to,
+                            'canal' => 'whatsapp',
+                        ]
+                    );
+                } catch (Throwable $e) {
+                    error_log('[WhatsApp][historial] ' . $e->getMessage());
+                }
+            }
+
             responder(true, $res['data'], 200);
         } catch (Throwable $e) {
             responder(false, $e->getMessage(), 503);

@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 09-12-2026 a las 15:19:50
+-- Tiempo de generación: 11-12-2026 a las 14:48:10
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -377,7 +377,14 @@ INSERT INTO `deudas_cobros` (`id`, `pedido_id`, `cliente_id`, `tipo_pago`, `cuot
 (161, 214, 38, 'credito', NULL, 2, 5.40, 0.00, '2026-12-30', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'EUR', 1017.340000, NULL, '2026-12-09 13:35:36', '2026-12-09 13:35:36'),
 (162, 215, 40, 'contado', NULL, 1, 12.00, 12.00, '2026-12-09', '2026-12-09', 'pagado', 'punto', '0191 - Banco Nacional de Credito (BNC)', '77666', 'Desconocido', 'wilmere.vargas@yahoo.com', '766', 'Pago | Monto Bs: 13.199,64 (Tasa del pedido: 1.099,97)', NULL, 'USDT', 1099.970000, 1, '2026-12-09 13:56:59', '2026-12-09 13:57:57'),
 (163, 216, 40, 'credito', NULL, 1, 5.70, 5.70, '2026-12-15', '2026-12-09', 'pagado', 'Pago Móvil', '0102 - Banco de Venezuela', '7144090', 'wilmer', 'wilmere.vargas@yahoo.com', '123', 'Monto Bs: 5.798,84 (Tasa del pedido - Euro BCV: 1.017,34)', NULL, 'EUR', 1017.340000, 1, '2026-12-09 14:03:58', '2026-12-09 14:07:56'),
-(164, 216, 40, 'credito', NULL, 2, 5.70, 0.00, '2026-12-30', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'EUR', 1017.340000, NULL, '2026-12-09 14:03:58', '2026-12-09 14:03:58');
+(164, 216, 40, 'credito', NULL, 2, 5.70, 0.00, '2026-12-30', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'EUR', 1017.340000, NULL, '2026-12-09 14:03:58', '2026-12-09 14:03:58'),
+(165, 217, 38, 'credito', NULL, 1, 10.80, 0.00, '2026-12-15', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'USDT', 1098.220000, NULL, '2026-12-11 13:03:52', '2026-12-11 13:03:52'),
+(166, 217, 38, 'credito', NULL, 2, 10.80, 0.00, '2026-12-30', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'USDT', 1098.220000, NULL, '2026-12-11 13:03:52', '2026-12-11 13:03:52'),
+(167, 218, 38, 'credito', NULL, 1, 5.40, 0.00, '2026-12-15', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'EUR', 1014.040000, NULL, '2026-12-11 13:14:17', '2026-12-11 13:14:17'),
+(168, 218, 38, 'credito', NULL, 2, 5.40, 0.00, '2026-12-30', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'EUR', 1014.040000, NULL, '2026-12-11 13:14:17', '2026-12-11 13:14:17'),
+(169, 219, 38, 'contado', NULL, 1, 10.80, 0.00, '2026-12-11', '2026-12-11', 'pendiente', 'pago_movil', '0168 - Bancrecer', '978978', 'KEYRA GONZALEZ YAHOO DSDE VENTAS', 'keyragonzalez@yahoo.com', 'jghjghj', 'hjgh', NULL, 'EUR', 1014.040000, NULL, '2026-12-11 13:15:13', '2026-12-11 13:15:13'),
+(170, 220, 38, 'credito', NULL, 1, 5.40, 5.40, '2026-12-15', '2026-12-11', 'pagado', 'transferencia', '0102 - Banco de Venezuela', NULL, 'KEYRA GONZALEZ YAHOO DSDE VENTAS', 'keyragonzalez@yahoo.com', 'iuyiuyi', 'uiuyi | Monto Bs: 5.475,82 (Tasa del pedido - Euro BCV: 1.014,04)', NULL, 'EUR', 1014.040000, 1, '2026-12-11 13:40:46', '2026-12-11 13:42:50'),
+(171, 220, 38, 'credito', NULL, 2, 5.40, 0.00, '2026-12-30', NULL, 'pendiente', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'EUR', 1014.040000, NULL, '2026-12-11 13:40:46', '2026-12-11 13:40:46');
 
 -- --------------------------------------------------------
 
@@ -420,6 +427,17 @@ CREATE TABLE `empresa` (
   `logo` varchar(255) NOT NULL DEFAULT '',
   `moneda_base` varchar(3) NOT NULL DEFAULT 'USD',
   `tasa_cobro` varchar(10) NOT NULL DEFAULT 'EUR',
+  `banco_nombre` varchar(120) DEFAULT NULL,
+  `banco_tipo_cuenta` varchar(30) DEFAULT NULL,
+  `banco_numero_cuenta` varchar(60) DEFAULT NULL,
+  `banco_titular` varchar(160) DEFAULT NULL,
+  `banco_rif` varchar(40) DEFAULT NULL,
+  `pago_movil_banco` varchar(120) DEFAULT NULL,
+  `pago_movil_telefono` varchar(30) DEFAULT NULL,
+  `pago_movil_cedula` varchar(40) DEFAULT NULL,
+  `zelle` varchar(160) DEFAULT NULL,
+  `paypal` varchar(160) DEFAULT NULL,
+  `binance` varchar(160) DEFAULT NULL,
   `iva_rate` decimal(5,2) NOT NULL DEFAULT 16.00,
   `igtf_rate` decimal(5,2) NOT NULL DEFAULT 0.00,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
@@ -430,8 +448,8 @@ CREATE TABLE `empresa` (
 -- Volcado de datos para la tabla `empresa`
 --
 
-INSERT INTO `empresa` (`id`, `razon_social`, `nombre_comercial`, `rif`, `representante`, `direccion`, `telefono`, `telefonos`, `email`, `eslogan`, `logo`, `moneda_base`, `tasa_cobro`, `iva_rate`, `igtf_rate`, `created_at`, `updated_at`) VALUES
-(1, 'Mia\'s Store', 'Mia\'s Store', 'V07144090-3', 'MICHELLE VARGAS', 'CR ALIANZA GARDENS', '584144979139', '[\"584144979139\",\"584244032682\"]', 'wilmere.vargas@gmail.com', 'TU TIENDA', 'empresa_logo_8e0b399b3a58.jpg', 'USD', 'EUR', 16.00, 0.00, '2026-11-27 12:45:19', '2026-12-09 14:10:57');
+INSERT INTO `empresa` (`id`, `razon_social`, `nombre_comercial`, `rif`, `representante`, `direccion`, `telefono`, `telefonos`, `email`, `eslogan`, `logo`, `moneda_base`, `tasa_cobro`, `banco_nombre`, `banco_tipo_cuenta`, `banco_numero_cuenta`, `banco_titular`, `banco_rif`, `pago_movil_banco`, `pago_movil_telefono`, `pago_movil_cedula`, `zelle`, `paypal`, `binance`, `iva_rate`, `igtf_rate`, `created_at`, `updated_at`) VALUES
+(1, 'Mia\'s Store', 'Mia\'s Store', 'V-07144090-3', 'MICHELLE VARGAS', 'CR ALIANZA GARDENS', '584144979139', '[\"584144979139\",\"584244032682\"]', 'wilmere.vargas@gmail.com', 'TU TIENDA', 'empresa_logo_8e0b399b3a58.jpg', 'USD', 'EUR', 'Banco de Venezuela (BDV)', 'Ahorro', '0102-0000-00-000000000000', 'Wiler argas', '7144090', 'Banco de Venezuela (BDV)', '584244032682', '7144090', 'wilmere.vargas@gmail.com', 'wilmere.vargas@gmail.com', 'wilmere.vargas@gmail.com', 16.00, 0.00, '2026-11-27 12:45:19', '2026-12-11 13:13:18');
 
 -- --------------------------------------------------------
 
@@ -509,8 +527,8 @@ CREATE TABLE `inventario` (
 --
 
 INSERT INTO `inventario` (`id`, `producto_id`, `ubicacion_id`, `cantidad`, `lote`, `fecha_vencimiento`, `updated_at`) VALUES
-(617, 755, 1, 11, NULL, NULL, '2026-12-09 14:06:26'),
-(618, 756, 1, 2, NULL, NULL, '2026-12-09 13:57:50');
+(617, 755, 1, 8, NULL, NULL, '2026-12-11 13:41:18'),
+(618, 756, 1, 0, NULL, NULL, '2026-12-10 00:04:30');
 
 --
 -- Disparadores `inventario`
@@ -666,7 +684,10 @@ INSERT INTO `movimientos_inventario` (`id`, `tipo`, `producto_id`, `almacen_orig
 (841, 'venta', 756, 1, NULL, 1, NULL, 1, 5.00, 'PED-000213', 'Procesamiento de pedido', 'pedido', 7, '2026-12-09 13:25:08', 'pedido', 213),
 (842, 'venta', 756, 1, NULL, 1, NULL, 1, 5.00, 'PED-000214', 'Procesamiento de pedido', 'pedido', 7, '2026-12-09 13:36:26', 'pedido', 214),
 (843, 'venta', 756, 1, NULL, 1, NULL, 1, 5.00, 'PED-000215', 'Procesamiento de pedido', 'pedido', 1, '2026-12-09 13:57:50', 'pedido', 215),
-(844, 'venta', 755, 1, NULL, 1, NULL, 1, 5.00, 'PED-000216', 'Procesamiento de pedido', 'pedido', 7, '2026-12-09 14:06:26', 'pedido', 216);
+(844, 'venta', 755, 1, NULL, 1, NULL, 1, 5.00, 'PED-000216', 'Procesamiento de pedido', 'pedido', 7, '2026-12-09 14:06:26', 'pedido', 216),
+(845, 'venta', 755, 1, NULL, 1, NULL, 2, 5.00, 'PED-000212', 'Procesamiento de pedido', 'pedido', 1, '2026-12-10 00:04:15', 'pedido', 212),
+(846, 'venta', 756, 1, NULL, 1, NULL, 2, 5.00, 'PED-000210', 'Procesamiento de pedido', 'pedido', 1, '2026-12-10 00:04:30', 'pedido', 210),
+(847, 'venta', 755, 1, NULL, 1, NULL, 1, 5.00, 'PED-000220', 'Procesamiento de pedido', 'pedido', 1, '2026-12-11 13:41:18', 'pedido', 220);
 
 -- --------------------------------------------------------
 
@@ -700,7 +721,8 @@ INSERT INTO `notificaciones_cliente` (`id`, `usuario_id`, `cliente_id`, `pedido_
 (24, 29, 38, 207, 'pago', 'Pago confirmado', '*Mia\'s Store*\n\nHola *KEYRA GONZALEZ YAHOO DSDE VENTAS*,\nLe confirmamos que ya registramos su pago. Gracias por su pago!\n\n*Datos del pedido:*\n- *Cliente:* KEYRA GONZALEZ YAHOO DSDE VENTAS\n- *Pedido:* PED-000207\n- *Factura:* -\n- *Fecha:* 08/12/2026\n- *Tipo de pago:* Credito\n- *Tipo de entrega:* Local\n- *Monto pagado:* USD 21,60\n- *Monto en Bs:* Bs 21.975,84\n\n*Detalle del pago:*\n- *Fecha de pago:* 08/12/2026\n- *Forma de pago:* Zelle\n- *Banco:* 0105 - Banco Mercantil\n- *Referencia:* 989898\n- *CI/RIF:* 77665544\n- *Titular:* María díaz\n- *Correo:* wilmere.vargas@gmail.com\n- *Notas:* Monto Bs: 5.493,96 (Euro BCV: 1.017,40)\n\nQuedamos atentos para cualquier consulta.', 1, '2026-12-08 15:30:58', '2026-12-08 19:30:39'),
 (25, 29, 38, 208, 'pago', 'Pago confirmado', '*Mia\'s Store*\n\nHola *KEYRA GONZALEZ YAHOO DSDE VENTAS*,\nLe confirmamos que ya registramos su pago. Gracias por su pago!\n\n*Datos del pedido:*\n- *Cliente:* KEYRA GONZALEZ YAHOO DSDE VENTAS\n- *Pedido:* PED-000208\n- *Factura:* -\n- *Fecha:* 08/12/2026\n- *Tipo de pago:* Contado\n- *Tipo de entrega:* Local\n- *Monto pagado:* USD 32,40\n- *Monto en Bs:* Bs 32.963,76\n\n*Detalle del pago:*\n- *Fecha de pago:* 08/12/2026\n- *Forma de pago:* punto\n- *Banco:* 0172 - Bancaribe\n- *Referencia:* Jjjjjhh\n- *CI/RIF:* 776-7\n- *Titular:* KEYRA GONZALEZ YAHOO DSDE VENTAS\n- *Correo:* keyragonzalez@yahoo.com\n- *Notas:* Jjjjjhj | Monto Bs: 32.963,76 (Tasa del pedido: 1.017,40)\n\nQuedamos atentos para cualquier consulta.', 1, '2026-12-08 15:34:34', '2026-12-08 19:33:55'),
 (26, 31, 40, 215, 'pago', 'Pago confirmado', '*Mia\'s Store*\n\nHola *Desconocido*,\nLe confirmamos que ya registramos su pago. Gracias por su pago!\n\n*Datos del pedido:*\n- *Cliente:* Desconocido\n- *Pedido:* PED-000215\n- *Factura:* -\n- *Fecha:* 09/12/2026\n- *Tipo de pago:* Contado\n- *Tipo de entrega:* En Mano\n- *Monto pagado:* USD 12,00\n- *Monto en Bs:* Bs 13.199,64\n\n*Detalle del pago:*\n- *Fecha de pago:* 09/12/2026\n- *Forma de pago:* punto\n- *Banco:* 0191 - Banco Nacional de Credito (BNC)\n- *Referencia:* 766\n- *CI/RIF:* 77666\n- *Titular:* Desconocido\n- *Correo:* wilmere.vargas@yahoo.com\n- *Notas:* Pago | Monto Bs: 13.199,64 (Tasa del pedido: 1.099,97)\n\nQuedamos atentos para cualquier consulta.', 1, '2026-12-09 09:58:16', '2026-12-09 13:57:57'),
-(27, 31, 40, 216, 'pago', 'Pago confirmado', '*Mia\'s Store*\n\nHola *Desconocido*,\nLe confirmamos que ya registramos su pago. Gracias por su pago!\n\n*Datos del pedido:*\n- *Cliente:* Desconocido\n- *Pedido:* PED-000216\n- *Factura:* -\n- *Fecha:* 09/12/2026\n- *Tipo de pago:* Credito\n- *Tipo de entrega:* Encomienda\n- *Monto pagado:* USD 11,40\n- *Monto en Bs:* Bs 11.597,68\n\n*Detalle del pago:*\n- *Fecha de pago:* 09/12/2026\n- *Forma de pago:* Pago Móvil\n- *Banco:* 0102 - Banco de Venezuela\n- *Referencia:* 123\n- *CI/RIF:* 7144090\n- *Titular:* wilmer\n- *Correo:* wilmere.vargas@yahoo.com\n- *Notas:* Monto Bs: 5.798,84 (Tasa del pedido - Euro BCV: 1.017,34)\n\nQuedamos atentos para cualquier consulta.', 0, NULL, '2026-12-09 14:07:56');
+(27, 31, 40, 216, 'pago', 'Pago confirmado', '*Mia\'s Store*\n\nHola *Desconocido*,\nLe confirmamos que ya registramos su pago. Gracias por su pago!\n\n*Datos del pedido:*\n- *Cliente:* Desconocido\n- *Pedido:* PED-000216\n- *Factura:* -\n- *Fecha:* 09/12/2026\n- *Tipo de pago:* Credito\n- *Tipo de entrega:* Encomienda\n- *Monto pagado:* USD 11,40\n- *Monto en Bs:* Bs 11.597,68\n\n*Detalle del pago:*\n- *Fecha de pago:* 09/12/2026\n- *Forma de pago:* Pago Móvil\n- *Banco:* 0102 - Banco de Venezuela\n- *Referencia:* 123\n- *CI/RIF:* 7144090\n- *Titular:* wilmer\n- *Correo:* wilmere.vargas@yahoo.com\n- *Notas:* Monto Bs: 5.798,84 (Tasa del pedido - Euro BCV: 1.017,34)\n\nQuedamos atentos para cualquier consulta.', 0, NULL, '2026-12-09 14:07:56'),
+(28, 29, 38, 220, 'pago', 'Pago confirmado', '*Mia\'s Store*\n\nHola *KEYRA GONZALEZ YAHOO DSDE VENTAS*,\nLe confirmamos que ya registramos su pago. Gracias por su pago!\n\n*Datos del pedido:*\n- *Cliente:* KEYRA GONZALEZ YAHOO DSDE VENTAS\n- *Pedido:* PED-000220\n- *Factura:* -\n- *Fecha:* 11/12/2026\n- *Tipo de pago:* Credito\n- *Tipo de entrega:* Local\n- *Monto pagado:* USD 10,80\n- *Monto en Bs:* Bs 10.951,63\n\n*Detalle del pago:*\n- *Fecha de pago:* 11/12/2026\n- *Forma de pago:* transferencia\n- *Banco:* 0102 - Banco de Venezuela\n- *Referencia:* iuyiuyi\n- *Titular:* KEYRA GONZALEZ YAHOO DSDE VENTAS\n- *Correo:* keyragonzalez@yahoo.com\n- *Notas:* uiuyi | Monto Bs: 5.475,82 (Tasa del pedido - Euro BCV: 1.014,04)\n\nQuedamos atentos para cualquier consulta.', 1, '2026-12-11 09:43:18', '2026-12-11 13:42:50');
 
 -- --------------------------------------------------------
 
@@ -714,6 +736,7 @@ CREATE TABLE `notificaciones_panel` (
   `titulo` varchar(160) NOT NULL DEFAULT '',
   `mensaje` text NOT NULL,
   `data_json` text DEFAULT NULL,
+  `pedido_id` int(10) UNSIGNED DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -721,34 +744,42 @@ CREATE TABLE `notificaciones_panel` (
 -- Volcado de datos para la tabla `notificaciones_panel`
 --
 
-INSERT INTO `notificaciones_panel` (`id`, `tipo`, `titulo`, `mensaje`, `data_json`, `created_at`) VALUES
-(39, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #198 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":198,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":21.6,\"origen\":\"tienda_web\"}', '2026-12-08 17:58:56'),
-(40, 'pago_confirmacion', 'Confirmacion de pago recibida', 'Cliente: KEYRA GONZALEZ YAHOO DSDE VENTAS (CLI-001)\nTel: 04144979139\nCorreo: keyragonzalez@yahoo.com\nPedido: PED-000001\nMonto: 21,60 EUR\nForma: pago_movil\nBanco: 0102 - Banco de Venezuela\nRef: 123\nTitular: KEYRA GONZALEZ YAHOO DSDE VENTAS\nCI/RIF: 7144090\nNotas: pgao primera', '{\"pedido_id\":198,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"cliente_telefono\":\"04144979139\",\"cliente_email\":\"keyragonzalez@yahoo.com\",\"numero_pedido\":\"PED-000001\",\"monto\":21.6,\"moneda\":\"EUR\",\"forma_pago\":\"pago_movil\",\"referencia\":\"123\"}', '2026-12-08 18:06:42'),
-(41, 'pago_confirmacion', 'Confirmacion de pago recibida', 'Cliente: KEYRA GONZALEZ YAHOO DSDE VENTAS (CLI-001)\nTel: 04144979139\nCorreo: keyragonzalez@yahoo.com\nPedido: PED-000001\nMonto: 21,60 EUR\nForma: pago_movil\nBanco: 0102 - Banco de Venezuela\nRef: fgdfgdf\nTitular: KEYRA GONZALEZ YAHOO DSDE VENTAS\nCI/RIF: y654654654\nNotas: 546546', '{\"pedido_id\":198,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"cliente_telefono\":\"04144979139\",\"cliente_email\":\"keyragonzalez@yahoo.com\",\"numero_pedido\":\"PED-000001\",\"monto\":21.6,\"moneda\":\"EUR\",\"forma_pago\":\"pago_movil\",\"referencia\":\"fgdfgdf\"}', '2026-12-08 18:12:35'),
-(42, 'pago_confirmacion', 'Confirmacion de pago recibida', 'Cliente: KEYRA GONZALEZ YAHOO DSDE VENTAS (CLI-001)\nTel: 04144979139\nCorreo: keyragonzalez@yahoo.com\nPedido: PED-000001\nMonto: 3,60 EUR\nForma: pago_movil\nBanco: 0102 - Banco de Venezuela\nRef: fgdfgdf\nTitular: KEYRA GONZALEZ YAHOO DSDE VENTAS\nCI/RIF: y654654654\nNotas: 546546', '{\"pedido_id\":198,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"cliente_telefono\":\"04144979139\",\"cliente_email\":\"keyragonzalez@yahoo.com\",\"numero_pedido\":\"PED-000001\",\"monto\":3.6,\"moneda\":\"EUR\",\"forma_pago\":\"pago_movil\",\"referencia\":\"fgdfgdf\"}', '2026-12-08 18:38:38'),
-(43, 'cliente_nuevo', 'Nuevo cliente registrado', 'Nombre: FULATONO DE TAL | Correo: wilmer_eduardo@hotmail.com | Teléfono: 04144979139 | Acceso a crédito: pendiente (solo contado).', '{\"cliente_id\":39,\"nombre\":\"FULATONO DE TAL\",\"email\":\"wilmer_eduardo@hotmail.com\",\"telefono\":\"04144979139\",\"origen\":\"web\",\"credito_aprobado\":0}', '2026-12-08 18:41:18'),
-(44, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #199 del cliente FULATONO DE TAL (contado) por $24.00.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":199,\"cliente_id\":39,\"cliente_nombre\":\"FULATONO DE TAL\",\"tipo_pago\":\"contado\",\"total\":24,\"origen\":\"tienda_web\"}', '2026-12-08 18:41:44'),
-(45, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #200 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (contado) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":200,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"contado\",\"total\":21.6,\"origen\":\"tienda_web\"}', '2026-12-08 18:44:01'),
-(46, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #201 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":201,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":21.6,\"origen\":\"tienda_web\"}', '2026-12-08 18:45:49'),
-(47, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #202 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $32.40.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":202,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":32.4,\"origen\":\"tienda_web\"}', '2026-12-08 18:50:12'),
-(48, 'pago_confirmacion', 'Confirmacion de pago recibida', 'Cliente: KEYRA GONZALEZ YAHOO DSDE VENTAS (CLI-001)\nTel: 04144979139\nCorreo: keyragonzalez@yahoo.com\nPedido: PED-000202\nMonto: 16,20 EUR\nForma: pago_movil\nBanco: 0134 - Banesco\nRef: jhkjhk\nTitular: KEYRA GONZALEZ YAHOO DSDE VENTAS\nCI/RIF: jhkjhk\nNotas: hjkjhkhj', '{\"pedido_id\":202,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"cliente_telefono\":\"04144979139\",\"cliente_email\":\"keyragonzalez@yahoo.com\",\"numero_pedido\":\"PED-000202\",\"monto\":16.2,\"moneda\":\"EUR\",\"forma_pago\":\"pago_movil\",\"referencia\":\"jhkjhk\"}', '2026-12-08 18:51:01'),
-(49, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #203 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $10.80.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":203,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":10.8,\"origen\":\"portal_vendedor\"}', '2026-12-08 18:55:54'),
-(50, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #204 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $10.80.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":204,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":10.8,\"origen\":\"portal_vendedor\"}', '2026-12-08 18:58:50'),
-(51, 'pago_confirmacion', 'Confirmacion de pago recibida', 'Cliente: KEYRA GONZALEZ YAHOO DSDE VENTAS (CLI-001)\nTel: 04144979139\nCorreo: keyragonzalez@yahoo.com\nPedido: PED-000204\nMonto: 3,60 EUR\nForma: pago_movil\nBanco: 0102 - Banco de Venezuela\nRef: 3423423\nTitular: KEYRA GONZALEZ YAHOO DSDE VENTAS\nCI/RIF: 234234\nNotas: 34234', '{\"pedido_id\":204,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"cliente_telefono\":\"04144979139\",\"cliente_email\":\"keyragonzalez@yahoo.com\",\"numero_pedido\":\"PED-000204\",\"monto\":3.6,\"moneda\":\"EUR\",\"forma_pago\":\"pago_movil\",\"referencia\":\"3423423\"}', '2026-12-08 19:02:15'),
-(52, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #205 del cliente FULATONO DE TAL (contado) por $12.00.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":205,\"cliente_id\":39,\"cliente_nombre\":\"FULATONO DE TAL\",\"tipo_pago\":\"contado\",\"total\":12,\"origen\":\"portal_vendedor\"}', '2026-12-08 19:16:27'),
-(53, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #206 del cliente FULATONO DE TAL (contado) por $12.00.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":206,\"cliente_id\":39,\"cliente_nombre\":\"FULATONO DE TAL\",\"tipo_pago\":\"contado\",\"total\":12,\"origen\":\"portal_vendedor\"}', '2026-12-08 19:21:35'),
-(54, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #207 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":207,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":21.6,\"origen\":\"portal_vendedor\"}', '2026-12-08 19:23:14'),
-(55, 'pago_confirmacion', 'Confirmacion de pago recibida', 'Cliente: KEYRA GONZALEZ YAHOO DSDE VENTAS (CLI-001)\nTel: 04144979139\nCorreo: keyragonzalez@yahoo.com\nPedido: PED-000207\nMonto: 5,40 EUR\nForma: Zelle\nBanco: 0105 - Banco Mercantil\nRef: 989898\nTitular: María díaz\nCI/RIF: 77665544\nNotas: Monto Bs: 5.493,96 (Tasa del pedido - Euro BCV: 1.017,40)', '{\"pedido_id\":207,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"cliente_telefono\":\"04144979139\",\"cliente_email\":\"keyragonzalez@yahoo.com\",\"numero_pedido\":\"PED-000207\",\"monto\":5.4,\"moneda\":\"EUR\",\"forma_pago\":\"Zelle\",\"referencia\":\"989898\"}', '2026-12-08 19:29:34'),
-(56, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #208 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (contado) por $32.40.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":208,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"contado\",\"total\":32.4,\"origen\":\"tienda_web\"}', '2026-12-08 19:33:10'),
-(57, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #209 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":209,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":21.6,\"origen\":\"portal_vendedor\"}', '2026-12-09 12:31:42'),
-(58, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #210 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":210,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":21.6,\"origen\":\"tienda_web\"}', '2026-12-09 12:57:39'),
-(59, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #211 del cliente FULATONO DE TAL (contado) por $12.00.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":211,\"cliente_id\":39,\"cliente_nombre\":\"FULATONO DE TAL\",\"tipo_pago\":\"contado\",\"total\":12,\"origen\":\"portal_vendedor\"}', '2026-12-09 12:58:38'),
-(60, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #212 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":212,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":21.6,\"origen\":\"portal_vendedor\"}', '2026-12-09 12:59:03'),
-(61, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #213 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $10.80.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":213,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":10.8,\"origen\":\"portal_vendedor\"}', '2026-12-09 13:25:08'),
-(62, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #214 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $10.80.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":214,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":10.8,\"origen\":\"portal_vendedor\"}', '2026-12-09 13:35:36'),
-(63, 'cliente_nuevo', 'Nuevo cliente registrado', 'Nombre: Desconocido | Correo: wilmere.vargas@yahoo.com | Teléfono: 95144979139 | Acceso a crédito: pendiente (solo contado).', '{\"cliente_id\":40,\"nombre\":\"Desconocido\",\"email\":\"wilmere.vargas@yahoo.com\",\"telefono\":\"95144979139\",\"origen\":\"web\",\"credito_aprobado\":0}', '2026-12-09 13:51:31'),
-(64, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #215 del cliente Desconocido (contado) por $12.00.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":215,\"cliente_id\":40,\"cliente_nombre\":\"Desconocido\",\"tipo_pago\":\"contado\",\"total\":12,\"origen\":\"tienda_web\"}', '2026-12-09 13:56:59'),
-(65, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #216 del cliente Desconocido (credito) por $11.40.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":216,\"cliente_id\":40,\"cliente_nombre\":\"Desconocido\",\"tipo_pago\":\"credito\",\"total\":11.4,\"origen\":\"portal_vendedor\"}', '2026-12-09 14:03:58');
+INSERT INTO `notificaciones_panel` (`id`, `tipo`, `titulo`, `mensaje`, `data_json`, `pedido_id`, `created_at`) VALUES
+(39, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #198 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":198,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":21.6,\"origen\":\"tienda_web\"}', 198, '2026-12-08 17:58:56'),
+(40, 'pago_confirmacion', 'Confirmacion de pago recibida', 'Cliente: KEYRA GONZALEZ YAHOO DSDE VENTAS (CLI-001)\nTel: 04144979139\nCorreo: keyragonzalez@yahoo.com\nPedido: PED-000001\nMonto: 21,60 EUR\nForma: pago_movil\nBanco: 0102 - Banco de Venezuela\nRef: 123\nTitular: KEYRA GONZALEZ YAHOO DSDE VENTAS\nCI/RIF: 7144090\nNotas: pgao primera', '{\"pedido_id\":198,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"cliente_telefono\":\"04144979139\",\"cliente_email\":\"keyragonzalez@yahoo.com\",\"numero_pedido\":\"PED-000001\",\"monto\":21.6,\"moneda\":\"EUR\",\"forma_pago\":\"pago_movil\",\"referencia\":\"123\"}', 198, '2026-12-08 18:06:42'),
+(41, 'pago_confirmacion', 'Confirmacion de pago recibida', 'Cliente: KEYRA GONZALEZ YAHOO DSDE VENTAS (CLI-001)\nTel: 04144979139\nCorreo: keyragonzalez@yahoo.com\nPedido: PED-000001\nMonto: 21,60 EUR\nForma: pago_movil\nBanco: 0102 - Banco de Venezuela\nRef: fgdfgdf\nTitular: KEYRA GONZALEZ YAHOO DSDE VENTAS\nCI/RIF: y654654654\nNotas: 546546', '{\"pedido_id\":198,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"cliente_telefono\":\"04144979139\",\"cliente_email\":\"keyragonzalez@yahoo.com\",\"numero_pedido\":\"PED-000001\",\"monto\":21.6,\"moneda\":\"EUR\",\"forma_pago\":\"pago_movil\",\"referencia\":\"fgdfgdf\"}', 198, '2026-12-08 18:12:35'),
+(42, 'pago_confirmacion', 'Confirmacion de pago recibida', 'Cliente: KEYRA GONZALEZ YAHOO DSDE VENTAS (CLI-001)\nTel: 04144979139\nCorreo: keyragonzalez@yahoo.com\nPedido: PED-000001\nMonto: 3,60 EUR\nForma: pago_movil\nBanco: 0102 - Banco de Venezuela\nRef: fgdfgdf\nTitular: KEYRA GONZALEZ YAHOO DSDE VENTAS\nCI/RIF: y654654654\nNotas: 546546', '{\"pedido_id\":198,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"cliente_telefono\":\"04144979139\",\"cliente_email\":\"keyragonzalez@yahoo.com\",\"numero_pedido\":\"PED-000001\",\"monto\":3.6,\"moneda\":\"EUR\",\"forma_pago\":\"pago_movil\",\"referencia\":\"fgdfgdf\"}', 198, '2026-12-08 18:38:38'),
+(43, 'cliente_nuevo', 'Nuevo cliente registrado', 'Nombre: FULATONO DE TAL | Correo: wilmer_eduardo@hotmail.com | Teléfono: 04144979139 | Acceso a crédito: pendiente (solo contado).', '{\"cliente_id\":39,\"nombre\":\"FULATONO DE TAL\",\"email\":\"wilmer_eduardo@hotmail.com\",\"telefono\":\"04144979139\",\"origen\":\"web\",\"credito_aprobado\":0}', NULL, '2026-12-08 18:41:18'),
+(44, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #199 del cliente FULATONO DE TAL (contado) por $24.00.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":199,\"cliente_id\":39,\"cliente_nombre\":\"FULATONO DE TAL\",\"tipo_pago\":\"contado\",\"total\":24,\"origen\":\"tienda_web\"}', 199, '2026-12-08 18:41:44'),
+(45, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #200 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (contado) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":200,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"contado\",\"total\":21.6,\"origen\":\"tienda_web\"}', 200, '2026-12-08 18:44:01'),
+(46, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #201 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":201,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":21.6,\"origen\":\"tienda_web\"}', 201, '2026-12-08 18:45:49'),
+(47, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #202 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $32.40.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":202,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":32.4,\"origen\":\"tienda_web\"}', 202, '2026-12-08 18:50:12'),
+(48, 'pago_confirmacion', 'Confirmacion de pago recibida', 'Cliente: KEYRA GONZALEZ YAHOO DSDE VENTAS (CLI-001)\nTel: 04144979139\nCorreo: keyragonzalez@yahoo.com\nPedido: PED-000202\nMonto: 16,20 EUR\nForma: pago_movil\nBanco: 0134 - Banesco\nRef: jhkjhk\nTitular: KEYRA GONZALEZ YAHOO DSDE VENTAS\nCI/RIF: jhkjhk\nNotas: hjkjhkhj', '{\"pedido_id\":202,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"cliente_telefono\":\"04144979139\",\"cliente_email\":\"keyragonzalez@yahoo.com\",\"numero_pedido\":\"PED-000202\",\"monto\":16.2,\"moneda\":\"EUR\",\"forma_pago\":\"pago_movil\",\"referencia\":\"jhkjhk\"}', 202, '2026-12-08 18:51:01'),
+(49, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #203 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $10.80.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":203,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":10.8,\"origen\":\"portal_vendedor\"}', 203, '2026-12-08 18:55:54'),
+(50, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #204 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $10.80.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":204,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":10.8,\"origen\":\"portal_vendedor\"}', 204, '2026-12-08 18:58:50'),
+(51, 'pago_confirmacion', 'Confirmacion de pago recibida', 'Cliente: KEYRA GONZALEZ YAHOO DSDE VENTAS (CLI-001)\nTel: 04144979139\nCorreo: keyragonzalez@yahoo.com\nPedido: PED-000204\nMonto: 3,60 EUR\nForma: pago_movil\nBanco: 0102 - Banco de Venezuela\nRef: 3423423\nTitular: KEYRA GONZALEZ YAHOO DSDE VENTAS\nCI/RIF: 234234\nNotas: 34234', '{\"pedido_id\":204,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"cliente_telefono\":\"04144979139\",\"cliente_email\":\"keyragonzalez@yahoo.com\",\"numero_pedido\":\"PED-000204\",\"monto\":3.6,\"moneda\":\"EUR\",\"forma_pago\":\"pago_movil\",\"referencia\":\"3423423\"}', 204, '2026-12-08 19:02:15'),
+(52, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #205 del cliente FULATONO DE TAL (contado) por $12.00.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":205,\"cliente_id\":39,\"cliente_nombre\":\"FULATONO DE TAL\",\"tipo_pago\":\"contado\",\"total\":12,\"origen\":\"portal_vendedor\"}', 205, '2026-12-08 19:16:27'),
+(53, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #206 del cliente FULATONO DE TAL (contado) por $12.00.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":206,\"cliente_id\":39,\"cliente_nombre\":\"FULATONO DE TAL\",\"tipo_pago\":\"contado\",\"total\":12,\"origen\":\"portal_vendedor\"}', 206, '2026-12-08 19:21:35'),
+(54, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #207 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":207,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":21.6,\"origen\":\"portal_vendedor\"}', 207, '2026-12-08 19:23:14'),
+(55, 'pago_confirmacion', 'Confirmacion de pago recibida', 'Cliente: KEYRA GONZALEZ YAHOO DSDE VENTAS (CLI-001)\nTel: 04144979139\nCorreo: keyragonzalez@yahoo.com\nPedido: PED-000207\nMonto: 5,40 EUR\nForma: Zelle\nBanco: 0105 - Banco Mercantil\nRef: 989898\nTitular: María díaz\nCI/RIF: 77665544\nNotas: Monto Bs: 5.493,96 (Tasa del pedido - Euro BCV: 1.017,40)', '{\"pedido_id\":207,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"cliente_telefono\":\"04144979139\",\"cliente_email\":\"keyragonzalez@yahoo.com\",\"numero_pedido\":\"PED-000207\",\"monto\":5.4,\"moneda\":\"EUR\",\"forma_pago\":\"Zelle\",\"referencia\":\"989898\"}', 207, '2026-12-08 19:29:34'),
+(56, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #208 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (contado) por $32.40.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":208,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"contado\",\"total\":32.4,\"origen\":\"tienda_web\"}', 208, '2026-12-08 19:33:10'),
+(57, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #209 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":209,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":21.6,\"origen\":\"portal_vendedor\"}', 209, '2026-12-09 12:31:42'),
+(58, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #210 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":210,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":21.6,\"origen\":\"tienda_web\"}', 210, '2026-12-09 12:57:39'),
+(59, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #211 del cliente FULATONO DE TAL (contado) por $12.00.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":211,\"cliente_id\":39,\"cliente_nombre\":\"FULATONO DE TAL\",\"tipo_pago\":\"contado\",\"total\":12,\"origen\":\"portal_vendedor\"}', 211, '2026-12-09 12:58:38'),
+(60, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #212 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":212,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":21.6,\"origen\":\"portal_vendedor\"}', 212, '2026-12-09 12:59:03'),
+(61, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #213 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $10.80.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":213,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":10.8,\"origen\":\"portal_vendedor\"}', 213, '2026-12-09 13:25:08'),
+(62, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #214 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $10.80.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":214,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":10.8,\"origen\":\"portal_vendedor\"}', 214, '2026-12-09 13:35:36'),
+(63, 'cliente_nuevo', 'Nuevo cliente registrado', 'Nombre: Desconocido | Correo: wilmere.vargas@yahoo.com | Teléfono: 95144979139 | Acceso a crédito: pendiente (solo contado).', '{\"cliente_id\":40,\"nombre\":\"Desconocido\",\"email\":\"wilmere.vargas@yahoo.com\",\"telefono\":\"95144979139\",\"origen\":\"web\",\"credito_aprobado\":0}', NULL, '2026-12-09 13:51:31'),
+(64, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #215 del cliente Desconocido (contado) por $12.00.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":215,\"cliente_id\":40,\"cliente_nombre\":\"Desconocido\",\"tipo_pago\":\"contado\",\"total\":12,\"origen\":\"tienda_web\"}', 215, '2026-12-09 13:56:59'),
+(65, 'pedido_web', 'Nuevo pedido de vendedor por validar', 'Pedido #216 del cliente Desconocido (credito) por $11.40.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":216,\"cliente_id\":40,\"cliente_nombre\":\"Desconocido\",\"tipo_pago\":\"credito\",\"total\":11.4,\"origen\":\"portal_vendedor\"}', 216, '2026-12-09 14:03:58'),
+(66, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #217 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $21.60.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":217,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":21.6,\"origen\":\"tienda_web\"}', 217, '2026-12-11 13:03:52'),
+(67, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #218 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $10.80.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":218,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":10.8,\"origen\":\"tienda_web\"}', 218, '2026-12-11 13:14:17'),
+(68, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #219 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (contado) por $10.80.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":219,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"contado\",\"total\":10.8,\"origen\":\"tienda_web\"}', 219, '2026-12-11 13:15:13'),
+(72, 'pedido_web', 'Nuevo pedido web por validar', 'Pedido #220 del cliente KEYRA GONZALEZ YAHOO DSDE VENTAS (credito) por $10.80.\nQueda en borrador para validación, verificación de mercancía y programación de cuotas.', '{\"pedido_id\":220,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"tipo_pago\":\"credito\",\"total\":10.8,\"origen\":\"tienda_web\"}', 220, '2026-12-11 13:40:46'),
+(73, 'pedido_whatsapp', 'Nuevo pedido web avisado por WhatsApp', '*Mia\'s Store - Nuevo pedido en la web*\n\nAlguien en la web está haciendo un trámite de Pedidos.\n\n*Datos del cliente:*\n- Nombre: KEYRA GONZALEZ YAHOO DSDE VENTAS\n- RIF/CI: 11354201\n- Teléfono: 04144979139\n- Correo: keyragonzalez@yahoo.com\n\n*Datos del pedido:*\n- Pedido: PED-000220\n- Tipo de pago: Crédito\n- Total: 10,80 EUR\n- Artículos: 1\n- Entrega: Local\n- Fecha: 2026-12-11\n\nVerificar en el panel: Pedidos / Notificaciones.', '{\"pedido_id\":220,\"cliente_id\":38,\"canal\":\"whatsapp\",\"destinos\":[\"584144979139\",\"584244032682\"],\"enviados\":2}', 220, '2026-12-11 13:40:46'),
+(74, 'pago_confirmacion', 'Confirmacion de pago recibida', 'Cliente: KEYRA GONZALEZ YAHOO DSDE VENTAS (CLI-001)\nTel: 04144979139\nCorreo: keyragonzalez@yahoo.com\nPedido: PED-000220\nMonto: 5,40 EUR\nForma: transferencia\nBanco: 0102 - Banco de Venezuela\nRef: iuyiuyi\nTitular: KEYRA GONZALEZ YAHOO DSDE VENTAS\nNotas: uiuyi', '{\"pedido_id\":220,\"cliente_id\":38,\"cliente_nombre\":\"KEYRA GONZALEZ YAHOO DSDE VENTAS\",\"cliente_telefono\":\"04144979139\",\"cliente_email\":\"keyragonzalez@yahoo.com\",\"numero_pedido\":\"PED-000220\",\"monto\":5.4,\"moneda\":\"EUR\",\"forma_pago\":\"transferencia\",\"referencia\":\"iuyiuyi\"}', 220, '2026-12-11 13:41:35'),
+(75, 'pago_whatsapp', 'Confirmacion de pago avisada por WhatsApp', '*Mia\'s Store - Confirmacion de pago*\n\nUn cliente envio una confirmacion de pago desde la web.\n\n*Datos del cliente:*\n- Nombre: KEYRA GONZALEZ YAHOO DSDE VENTAS\n- Codigo: CLI-001\n- RIF/CI: 11354201\n- Telefono: 04144979139\n- Correo: keyragonzalez@yahoo.com\n- Tipo: Cliente\n\n*Datos del pedido/pago:*\n- Pedido: PED-000220\n- Monto pedido: 10,80 EUR\n- Monto reportado: 5,40 EUR\n- Forma de pago: transferencia\n- Banco: 0102 - Banco de Venezuela\n- Referencia: iuyiuyi\n- Titular: KEYRA GONZALEZ YAHOO DSDE VENTAS\n- Correo pago: keyragonzalez@yahoo.com\n- Fecha pago: 2026-12-11\n- Notas: uiuyi\n\nVerificar en el panel: Deudas y Cobros / Pedidos.', '{\"pedido_id\":220,\"cliente_id\":38,\"canal\":\"whatsapp\",\"enviados\":2}', 220, '2026-12-11 13:41:36'),
+(76, 'cobranza_whatsapp', 'Agradecimiento por pago - PED-000220', '*Mia\'s Store*\n\nHola *KEYRA GONZALEZ YAHOO DSDE VENTAS*,\nGracias por su pago! Le compartimos el estado de las cuotas de su pedido *PED-000220*.\n\n*Pago registrado (mas reciente):*\n- #1 - 15/12/2026 - EUR 5,40 - Pagada el 11/12/2026 - transferencia - Banco: 0102 - Banco de Venezuela - Ref: iuyiuyi - Titular: KEYRA GONZALEZ YAHOO DSDE VENTAS\n- *Tasa (Euro):* Bs 1.014,04\n- *Monto en Bs:* Bs 5.475,82\n\n*Cuotas pendientes:*\n- #2 - 30/12/2026 - EUR 5,40 - Pendiente\n\n*Total pendiente:* EUR 5,40\n*Total pendiente en Bs:* Bs 5.475,82\n\nGracias por su preferencia!', '{\"pedido_id\":220,\"cliente_id\":38,\"telefono\":\"584144979139\",\"canal\":\"whatsapp\"}', 220, '2026-12-11 13:42:57');
 
 -- --------------------------------------------------------
 
@@ -761,6 +792,31 @@ CREATE TABLE `notificaciones_panel_lecturas` (
   `usuario_id` int(10) UNSIGNED NOT NULL,
   `leida_at` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `notificaciones_panel_lecturas`
+--
+
+INSERT INTO `notificaciones_panel_lecturas` (`notificacion_id`, `usuario_id`, `leida_at`) VALUES
+(45, 1, '2026-12-11 09:34:55'),
+(52, 1, '2026-12-11 09:47:34'),
+(54, 1, '2026-12-11 09:33:50'),
+(55, 1, '2026-12-11 09:33:50'),
+(58, 1, '2026-12-11 09:47:31'),
+(59, 1, '2026-12-11 09:33:35'),
+(60, 1, '2026-12-11 09:33:39'),
+(61, 1, '2026-12-11 09:47:14'),
+(62, 1, '2026-12-11 09:34:46'),
+(65, 1, '2026-12-11 09:34:19'),
+(66, 1, '2026-12-11 09:46:48'),
+(67, 1, '2026-12-11 09:33:25'),
+(68, 1, '2026-12-11 09:33:11'),
+(69, 1, '2026-12-11 09:29:17'),
+(72, 1, '2026-12-11 09:40:58'),
+(73, 1, '2026-12-11 09:40:58'),
+(74, 1, '2026-12-11 09:41:48'),
+(75, 1, '2026-12-11 09:41:48'),
+(76, 1, '2026-12-11 09:43:10');
 
 -- --------------------------------------------------------
 
@@ -825,13 +881,17 @@ INSERT INTO `pedidos` (`id`, `numero_pedido`, `cliente_id`, `factura_numero`, `f
 (207, 'PED-000207', 38, NULL, NULL, '2026-12-08 04:00:00', NULL, NULL, 24.00, 0.00, 10.00, 0.00, 0.00, 0.00, 0.00, 21.60, 'Pedido creado por vendedor desde el portal (pendiente de validación por dashboard). | Nota cliente: jghjghjgh | Teléfono contacto: 04144979139', 7, 1, '2026-12-08 15:23:27', '2026-12-08 15:23:30', 1, '2026-12-08 15:23:27', 0, 'Local', NULL, NULL, NULL, 'procesada', 'EUR', 1017.400000, 'eur_bcv', 'credito', 4, 15, 'CIUDAD ALIANZA', NULL),
 (208, 'PED-000208', 38, NULL, NULL, '2026-12-08 04:00:00', NULL, NULL, 36.00, 0.00, 10.00, 0.00, 0.00, 0.00, 0.00, 32.40, 'Pedido creado desde la tienda web (pendiente de validación por dashboard). | Nota cliente: Jdjdjdjd | Teléfono contacto: 04144979139', NULL, 1, '2026-12-08 15:33:47', '2026-12-08 15:34:01', 1, '2026-12-08 15:33:47', 1, 'Delivery Pago', NULL, NULL, NULL, 'procesada', 'EUR', 1017.400000, 'eur_bcv', 'contado', NULL, NULL, 'CIUDAD ALIANZA', NULL),
 (209, 'PED-000209', 38, NULL, NULL, '2026-12-09 04:00:00', NULL, NULL, 24.00, 0.00, 10.00, 0.00, 0.00, 0.00, 0.00, 21.60, 'Pedido creado por vendedor desde el portal (pendiente de validación por dashboard). | Nota cliente: vxcvxc | Teléfono contacto: 04144979139', 7, NULL, NULL, NULL, NULL, NULL, 0, 'Local', NULL, NULL, NULL, 'borrador', 'USDT', 1099.970000, 'usdt', 'credito', 2, 15, 'CIUDAD ALIANZA', NULL),
-(210, 'PED-000210', 38, NULL, NULL, '2026-12-09 04:00:00', NULL, NULL, 24.00, 0.00, 10.00, 0.00, 0.00, 0.00, 0.00, 21.60, 'Pedido creado desde la tienda web (pendiente de validación por dashboard). | Nota cliente: fsdfsdf | Teléfono contacto: 04144979139', NULL, NULL, NULL, NULL, NULL, NULL, 0, 'Local', NULL, NULL, NULL, 'borrador', 'EUR', 1017.340000, 'eur_bcv', 'credito', 2, 15, 'CIUDAD ALIANZA', NULL),
+(210, 'PED-000210', 38, NULL, NULL, '2026-12-09 04:00:00', NULL, NULL, 24.00, 0.00, 10.00, 0.00, 0.00, 0.00, 0.00, 21.60, 'Pedido creado desde la tienda web (pendiente de validación por dashboard). | Nota cliente: fsdfsdf | Teléfono contacto: 04144979139', NULL, 1, '2026-12-09 20:04:30', NULL, NULL, '2026-12-09 20:04:30', 0, 'Local', NULL, NULL, NULL, 'procesada', 'EUR', 1017.340000, 'eur_bcv', 'credito', 2, 15, 'CIUDAD ALIANZA', NULL),
 (211, 'PED-000211', 39, NULL, NULL, '2026-12-09 04:00:00', NULL, NULL, 12.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 12.00, 'Pedido creado por vendedor desde el portal (pendiente de validación por dashboard). | Nota cliente: cvbxcv | Teléfono contacto: 04144979139', 7, NULL, NULL, NULL, NULL, NULL, 0, 'Local', NULL, NULL, NULL, 'borrador', 'EUR', 1017.340000, 'eur_bcv', 'contado', NULL, NULL, 'cvbcxvb', NULL),
-(212, 'PED-000212', 38, NULL, NULL, '2026-12-09 04:00:00', NULL, NULL, 24.00, 0.00, 10.00, 0.00, 0.00, 0.00, 0.00, 21.60, 'Pedido creado por vendedor desde el portal (pendiente de validación por dashboard). | Nota cliente: bnvbnvb | Teléfono contacto: 04144979139', 7, NULL, NULL, NULL, NULL, NULL, 0, 'Local', NULL, NULL, NULL, 'borrador', 'USDT', 1099.970000, 'usdt', 'credito', 2, 15, 'CIUDAD ALIANZA', NULL),
+(212, 'PED-000212', 38, NULL, NULL, '2026-12-09 04:00:00', NULL, NULL, 24.00, 0.00, 10.00, 0.00, 0.00, 0.00, 0.00, 21.60, 'Pedido creado por vendedor desde el portal (pendiente de validación por dashboard). | Nota cliente: bnvbnvb | Teléfono contacto: 04144979139', 7, 1, '2026-12-09 20:04:15', NULL, NULL, '2026-12-09 20:04:15', 0, 'Local', NULL, NULL, NULL, 'procesada', 'USDT', 1099.970000, 'usdt', 'credito', 2, 15, 'CIUDAD ALIANZA', NULL),
 (213, 'PED-000213', 38, NULL, NULL, '2026-12-09 04:00:00', NULL, NULL, 12.00, 0.00, 10.00, 0.00, 0.00, 0.00, 0.00, 10.80, 'Pedido creado por vendedor desde el portal (pendiente de validación por dashboard). | Nota cliente: jghjgh | Teléfono contacto: 04144979139', 7, 7, '2026-12-09 09:25:08', '2026-12-09 09:25:08', 7, '2026-12-09 09:25:08', 0, 'Local', NULL, NULL, NULL, 'procesada', 'USDT', 1099.970000, 'usdt', 'credito', 2, 15, 'CIUDAD ALIANZA', NULL),
 (214, 'PED-000214', 38, NULL, NULL, '2026-12-09 04:00:00', NULL, NULL, 12.00, 0.00, 10.00, 0.00, 0.00, 0.00, 0.00, 10.80, 'Pedido creado por vendedor desde el portal (pendiente de validación por dashboard). | Nota cliente: jhjghj | Teléfono contacto: 04144979139', 7, 7, '2026-12-09 09:36:26', '2026-12-09 09:36:55', 7, '2026-12-09 09:36:26', 1, 'Encomienda', NULL, NULL, NULL, 'procesada', 'EUR', 1017.340000, 'eur_bcv', 'credito', 2, 15, 'CIUDAD ALIANZA', NULL),
 (215, 'PED-000215', 40, NULL, NULL, '2026-12-09 04:00:00', NULL, NULL, 12.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 12.00, 'Pedido creado desde la tienda web (pendiente de validación por dashboard). | Nota cliente: Pago | Teléfono contacto: 04144979139', NULL, 1, '2026-12-09 09:57:50', '2026-12-09 09:58:22', 1, '2026-12-09 09:57:50', 1, 'En Mano', NULL, NULL, NULL, 'procesada', 'USDT', 1099.970000, 'usdt', 'contado', NULL, NULL, 'Jddjjdjd', NULL),
-(216, 'PED-000216', 40, NULL, NULL, '2026-12-09 04:00:00', NULL, NULL, 12.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 11.40, 'Pedido creado por vendedor desde el portal (pendiente de validación por dashboard). | Nota cliente: Wilmer | Teléfono contacto: 04144979139', 7, 7, '2026-12-09 10:06:26', '2026-12-09 10:06:41', 7, '2026-12-09 10:06:26', 1, 'Encomienda', NULL, NULL, NULL, 'procesada', 'EUR', 1017.340000, 'eur_bcv', 'credito', 2, 15, NULL, NULL);
+(216, 'PED-000216', 40, NULL, NULL, '2026-12-09 04:00:00', NULL, NULL, 12.00, 0.00, 5.00, 0.00, 0.00, 0.00, 0.00, 11.40, 'Pedido creado por vendedor desde el portal (pendiente de validación por dashboard). | Nota cliente: Wilmer | Teléfono contacto: 04144979139', 7, 7, '2026-12-09 10:06:26', '2026-12-09 10:06:41', 7, '2026-12-09 10:06:26', 1, 'Encomienda', NULL, NULL, NULL, 'procesada', 'EUR', 1017.340000, 'eur_bcv', 'credito', 2, 15, NULL, NULL),
+(217, 'PED-000217', 38, NULL, NULL, '2026-12-11 04:00:00', NULL, NULL, 24.00, 0.00, 10.00, 0.00, 0.00, 0.00, 0.00, 21.60, 'Pedido creado desde la tienda web (pendiente de validación por dashboard). | Nota cliente: fsdfsd | Teléfono contacto: 04144979139', NULL, NULL, NULL, NULL, NULL, NULL, 1, 'En Mano', NULL, NULL, NULL, 'borrador', 'USDT', 1098.220000, 'usdt', 'credito', 2, 15, 'CIUDAD ALIANZA', NULL),
+(218, 'PED-000218', 38, NULL, NULL, '2026-12-11 04:00:00', NULL, NULL, 12.00, 0.00, 10.00, 0.00, 0.00, 0.00, 0.00, 10.80, 'Pedido creado desde la tienda web (pendiente de validación por dashboard). | Nota cliente: gdftgdfgdf | Teléfono contacto: 04144979139', NULL, NULL, NULL, NULL, NULL, NULL, 0, 'Local', NULL, NULL, NULL, 'borrador', 'EUR', 1014.040000, 'eur_bcv', 'credito', 2, 15, 'CIUDAD ALIANZA', NULL),
+(219, 'PED-000219', 38, NULL, NULL, '2026-12-11 04:00:00', NULL, NULL, 12.00, 0.00, 10.00, 0.00, 0.00, 0.00, 0.00, 10.80, 'Pedido creado desde la tienda web (pendiente de validación por dashboard). | Nota cliente: mbnm | Teléfono contacto: 04144979139', NULL, NULL, NULL, NULL, NULL, NULL, 0, 'Local', NULL, NULL, NULL, 'borrador', 'EUR', 1014.040000, 'eur_bcv', 'contado', NULL, NULL, 'CIUDAD ALIANZA', NULL),
+(220, 'PED-000220', 38, NULL, NULL, '2026-12-11 04:00:00', NULL, NULL, 12.00, 0.00, 10.00, 0.00, 0.00, 0.00, 0.00, 10.80, 'Pedido creado desde la tienda web (pendiente de validación por dashboard). | Nota cliente: utyuty | Teléfono contacto: 04144979139', NULL, 1, '2026-12-11 09:41:18', NULL, NULL, '2026-12-11 09:41:18', 0, 'Local', NULL, NULL, NULL, 'procesada', 'EUR', 1014.040000, 'eur_bcv', 'credito', 2, 15, 'CIUDAD ALIANZA', NULL);
 
 -- --------------------------------------------------------
 
@@ -919,7 +979,11 @@ INSERT INTO `pedido_detalle` (`id`, `pedido_id`, `producto_id`, `tipo_linea`, `c
 (162, 213, 756, 'producto', NULL, 1, 1, 1, 5.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-09 13:25:08', '2026-12-09 13:25:08'),
 (163, 214, 756, 'producto', NULL, 1, 1, 1, 5.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-09 13:35:36', '2026-12-09 13:35:36'),
 (164, 215, 756, 'producto', NULL, 1, 1, 1, 5.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-09 13:56:59', '2026-12-09 13:56:59'),
-(165, 216, 755, 'producto', NULL, 1, 1, 1, 5.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-09 14:03:58', '2026-12-09 14:03:58');
+(165, 216, 755, 'producto', NULL, 1, 1, 1, 5.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-09 14:03:58', '2026-12-09 14:03:58'),
+(166, 217, 755, 'producto', NULL, 1, 1, 2, 5.00, 12.00, 0.00, 24.00, NULL, NULL, '2026-12-11 13:03:52', '2026-12-11 13:03:52'),
+(167, 218, 755, 'producto', NULL, 1, 1, 1, 5.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-11 13:14:17', '2026-12-11 13:14:17'),
+(168, 219, 755, 'producto', NULL, 1, 1, 1, 5.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-11 13:15:13', '2026-12-11 13:15:13'),
+(169, 220, 755, 'producto', NULL, 1, 1, 1, 5.00, 12.00, 0.00, 12.00, NULL, NULL, '2026-12-11 13:40:46', '2026-12-11 13:40:46');
 
 -- --------------------------------------------------------
 
@@ -1057,7 +1121,7 @@ CREATE TABLE `productos` (
 --
 
 INSERT INTO `productos` (`id`, `producto_base_id`, `es_base`, `idestatus`, `idcategoria`, `idsubcategoria`, `idmarca`, `idmodelo`, `idcolor`, `idtalla`, `idunidad`, `nombre`, `descripcion`, `sku_base`, `codigo_producto`, `codigo_detalle`, `codigo_barras`, `tipo`, `estrellas`, `costo`, `precio`, `preciofull`, `stock`, `stock_inicial`, `stock_minimo`, `stock_maximo`, `unidad_medida`, `imagen`, `created_at`, `updated_at`) VALUES
-(647, NULL, 1, 1, 15, 42, 1, 8, 1, 1, 2, 'BODY', 'BODYS', 'P-00647', 'P-00647', NULL, NULL, NULL, '5', 5.00, 12.00, 11.00, 0, 0, 1, 100, 'PZA', 'prod_647_928d3e76.jpg', '2026-12-08 16:54:58', '2026-12-09 12:24:07');
+(647, NULL, 1, 1, 15, 42, 1, 8, 1, 1, 2, 'BODY', 'BODYS', 'P-00647', 'P-00647', NULL, NULL, NULL, '4.0', 5.00, 12.00, 11.00, 0, 0, 1, 100, 'PZA', 'prod_647_928d3e76.jpg', '2026-12-08 16:54:58', '2026-12-09 23:10:05');
 
 -- --------------------------------------------------------
 
@@ -1118,8 +1182,8 @@ CREATE TABLE `producto_detalles` (
 --
 
 INSERT INTO `producto_detalles` (`id`, `producto_id`, `sku`, `codigo_detalle`, `codigo_barras`, `idcolor`, `idtalla`, `costo`, `precio`, `preciofull`, `stock`, `stock_inicial`, `stock_minimo`, `stock_maximo`, `idestatus`, `legacy_producto_id`, `created_at`, `updated_at`) VALUES
-(755, 647, 'TMP-5F13B05C-1', 'P-00647-D755', NULL, 11, 3, 5.00, 12.00, 11.00, 11, 20, 1, 100, 1, NULL, '2026-12-08 16:54:58', '2026-12-09 14:06:26'),
-(756, 647, 'TMP-1414CFBE-2', 'P-00647-D756', NULL, 13, 4, 5.00, 12.00, 11.00, 2, 15, 1, 100, 1, NULL, '2026-12-08 16:55:24', '2026-12-09 13:57:50');
+(755, 647, 'TMP-5F13B05C-1', 'P-00647-D755', NULL, 11, 3, 5.00, 12.00, 11.00, 8, 20, 1, 100, 1, NULL, '2026-12-08 16:54:58', '2026-12-11 13:41:18'),
+(756, 647, 'TMP-1414CFBE-2', 'P-00647-D756', NULL, 13, 4, 5.00, 12.00, 11.00, 0, 15, 1, 100, 1, NULL, '2026-12-08 16:55:24', '2026-12-10 00:04:30');
 
 -- --------------------------------------------------------
 
@@ -1141,6 +1205,39 @@ CREATE TABLE `producto_imagenes` (
 
 INSERT INTO `producto_imagenes` (`id`, `producto_id`, `imagen`, `orden`, `created_at`) VALUES
 (31, 647, 'prod_647_928d3e76.jpg', 0, '2026-12-09 12:24:07');
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `producto_resenas`
+--
+
+CREATE TABLE `producto_resenas` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `producto_id` int(10) UNSIGNED NOT NULL,
+  `cliente_id` int(10) UNSIGNED DEFAULT NULL,
+  `usuario_id` int(10) UNSIGNED DEFAULT NULL,
+  `nombre_autor` varchar(120) NOT NULL DEFAULT '',
+  `calificacion` tinyint(3) UNSIGNED DEFAULT NULL,
+  `tipo` varchar(20) NOT NULL DEFAULT 'resena',
+  `comentario` text NOT NULL,
+  `respuesta` text DEFAULT NULL,
+  `respuesta_nombre` varchar(120) DEFAULT NULL,
+  `respuesta_at` datetime DEFAULT NULL,
+  `idestatus` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `producto_resenas`
+--
+
+INSERT INTO `producto_resenas` (`id`, `producto_id`, `cliente_id`, `usuario_id`, `nombre_autor`, `calificacion`, `tipo`, `comentario`, `respuesta`, `respuesta_nombre`, `respuesta_at`, `idestatus`, `created_at`, `updated_at`) VALUES
+(1, 647, NULL, NULL, 'wiler', 5, 'resena', 'buena tienda', NULL, NULL, NULL, 1, '2026-12-09 23:09:47', '2026-12-09 23:09:47'),
+(2, 647, NULL, NULL, 'wiler', 3, 'resena', 'buena tienda', NULL, NULL, NULL, 1, '2026-12-09 23:10:05', '2026-12-09 23:10:05'),
+(3, 647, NULL, NULL, 'wiler', 5, 'pregunta', 'tienes eistenia?', NULL, NULL, NULL, 1, '2026-12-09 23:10:32', '2026-12-09 23:10:32'),
+(4, 647, NULL, NULL, 'wiler', 5, 'recomendacion', 'ipoipoiepqwoinepoqiwpieqpwlinepowqneq', NULL, NULL, NULL, 1, '2026-12-09 23:10:46', '2026-12-09 23:10:46');
 
 -- --------------------------------------------------------
 
@@ -1496,7 +1593,39 @@ INSERT INTO `tasas_cambio` (`id`, `moneda`, `moneda_base`, `tasa`, `fuente`, `vi
 (109, 'VES', 'USDT', 1099.97, 'usdt', '2026-12-09 00:00:00', '2026-12-09 12:03:36', '2026-12-09 12:03:36'),
 (110, 'VES', 'USD', 937.35, 'bcv', '2026-12-09 00:00:00', '2026-12-09 12:03:37', '2026-12-09 12:03:37'),
 (111, 'VES', 'EUR', 1017.34, 'bcv', '2026-12-09 00:00:00', '2026-12-09 12:03:37', '2026-12-09 12:03:37'),
-(112, 'VES', 'AJU', 1040.00, 'ajustada', '2026-12-09 00:00:00', '2026-12-09 12:03:37', '2026-12-09 12:03:37');
+(112, 'VES', 'AJU', 1040.00, 'ajustada', '2026-12-09 00:00:00', '2026-12-09 12:03:37', '2026-12-09 12:03:37'),
+(113, 'VES', 'USD', 938.40, 'bcv', '2026-12-10 00:00:00', '2026-12-09 23:07:11', '2026-12-09 23:07:11'),
+(114, 'VES', 'EUR', 1021.45, 'bcv', '2026-12-10 00:00:00', '2026-12-09 23:07:11', '2026-12-09 23:07:11'),
+(115, 'VES', 'AJU', 1040.00, 'ajustada', '2026-12-10 00:00:00', '2026-12-09 23:07:12', '2026-12-09 23:07:12'),
+(116, 'VES', 'USD', 939.32, 'bcv', '2026-12-11 00:00:00', '2026-12-11 12:34:22', '2026-12-11 12:34:22'),
+(117, 'VES', 'EUR', 1014.04, 'bcv', '2026-12-11 00:00:00', '2026-12-11 12:34:22', '2026-12-11 12:34:22'),
+(118, 'VES', 'USDT', 1098.22, 'usdt', '2026-12-11 00:00:00', '2026-12-11 12:34:23', '2026-12-11 12:34:23'),
+(119, 'VES', 'AJU', 1040.00, 'ajustada', '2026-12-11 00:00:00', '2026-12-11 12:34:23', '2026-12-11 12:34:23');
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `testimonios_clientes`
+--
+
+CREATE TABLE `testimonios_clientes` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `nombre_cliente` varchar(120) NOT NULL DEFAULT '',
+  `opinion` text NOT NULL,
+  `calificacion` tinyint(3) UNSIGNED DEFAULT NULL,
+  `tipo_media` varchar(10) NOT NULL DEFAULT 'imagen',
+  `archivo` varchar(255) DEFAULT NULL,
+  `idestatus` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `testimonios_clientes`
+--
+
+INSERT INTO `testimonios_clientes` (`id`, `nombre_cliente`, `opinion`, `calificacion`, `tipo_media`, `archivo`, `idestatus`, `created_at`, `updated_at`) VALUES
+(1, 'Daria Pia', 'excelente atencion', 4, 'imagen', 'testimonio_20261210_005442_1d81a44e.jpg', 1, '2026-12-09 23:54:42', '2026-12-09 23:54:42');
 
 -- --------------------------------------------------------
 
@@ -1629,8 +1758,8 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `full_name`, `email`, `password_hash`, `telefono`, `pregunta_seguridad`, `respuesta_seguridad_hash`, `is_active`, `is_staff`, `is_superuser`, `last_login`, `created_at`, `updated_at`) VALUES
-(1, 'Wilmer Vargas', 'wilmere.vargas@gmail.com', '$argon2id$v=19$m=65536,t=4,p=1$WlNoV3kyUGVqZUJJUklCVg$3YBsArJK1BF3jprph0L2qcXEBy5FHFhmjyOr8pDDlAM', NULL, NULL, NULL, 1, 1, 1, '2026-12-09 09:01:36', '2026-11-23 10:42:59', '2026-12-09 09:01:36'),
-(7, 'Michelle Vargas', 'miichevargas46@gmail.com', '$argon2id$v=19$m=65536,t=4,p=1$TDBqeXRocG9ObWpxM0hBdg$sR6LA8ZG23g2KLfSQB///GP0qj0a/LteQ2YdabalFR4', NULL, NULL, NULL, 1, 1, 0, '2026-12-09 10:00:09', '2026-11-30 11:19:30', '2026-12-09 10:00:09'),
+(1, 'Wilmer Vargas', 'wilmere.vargas@gmail.com', '$argon2id$v=19$m=65536,t=4,p=1$WlNoV3kyUGVqZUJJUklCVg$3YBsArJK1BF3jprph0L2qcXEBy5FHFhmjyOr8pDDlAM', NULL, NULL, NULL, 1, 1, 1, '2026-12-11 09:40:13', '2026-11-23 10:42:59', '2026-12-11 09:40:13'),
+(7, 'Michelle Vargas', 'miichevargas46@gmail.com', '$argon2id$v=19$m=65536,t=4,p=1$TDBqeXRocG9ObWpxM0hBdg$sR6LA8ZG23g2KLfSQB///GP0qj0a/LteQ2YdabalFR4', NULL, NULL, NULL, 1, 1, 0, '2026-12-09 19:56:21', '2026-11-30 11:19:30', '2026-12-09 19:56:21'),
 (29, 'KEYRA GONZALEZ YAHOO DSDE VENTAS', 'keyragonzalez@yahoo.com', '$2y$10$N4FgwKwcqRjR8ayPiczN5OrZ1ku9JQxKzkF9mmtgGSMWYW6Q/6s0C', '04144979139', NULL, NULL, 1, 0, 0, NULL, '2026-12-08 13:52:30', '2026-12-08 13:54:24'),
 (30, 'FULATONO DE TAL', 'wilmer_eduardo@hotmail.com', '$2y$10$gknQPxe2E/tVpebjznsREecgt2lRWMVsp0fbQTemt9bdq1MCk4MEm', '04144979139', '¿En qué ciudad naciste?', '$2y$10$U3ZXHBllpEeOPYwghjq11eDuUTMLbofzCgXBdOcadQKdx2EuMLNwe', 1, 0, 0, NULL, '2026-12-08 14:41:18', '2026-12-08 15:01:53'),
 (31, 'Desconocido', 'wilmere.vargas@yahoo.com', '$2y$10$MIgpi32OcDEpwBRql5wSKexlwnPYF5pjPPF.U7BQebXsc/RhkPbAe', '95144979139', '¿En qué ciudad naciste?', '$2y$10$kXQ6DCj4VD2P949KBrc81eauZbuiJTm3uvXb6jqmfhhp0BIzCqzBW', 1, 0, 0, NULL, '2026-12-09 09:51:31', '2026-12-09 09:51:31');
@@ -2007,7 +2136,8 @@ ALTER TABLE `notificaciones_cliente`
 ALTER TABLE `notificaciones_panel`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_np_tipo` (`tipo`),
-  ADD KEY `idx_np_created` (`created_at`);
+  ADD KEY `idx_np_created` (`created_at`),
+  ADD KEY `idx_np_pedido` (`pedido_id`);
 
 --
 -- Indices de la tabla `notificaciones_panel_lecturas`
@@ -2107,6 +2237,15 @@ ALTER TABLE `producto_imagenes`
   ADD KEY `idx_pi_producto` (`producto_id`,`orden`);
 
 --
+-- Indices de la tabla `producto_resenas`
+--
+ALTER TABLE `producto_resenas`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_resena_producto` (`producto_id`,`idestatus`),
+  ADD KEY `idx_resena_cliente` (`cliente_id`),
+  ADD KEY `idx_resena_tipo` (`tipo`);
+
+--
 -- Indices de la tabla `proveedores`
 --
 ALTER TABLE `proveedores`
@@ -2154,6 +2293,13 @@ ALTER TABLE `tasas_cambio`
   ADD KEY `idx_tasa_moneda_base` (`moneda_base`),
   ADD KEY `idx_tasa_vigente` (`vigente_desde`),
   ADD KEY `idx_tasa_par_fecha` (`moneda`,`moneda_base`,`vigente_desde`);
+
+--
+-- Indices de la tabla `testimonios_clientes`
+--
+ALTER TABLE `testimonios_clientes`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_testimonio_estatus` (`idestatus`);
 
 --
 -- Indices de la tabla `tipos_ubicacion`
@@ -2282,7 +2428,7 @@ ALTER TABLE `compra_detalle`
 -- AUTO_INCREMENT de la tabla `deudas_cobros`
 --
 ALTER TABLE `deudas_cobros`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=165;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=172;
 
 --
 -- AUTO_INCREMENT de la tabla `dolar`
@@ -2342,25 +2488,25 @@ ALTER TABLE `modelos`
 -- AUTO_INCREMENT de la tabla `movimientos_inventario`
 --
 ALTER TABLE `movimientos_inventario`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=845;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=848;
 
 --
 -- AUTO_INCREMENT de la tabla `notificaciones_cliente`
 --
 ALTER TABLE `notificaciones_cliente`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=29;
 
 --
 -- AUTO_INCREMENT de la tabla `notificaciones_panel`
 --
 ALTER TABLE `notificaciones_panel`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=66;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=77;
 
 --
 -- AUTO_INCREMENT de la tabla `pedidos`
 --
 ALTER TABLE `pedidos`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=217;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=221;
 
 --
 -- AUTO_INCREMENT de la tabla `pedidos_pagos_legado`
@@ -2378,13 +2524,13 @@ ALTER TABLE `pedido_cuotas_legado`
 -- AUTO_INCREMENT de la tabla `pedido_detalle`
 --
 ALTER TABLE `pedido_detalle`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=166;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=170;
 
 --
 -- AUTO_INCREMENT de la tabla `permissions`
 --
 ALTER TABLE `permissions`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=191182;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=191198;
 
 --
 -- AUTO_INCREMENT de la tabla `productos`
@@ -2409,6 +2555,12 @@ ALTER TABLE `producto_detalles`
 --
 ALTER TABLE `producto_imagenes`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=32;
+
+--
+-- AUTO_INCREMENT de la tabla `producto_resenas`
+--
+ALTER TABLE `producto_resenas`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT de la tabla `proveedores`
@@ -2438,13 +2590,19 @@ ALTER TABLE `tallas`
 -- AUTO_INCREMENT de la tabla `tasas_cambio`
 --
 ALTER TABLE `tasas_cambio`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=113;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=120;
+
+--
+-- AUTO_INCREMENT de la tabla `testimonios_clientes`
+--
+ALTER TABLE `testimonios_clientes`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT de la tabla `tipos_ubicacion`
 --
 ALTER TABLE `tipos_ubicacion`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=701;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=711;
 
 --
 -- AUTO_INCREMENT de la tabla `ubicaciones`

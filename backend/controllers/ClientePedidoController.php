@@ -15,7 +15,7 @@ class ClientePedidoController
 {
     private function clienteId(): int
     {
-        if (session_status() !== PHP_SESSION_ACTIVE) Auth::iniciar('mias_store_tienda_sid');
+        if (session_status() !== PHP_SESSION_ACTIVE) Auth::iniciar('mias_store_cliente_sid');
         $id = (int) ($_SESSION['cliente_id'] ?? 0);
         $usuarioId = (int) ($_SESSION['tienda_user_id'] ?? 0);
         if ($id <= 0) responder(false, 'Debes iniciar sesión como cliente.', 401);
@@ -152,6 +152,11 @@ class ClientePedidoController
             $comprobante = $this->guardarComprobante();
             if ($comprobante) $d['comprobante'] = $comprobante;
             $res = CheckoutCliente::checkout($clienteId, $d);
+
+            // Aviso operativo a administradores (best-effort): compra web
+            // de contado o a credito. No debe bloquear la respuesta al cliente.
+            $this->notificarPedidoWebAdmin($res['pedido'] ?? []);
+
             responder(true, [
                 'mensaje' => 'Pedido creado. Tu pago quedó pendiente de verificación por la tienda.',
                 'pedido' => $res['pedido'],
@@ -162,6 +167,88 @@ class ClientePedidoController
             responder(false, $e->getMessage(), 400);
         } catch (Throwable $e) {
             responder(false, 'No se pudo completar el pedido: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Envía un WhatsApp a los administradores/staff y a los teléfonos de la
+     * empresa cuando un cliente completa una compra en la web (contado o
+     * crédito). Es best-effort: cualquier fallo se registra y se ignora.
+     */
+    private function notificarPedidoWebAdmin(array $pedido): void
+    {
+        try {
+            $destinos = NotificacionPanel::telefonosDestinatariosStaff();
+            if (!$destinos) return;
+
+            $clienteNombre = trim((string) ($pedido['cliente_nombre'] ?? $pedido['nombre'] ?? 'Cliente'));
+            $clienteRif = trim((string) ($pedido['cliente_rif'] ?? $pedido['rif'] ?? ''));
+            $clienteTel = trim((string) ($pedido['cliente_telefono'] ?? $pedido['telefono'] ?? ''));
+            $clienteEmail = trim((string) ($pedido['cliente_email'] ?? $pedido['email'] ?? ''));
+
+            $numero = trim((string) ($pedido['numero_pedido'] ?? ''));
+            if ($numero === '') $numero = (string) ($pedido['id'] ?? '');
+            $tipoPago = strtolower(trim((string) ($pedido['tipo_pago'] ?? 'contado')));
+            $tipoPagoTxt = $tipoPago === 'credito' ? 'Crédito' : 'Contado';
+            $moneda = strtoupper(trim((string) ($pedido['moneda'] ?? 'USD')));
+            $total = (float) ($pedido['total'] ?? 0);
+            $entrega = trim((string) ($pedido['tipo_entrega'] ?? ''));
+            $fecha = substr(trim((string) ($pedido['fecha_pedido'] ?? '')), 0, 10);
+            $items = is_array($pedido['detalle'] ?? null) ? count($pedido['detalle']) : 0;
+
+            $empresa = Empresa::obtener();
+            $nombreEmpresa = trim((string) ($empresa['nombre_comercial'] ?? ''));
+            if ($nombreEmpresa === '') $nombreEmpresa = trim((string) ($empresa['razon_social'] ?? ''));
+            if ($nombreEmpresa === '') $nombreEmpresa = "Mia's Store";
+
+            $lineas = [
+                "*{$nombreEmpresa} - Nuevo pedido en la web*",
+                '',
+                'Alguien en la web está haciendo un trámite de Pedidos.',
+                '',
+                '*Datos del cliente:*',
+                "- Nombre: {$clienteNombre}",
+            ];
+            if ($clienteRif !== '') $lineas[] = "- RIF/CI: {$clienteRif}";
+            if ($clienteTel !== '') $lineas[] = "- Teléfono: {$clienteTel}";
+            if ($clienteEmail !== '') $lineas[] = "- Correo: {$clienteEmail}";
+
+            $lineas[] = '';
+            $lineas[] = '*Datos del pedido:*';
+            $lineas[] = "- Pedido: {$numero}";
+            $lineas[] = "- Tipo de pago: {$tipoPagoTxt}";
+            $lineas[] = '- Total: ' . number_format($total, 2, ',', '.') . ' ' . $moneda;
+            if ($items > 0) $lineas[] = "- Artículos: {$items}";
+            if ($entrega !== '') $lineas[] = "- Entrega: {$entrega}";
+            if ($fecha !== '') $lineas[] = "- Fecha: {$fecha}";
+            $lineas[] = '';
+            $lineas[] = 'Verificar en el panel: Pedidos / Notificaciones.';
+
+            $mensaje = implode("\n", $lineas);
+            $enviados = 0;
+            foreach ($destinos as $tel) {
+                // Tiempo corto: es un aviso y no debe retrasar la compra.
+                $r = $this->enviarWhatsApp($tel, $mensaje, 5);
+                if (!empty($r['ok'])) $enviados++;
+            }
+
+            // Historial del pedido: el mensaje exacto que recibieron los telefonos.
+            if ($enviados > 0) {
+                NotificacionPanel::crear(
+                    'pedido_whatsapp',
+                    'Nuevo pedido web avisado por WhatsApp',
+                    $mensaje,
+                    [
+                        'pedido_id' => (int) ($pedido['id'] ?? 0),
+                        'cliente_id' => (int) ($pedido['cliente_id'] ?? 0),
+                        'canal' => 'whatsapp',
+                        'destinos' => $destinos,
+                        'enviados' => $enviados,
+                    ]
+                );
+            }
+        } catch (Throwable $e) {
+            error_log('[ClientePedido][notif_pedido_web] ' . $e->getMessage());
         }
     }
 
@@ -464,15 +551,30 @@ class ClientePedidoController
             }
 
             $destinos = NotificacionPanel::telefonosDestinatariosStaff();
+            $enviados = 0;
             foreach ($destinos as $tel) {
-                $this->enviarWhatsApp($tel, $mensaje);
+                $r = $this->enviarWhatsApp($tel, $mensaje);
+                if (!empty($r['ok'])) $enviados++;
+            }
+            if ($enviados > 0) {
+                NotificacionPanel::crear(
+                    'pago_whatsapp',
+                    'Confirmacion de pago avisada por WhatsApp',
+                    $mensaje,
+                    [
+                        'pedido_id' => $pedidoId,
+                        'cliente_id' => $clienteId,
+                        'canal' => 'whatsapp',
+                        'enviados' => $enviados,
+                    ]
+                );
             }
         } catch (Throwable $e) {
             error_log('[ClientePedido][notif_pago_wa] ' . $e->getMessage());
         }
     }
 
-    private function enviarWhatsApp(string $telefono, string $mensaje): array
+    private function enviarWhatsApp(string $telefono, string $mensaje, int $timeoutSegundos = 20): array
     {
         $base = getenv('WHATSAPP_WS_URL') ?: 'http://127.0.0.1:3001';
         $url = rtrim($base, '/') . '/api/whatsapp/send';
@@ -483,7 +585,7 @@ class ClientePedidoController
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $payload,
             CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json'],
-            CURLOPT_TIMEOUT => 20,
+            CURLOPT_TIMEOUT => max(1, $timeoutSegundos),
             CURLOPT_CONNECTTIMEOUT => 5,
         ]);
         $body = curl_exec($ch);

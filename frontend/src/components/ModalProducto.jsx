@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import ResenasProducto, { Estrellas } from './ResenasProducto';
 import { useCarrito } from '../context/CarritoContext';
 import { useEmpresa, nombreEmpresa } from '../hooks/useEmpresa';
 import { imagenProductoUrl, IMAGEN_SIN_FOTO } from '../utils/api';
@@ -27,7 +28,7 @@ export default function ModalProducto({ producto, onClose }) {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-plum-900/60 p-4 backdrop-blur-md">
-            <div className="animate-rise relative w-full max-w-2xl overflow-hidden rounded-[2rem] border border-cream-200/80 bg-cream-50/95 shadow-[0_30px_80px_-30px_rgba(74,47,59,0.7)] dark:border-plum-700/70 dark:bg-plum-800/95">
+            <div className="animate-rise relative w-full max-w-3xl overflow-hidden rounded-[2rem] border border-cream-200/80 bg-cream-50/95 shadow-[0_30px_80px_-30px_rgba(74,47,59,0.7)] dark:border-plum-700/70 dark:bg-plum-800/95">
 
                 {/* Botón cerrar */}
                 <button
@@ -37,6 +38,7 @@ export default function ModalProducto({ producto, onClose }) {
                     ✕
                 </button>
 
+                <div className="max-h-[92vh] overflow-y-auto">
                 <div className="grid grid-cols-1 md:grid-cols-2">
 
                     {/* Imagen del producto */}
@@ -67,6 +69,13 @@ export default function ModalProducto({ producto, onClose }) {
                             <h2 className="mb-2 font-display text-xl font-semibold leading-snug text-plum-800 dark:text-cream-50">
                                 {producto.nombre}
                             </h2>
+                            <div className="mb-3 flex flex-wrap items-center gap-2">
+                                <Estrellas valor={Number(producto.estrellas || 0)} tam="text-sm" />
+                                <span className="text-[11px] font-semibold text-plum-500 dark:text-cream-200/70">
+                                    {Number(producto.estrellas || 0) > 0 ? Number(producto.estrellas).toFixed(1) : 'Sin calificaciones aún'}
+                                </span>
+                                <span className="text-[10px] text-plum-400 dark:text-cream-200/45">• Opiniones y preguntas abajo</span>
+                            </div>
 
                             <div className="mb-4 space-y-1 text-[11px] text-plum-500 dark:text-cream-200/65">
                                 <p>Categoría: <strong className="font-semibold text-plum-700 dark:text-cream-100">{producto.categoria || 'General'}</strong></p>
@@ -170,6 +179,11 @@ export default function ModalProducto({ producto, onClose }) {
                             </button>
                         </div>
                     </div>
+                </div>
+
+                <div className="px-6 pb-6">
+                    <ResenasProducto productoBaseId={producto.producto_base_id || producto.id} nombreProducto={producto.nombre} />
+                </div>
                 </div>
             </div>
         </div>

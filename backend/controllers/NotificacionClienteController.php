@@ -11,7 +11,7 @@ class NotificacionClienteController
 {
     private function usuarioId(): int
     {
-        if (session_status() !== PHP_SESSION_ACTIVE) Auth::iniciar('mias_store_tienda_sid');
+        if (session_status() !== PHP_SESSION_ACTIVE) Auth::iniciar('mias_store_cliente_sid');
         $clienteId = (int) ($_SESSION['cliente_id'] ?? 0);
         $usuarioId = (int) ($_SESSION['tienda_user_id'] ?? 0);
 

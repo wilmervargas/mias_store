@@ -59,15 +59,35 @@ class Empresa
             throw new InvalidArgumentException('El IGTF debe estar entre 0 y 100.');
         }
 
-        $telefonos = self::normalizarTelefonos($entrada['telefonos'] ?? $actual['telefonos'] ?? []);
-        // Se capturan hasta 2 teléfonos de contacto de la empresa.
+                $telefonos = self::normalizarTelefonos($entrada['telefonos'] ?? $actual['telefonos'] ?? []);
+        // Se capturan hasta 2 telefonos de contacto de la empresa.
         $telefonos = array_slice(array_values($telefonos), 0, 2);
         $telefonoPrincipal = $telefonos[0] ?? '';
 
+        $bancoNombre = trim((string) ($entrada['banco_nombre'] ?? ''));
+        $bancoTipoCuenta = trim((string) ($entrada['banco_tipo_cuenta'] ?? ''));
+        $bancoNumeroCuenta = trim((string) ($entrada['banco_numero_cuenta'] ?? ''));
+        $bancoTitular = trim((string) ($entrada['banco_titular'] ?? ''));
+        $bancoRif = trim((string) ($entrada['banco_rif'] ?? ''));
+        $pagoMovilBanco = trim((string) ($entrada['pago_movil_banco'] ?? ''));
+        $pagoMovilTelefono = self::normalizarTelefonoOpcional((string) ($entrada['pago_movil_telefono'] ?? ''));
+        $pagoMovilCedula = trim((string) ($entrada['pago_movil_cedula'] ?? ''));
+        $zelle = trim((string) ($entrada['zelle'] ?? ''));
+        $paypal = trim((string) ($entrada['paypal'] ?? ''));
+        $binance = trim((string) ($entrada['binance'] ?? ''));
+
         $sql = "INSERT INTO empresa
-            (id, razon_social, nombre_comercial, rif, representante, direccion, telefono, telefonos, email, eslogan, logo, moneda_base, tasa_cobro, iva_rate, igtf_rate)
+            (id, razon_social, nombre_comercial, rif, representante, direccion, telefono, telefonos, email, eslogan, logo, moneda_base, tasa_cobro,
+             banco_nombre, banco_tipo_cuenta, banco_numero_cuenta, banco_titular, banco_rif,
+             pago_movil_banco, pago_movil_telefono, pago_movil_cedula,
+             zelle, paypal, binance,
+             iva_rate, igtf_rate)
             VALUES
-            (:id, :razon_social, :nombre_comercial, :rif, :representante, :direccion, :telefono, :telefonos, :email, :eslogan, :logo, :moneda_base, :tasa_cobro, :iva_rate, :igtf_rate)
+            (:id, :razon_social, :nombre_comercial, :rif, :representante, :direccion, :telefono, :telefonos, :email, :eslogan, :logo, :moneda_base, :tasa_cobro,
+             :banco_nombre, :banco_tipo_cuenta, :banco_numero_cuenta, :banco_titular, :banco_rif,
+             :pago_movil_banco, :pago_movil_telefono, :pago_movil_cedula,
+             :zelle, :paypal, :binance,
+             :iva_rate, :igtf_rate)
             ON DUPLICATE KEY UPDATE
             razon_social = VALUES(razon_social),
             nombre_comercial = VALUES(nombre_comercial),
@@ -81,6 +101,17 @@ class Empresa
             logo = VALUES(logo),
             moneda_base = VALUES(moneda_base),
             tasa_cobro = VALUES(tasa_cobro),
+            banco_nombre = VALUES(banco_nombre),
+            banco_tipo_cuenta = VALUES(banco_tipo_cuenta),
+            banco_numero_cuenta = VALUES(banco_numero_cuenta),
+            banco_titular = VALUES(banco_titular),
+            banco_rif = VALUES(banco_rif),
+            pago_movil_banco = VALUES(pago_movil_banco),
+            pago_movil_telefono = VALUES(pago_movil_telefono),
+            pago_movil_cedula = VALUES(pago_movil_cedula),
+            zelle = VALUES(zelle),
+            paypal = VALUES(paypal),
+            binance = VALUES(binance),
             iva_rate = VALUES(iva_rate),
             igtf_rate = VALUES(igtf_rate)";
 
@@ -99,11 +130,22 @@ class Empresa
             ':logo' => $logo,
             ':moneda_base' => $monedaBase,
             ':tasa_cobro' => $tasaCobro,
+            ':banco_nombre' => $bancoNombre,
+            ':banco_tipo_cuenta' => $bancoTipoCuenta,
+            ':banco_numero_cuenta' => $bancoNumeroCuenta,
+            ':banco_titular' => $bancoTitular,
+            ':banco_rif' => $bancoRif,
+            ':pago_movil_banco' => $pagoMovilBanco,
+            ':pago_movil_telefono' => $pagoMovilTelefono,
+            ':pago_movil_cedula' => $pagoMovilCedula,
+            ':zelle' => $zelle,
+            ':paypal' => $paypal,
+            ':binance' => $binance,
             ':iva_rate' => $iva,
             ':igtf_rate' => $igtf,
         ]);
 
-        return self::obtener();
+return self::obtener();
     }
 
     public static function obtenerWhatsappDefault(): string
@@ -132,6 +174,17 @@ class Empresa
             'logo' => '',
             'moneda_base' => 'USD',
             'tasa_cobro' => 'EUR',
+            'banco_nombre' => '',
+            'banco_tipo_cuenta' => '',
+            'banco_numero_cuenta' => '',
+            'banco_titular' => '',
+            'banco_rif' => '',
+            'pago_movil_banco' => '',
+            'pago_movil_telefono' => '',
+            'pago_movil_cedula' => '',
+            'zelle' => '',
+            'paypal' => '',
+            'binance' => '',
             'iva_rate' => '16.00',
             'igtf_rate' => '0.00',
             'created_at' => null,
@@ -155,6 +208,9 @@ class Empresa
         $fila['igtf_rate'] = number_format((float) ($fila['igtf_rate'] ?? 0), 2, '.', '');
         $fila['moneda_base'] = strtoupper(trim((string) ($fila['moneda_base'] ?? 'USD'))) ?: 'USD';
         $fila['tasa_cobro'] = self::normalizarTasaCobro($fila['tasa_cobro'] ?? 'EUR');
+        foreach (['banco_nombre','banco_tipo_cuenta','banco_numero_cuenta','banco_titular','banco_rif','pago_movil_banco','pago_movil_telefono','pago_movil_cedula','zelle','paypal','binance'] as $k) {
+            $fila[$k] = trim((string) ($fila[$k] ?? ''));
+        }
         return $fila;
     }
 
@@ -234,6 +290,18 @@ class Empresa
         return $d;
     }
 
+
+    private static function normalizarTelefonoOpcional(string $tel): string
+    {
+        $tel = trim($tel);
+        if ($tel === '') return '';
+        $d = preg_replace('/\D+/', '', $tel) ?? '';
+        if ($d === '') return '';
+        if (preg_match('/^0\d{10}$/', $d)) return '58' . substr($d, 1);
+        if (preg_match('/^58\d{10}$/', $d)) return $d;
+        if (preg_match('/^\d{10}$/', $d)) return '58' . $d;
+        return $d;
+    }
     private static function esTelefonoValido(string $tel): bool
     {
         // Nomenclatura remitente/WhatsApp: 58 + 10 dígitos (ej. 584244032682)
@@ -293,6 +361,26 @@ class Empresa
         $existe = $stmt && $stmt->fetch();
         if (!$existe) {
             $db->exec("ALTER TABLE empresa ADD COLUMN tasa_cobro VARCHAR(10) NOT NULL DEFAULT 'EUR' AFTER moneda_base");
+        }
+
+        $cols = [
+            'banco_nombre' => "ALTER TABLE empresa ADD COLUMN banco_nombre VARCHAR(120) NULL DEFAULT NULL AFTER tasa_cobro",
+            'banco_tipo_cuenta' => "ALTER TABLE empresa ADD COLUMN banco_tipo_cuenta VARCHAR(30) NULL DEFAULT NULL AFTER banco_nombre",
+            'banco_numero_cuenta' => "ALTER TABLE empresa ADD COLUMN banco_numero_cuenta VARCHAR(60) NULL DEFAULT NULL AFTER banco_tipo_cuenta",
+            'banco_titular' => "ALTER TABLE empresa ADD COLUMN banco_titular VARCHAR(160) NULL DEFAULT NULL AFTER banco_numero_cuenta",
+            'banco_rif' => "ALTER TABLE empresa ADD COLUMN banco_rif VARCHAR(40) NULL DEFAULT NULL AFTER banco_titular",
+            'pago_movil_banco' => "ALTER TABLE empresa ADD COLUMN pago_movil_banco VARCHAR(120) NULL DEFAULT NULL AFTER banco_rif",
+            'pago_movil_telefono' => "ALTER TABLE empresa ADD COLUMN pago_movil_telefono VARCHAR(30) NULL DEFAULT NULL AFTER pago_movil_banco",
+            'pago_movil_cedula' => "ALTER TABLE empresa ADD COLUMN pago_movil_cedula VARCHAR(40) NULL DEFAULT NULL AFTER pago_movil_telefono",
+            'zelle' => "ALTER TABLE empresa ADD COLUMN zelle VARCHAR(160) NULL DEFAULT NULL AFTER pago_movil_cedula",
+            'paypal' => "ALTER TABLE empresa ADD COLUMN paypal VARCHAR(160) NULL DEFAULT NULL AFTER zelle",
+            'binance' => "ALTER TABLE empresa ADD COLUMN binance VARCHAR(160) NULL DEFAULT NULL AFTER paypal",
+        ];
+        foreach ($cols as $col => $sql) {
+            $st = $db->query("SHOW COLUMNS FROM empresa LIKE " . $db->quote($col));
+            if (!$st || !$st->fetch()) {
+                $db->exec($sql);
+            }
         }
     }
 

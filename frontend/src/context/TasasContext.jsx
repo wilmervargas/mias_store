@@ -75,7 +75,25 @@ export const TasasProvider = ({ children }) => {
     } catch { /* noop */ }
   }, []);
 
-  useEffect(() => { cargar(); cargarEmpresa(); }, [cargar, cargarEmpresa]);
+  useEffect(() => {
+    cargar();
+    cargarEmpresa();
+    const refrescar = () => {
+      cargar();
+      cargarEmpresa();
+    };
+    const intervalo = setInterval(refrescar, 30000);
+    const alVolver = () => {
+      if (document.visibilityState === 'visible') refrescar();
+    };
+    window.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('focus', alVolver);
+    return () => {
+      clearInterval(intervalo);
+      window.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('focus', alVolver);
+    };
+  }, [cargar, cargarEmpresa]);
 
   const mapa = useMemo(() => normalizarMonedas(resumen), [resumen]);
 

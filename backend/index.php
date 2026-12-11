@@ -58,24 +58,78 @@ if ($url === '' && $metodo === 'GET') {
 
 // ==============================================================
 // 3. SESION PHP (cookie HttpOnly / SameSite=Lax)
-//    La tienda y el dashboard usan cookies de sesion distintas. Si
-//    compartieran la misma, iniciar/cerrar sesion en la tienda borraria
-//    la sesion del panel (unset user_id + session_regenerate_id) y el
-//    dashboard pediria la clave de nuevo.
-//    La tienda envia el encabezado X-App: tienda; las rutas de cliente
-//    tambien usan esa sesion aunque no venga el encabezado.
+//    Hay tres sesiones independientes para que iniciar/cerrar sesion en
+//    una no afecte a las demas:
+//      mias_store_sid         -> panel/dashboard (y personal de la tienda
+//                                cuando la peticion no viene de la tienda).
+//      mias_store_tienda_sid  -> personal de la tienda (vendedor tomando
+//                                pedidos desde el frontend de la tienda).
+//      mias_store_cliente_sid -> cliente de la tienda.
+//    Antes el cliente y el vendedor compartian mias_store_tienda_sid: al
+//    entrar un cliente se hacia unset(user_id) + regenerate y el vendedor
+//    quedaba deslogueado (sus llamadas a pedidos devolvian 401).
+//    La tienda envia X-App: tienda; el dashboard X-App: panel; las rutas de
+//    cliente siempre usan la sesion de cliente aunque no venga el encabezado.
+//    Una peticion anonima (sin X-App) nunca usa mias_store_sid salvo que ya
+//    traiga su cookie: asi no puede emitir una cookie nueva que reemplace la
+//    sesion valida del dashboard.
 // ==============================================================
 require_once __DIR__ . '/core/Auth.php';
 
 $rutaSesion = ltrim((string) $url, '/');
-$appTienda = strtolower(trim((string) ($_SERVER['HTTP_X_APP'] ?? ''))) === 'tienda';
+$appSesion = strtolower(trim((string) ($_SERVER['HTTP_X_APP'] ?? '')));
+$appTienda = $appSesion === 'tienda';
+$appPanel  = $appSesion === 'panel';
 $esRutaCliente = (bool) preg_match('#^(?:api/)?(?:cliente-auth|mis-pedidos|notificaciones-cliente)(?:/|$)#', $rutaSesion);
 
-Auth::iniciar(($appTienda || $esRutaCliente) ? 'mias_store_tienda_sid' : 'mias_store_sid');
+// Las resenas las crea el cliente; las responde el personal del panel.
+$esResenaCliente = (bool) preg_match('#^(?:api/)?resenas(?:/|$)#', $rutaSesion)
+    && !preg_match('#/responder$#', $rutaSesion);
+$esRutaAuthPanel = (bool) preg_match('#^(?:api/)?auth(?:/|$)#', $rutaSesion);
+
+// Importante: NINGUNA peticion sin X-App puede escribir la sesion del panel.
+// Antes, una peticion anonima de la tienda (empresa, tasas, productos...) caia
+// en mias_store_sid y PHP le respondia con una cookie de sesion nueva, lo que
+// reemplazaba la cookie valida del dashboard y lo sacaba del sistema.
+//
+// El X-App explicito manda siempre. La tienda usa auth/login, auth/me y
+// auth/logout para el vendedor: si esas rutas se forzaran al panel, entrar con
+// otro usuario desde la tienda reemplazaria la sesion del dashboard (lo saca).
+// Por eso X-App: tienda se evalua ANTES que auth/*. Solo un auth/* sin X-App
+// (pestaña vieja del dashboard) usa la sesion del panel.
+if ($esRutaCliente || $esResenaCliente) {
+    $nombreSesion = 'mias_store_cliente_sid';
+} elseif ($appTienda) {
+    $nombreSesion = 'mias_store_tienda_sid';
+} elseif ($appPanel || $esRutaAuthPanel) {
+    $nombreSesion = 'mias_store_sid';
+} elseif (isset($_COOKIE['mias_store_sid'])) {
+    // Compatibilidad con pestañas viejas del dashboard (aun sin X-App: panel).
+    $nombreSesion = 'mias_store_sid';
+} else {
+    $nombreSesion = 'mias_store_tienda_sid';
+}
+
+Auth::definirSesion($nombreSesion);
+
+// No crear sesiones para GET anonimos (paginas publicas): evita miles de
+// archivos sess_ vacios y, sobre todo, que se emita una cookie que pise la
+// sesion de otro modulo.
+$cookieSesion = (string) ($_COOKIE[$nombreSesion] ?? '');
+$debeIniciarSesion = $cookieSesion !== ''
+    || $metodo !== 'GET'
+    || $esRutaCliente
+    || $esResenaCliente
+    || $esRutaAuthPanel
+    || $appSesion !== '';
+
+if ($debeIniciarSesion) {
+    Auth::iniciar($nombreSesion);
+}
 
 // Las lecturas no modifican la sesion: liberar el lock para permitir
 // peticiones concurrentes del dashboard (login/logout son POST).
-if ($metodo === 'GET') {
+if (session_status() === PHP_SESSION_ACTIVE && $metodo === 'GET') {
     Auth::liberarSesion();
 }
 

@@ -11,7 +11,7 @@ class ClienteAuthController
     private function iniciarSesion(): void
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
-            Auth::iniciar('mias_store_tienda_sid');
+            Auth::iniciar('mias_store_cliente_sid');
         }
     }
 

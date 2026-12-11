@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ModalProducto from '../components/ModalProducto';
 import Paginacion from '../components/Paginacion';
+import TestimoniosClientes from '../components/TestimoniosClientes';
 import { useCarrito } from '../context/CarritoContext';
 import { useEmpresa, nombreEmpresa } from '../hooks/useEmpresa';
 import { api, API_BASE, imagenProductoUrl, IMAGEN_SIN_FOTO } from '../utils/api';
@@ -425,6 +426,10 @@ export default function Tienda({ modoVenta = false, clienteVenta = null, onClien
                       )}
 
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-medium text-plum-400 dark:text-cream-200/55">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" title="Calificación promedio">
+                          <span className="text-[11px] leading-none">★</span>
+                          {Number(prod.estrellas || 0) > 0 ? Number(prod.estrellas).toFixed(1) : 'Nuevo'}
+                        </span>
                         {prod.color && prod.color !== 'Sin color' && (
                           <span className="flex items-center gap-1">
                             <span
@@ -511,6 +516,8 @@ export default function Tienda({ modoVenta = false, clienteVenta = null, onClien
           onClose={() => setProductoModal(null)}
         />
       )}
+
+      <TestimoniosClientes />
     </div>
   );
 }

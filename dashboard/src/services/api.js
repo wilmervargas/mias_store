@@ -39,9 +39,19 @@ const leerRespuesta = async (res) => {
   }
 };
 
+// Identifica las peticiones del panel. El backend usa este encabezado para
+// asignar siempre la cookie mias_store_sid al dashboard, de modo que ninguna
+// peticion de la tienda pueda pisar o cerrar su sesion.
+const CABECERAS_APP = { 'X-App': 'panel' };
+
 const pedir = async (url, opciones = {}) => {
   try {
-    const res = await fetch(url, { credentials: 'include', ...opciones });
+    const { headers = {}, ...resto } = opciones;
+    const res = await fetch(url, {
+      credentials: 'include',
+      ...resto,
+      headers: { ...CABECERAS_APP, ...headers },
+    });
 
     // Sesion expirada o cuenta desactivada: el AuthContext vuelve al login.
     if (res.status === 401 && !url.includes('auth/login')) {

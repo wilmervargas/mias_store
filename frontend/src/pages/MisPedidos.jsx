@@ -1,7 +1,9 @@
 ﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api, API_BASE } from '../utils/api';
-import { formatearUSD } from '../utils/formato';
+import { formatearUSD, formatearBs } from '../utils/formato';
 import { useAuth } from '../context/AuthContext';
+import { useEmpresa } from '../hooks/useEmpresa';
+import { useTasas } from '../context/TasasContext';
 import NotaWhatsApp from '../components/NotaWhatsApp';
 
 const estadoCls = (p) => {
@@ -28,6 +30,7 @@ const FORMAS_PAGO = [
   { value: 'punto', label: 'Punto' },
   { value: 'zelle', label: 'Zelle' },
   { value: 'paypal', label: 'PayPal' },
+  { value: 'binance', label: 'Binance' },
   { value: 'otro', label: 'Otro' },
 ];
 
@@ -62,8 +65,69 @@ const fmtFechaHora = (v) => {
   return d.toLocaleString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
+
+function InfoDato({ label, value }) {
+  if (!value) return null;
+  return (
+    <div className="flex items-start justify-between gap-3 text-[12px]">
+      <span className="text-plum-500 dark:text-cream-200/60">{label}</span>
+      <span className="text-right font-semibold text-plum-800 dark:text-cream-50 break-all">{value}</span>
+    </div>
+  );
+}
+
+function DatosPagoEmpresa({ empresa, formaPago }) {
+  if (!empresa) return null;
+  const fp = String(formaPago || '').toLowerCase();
+
+  const tieneTransferencia = empresa.banco_nombre || empresa.banco_numero_cuenta || empresa.banco_titular || empresa.banco_rif;
+  const tienePagoMovil = empresa.pago_movil_banco || empresa.pago_movil_telefono || empresa.pago_movil_cedula;
+
+  if (fp === 'transferencia') {
+    return (
+      <div className="rounded-2xl border border-blush-200/70 bg-blush-50/50 px-4 py-3 dark:border-blush-500/20 dark:bg-blush-500/10">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-blush-700 dark:text-blush-300">Datos para transferencia</p>
+        {!tieneTransferencia ? (
+          <p className="text-[12px] text-plum-500 dark:text-cream-200/70">La tienda aún no ha configurado estos datos. Contáctanos para confirmar la cuenta.</p>
+        ) : (
+          <div className="space-y-1.5">
+            <InfoDato label="Banco" value={empresa.banco_nombre} />
+            <InfoDato label="Tipo de cuenta" value={empresa.banco_tipo_cuenta} />
+            <InfoDato label="N° de cuenta" value={empresa.banco_numero_cuenta} />
+            <InfoDato label="Titular" value={empresa.banco_titular} />
+            <InfoDato label="RIF / Cédula" value={empresa.banco_rif} />
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (fp === 'pago_movil') {
+    return (
+      <div className="rounded-2xl border border-blush-200/70 bg-blush-50/50 px-4 py-3 dark:border-blush-500/20 dark:bg-blush-500/10">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-blush-700 dark:text-blush-300">Datos para Pago Móvil</p>
+        {!tienePagoMovil ? (
+          <p className="text-[12px] text-plum-500 dark:text-cream-200/70">La tienda aún no ha configurado estos datos. Contáctanos para confirmar.</p>
+        ) : (
+          <div className="space-y-1.5">
+            <InfoDato label="Banco" value={empresa.pago_movil_banco} />
+            <InfoDato label="Teléfono" value={empresa.pago_movil_telefono} />
+            <InfoDato label="Cédula / RIF" value={empresa.pago_movil_cedula} />
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (fp === 'zelle') return <div className="rounded-2xl border border-blush-200/70 bg-blush-50/50 px-4 py-3 dark:border-blush-500/20 dark:bg-blush-500/10"><p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-blush-700 dark:text-blush-300">Datos para Zelle</p>{empresa.zelle ? <InfoDato label="Zelle" value={empresa.zelle} /> : <p className="text-[12px] text-plum-500 dark:text-cream-200/70">No configurado.</p>}</div>;
+  if (fp === 'paypal') return <div className="rounded-2xl border border-blush-200/70 bg-blush-50/50 px-4 py-3 dark:border-blush-500/20 dark:bg-blush-500/10"><p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-blush-700 dark:text-blush-300">Datos para PayPal</p>{empresa.paypal ? <InfoDato label="PayPal" value={empresa.paypal} /> : <p className="text-[12px] text-plum-500 dark:text-cream-200/70">No configurado.</p>}</div>;
+  if (fp === 'binance') return <div className="rounded-2xl border border-blush-200/70 bg-blush-50/50 px-4 py-3 dark:border-blush-500/20 dark:bg-blush-500/10"><p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-blush-700 dark:text-blush-300">Datos para Binance</p>{empresa.binance ? <InfoDato label="Binance Pay / ID" value={empresa.binance} /> : <p className="text-[12px] text-plum-500 dark:text-cream-200/70">No configurado.</p>}</div>;
+  if (fp === 'efectivo') return <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/10"><p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Pago en efectivo</p><p className="mt-1 text-[12px] text-emerald-800/80 dark:text-emerald-100/80">Pagarás en efectivo al momento de la entrega o en el local.</p></div>;
+  if (fp === 'punto') return <div className="rounded-2xl border border-cream-200 bg-cream-50/70 px-4 py-3 dark:border-plum-700 dark:bg-plum-900/30"><p className="text-[11px] font-bold uppercase tracking-wide text-plum-600 dark:text-cream-100">Pago con punto</p><p className="mt-1 text-[12px] text-plum-500 dark:text-cream-200/70">Pagarás con punto de venta al momento de la entrega o en el local.</p></div>;
+  return null;
+}
 export default function MisPedidos() {
   const { cliente } = useAuth();
+  const empresa = useEmpresa();
+  const { convertirBs, tasaActual } = useTasas();
   const [pedidos, setPedidos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [sel, setSel] = useState(null);
@@ -287,28 +351,68 @@ export default function MisPedidos() {
                     {FORMAS_PAGO.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
                   </select>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <select value={pago.banco} onChange={(e) => setPago({ ...pago, banco: e.target.value })} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50">
-                      <option value="">Seleccionar banco...</option>
-                      {BANCOS.map((b) => <option key={b} value={b}>{b}</option>)}
-                    </select>
-                    <input value={pago.referencia} onChange={(e) => setPago({ ...pago, referencia: e.target.value })} placeholder={pago.forma_pago === 'efectivo' ? 'Referencia (opcional)' : 'Referencia *'} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
-                  </div>
+                  <DatosPagoEmpresa empresa={empresa} formaPago={pago.forma_pago} />
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <select value={pago.tipo_persona} onChange={(e) => setPago({ ...pago, tipo_persona: e.target.value })} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50">
-                      <option value="natural">Persona natural</option>
-                      <option value="comercio">Comercio / Jurídica</option>
-                    </select>
-                    <input value={pago.cedula} onChange={(e) => setPago({ ...pago, cedula: e.target.value })} placeholder={pago.tipo_persona === 'comercio' ? 'J-12345678-9' : 'V-12345678'} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
-                  </div>
+                  {(() => {
+                    const fp = pago.forma_pago;
+                    const esDigital = ['zelle', 'paypal', 'binance'].includes(fp);
+                    const esBanco = ['transferencia', 'pago_movil'].includes(fp);
+                    const esEfectivo = fp === 'efectivo';
+                    const labelCorreo = fp === 'binance' ? 'Correo / ID Binance Pay (opcional)' : (esDigital ? 'Correo de la cuenta *' : 'Correo (opcional)');
+                    const labelRef = esDigital ? 'N° de referencia / operación *' : (fp === 'efectivo' ? 'Referencia (opcional)' : 'Referencia *');
+                    return (
+                      <>
+                        {esBanco && (
+                          <div className="grid grid-cols-2 gap-2">
+                            <select value={pago.banco} onChange={(e) => setPago({ ...pago, banco: e.target.value })} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50">
+                              <option value="">Seleccionar banco...</option>
+                              {BANCOS.map((b) => <option key={b} value={b}>{b}</option>)}
+                            </select>
+                            <input value={pago.referencia} onChange={(e) => setPago({ ...pago, referencia: e.target.value })} placeholder={labelRef} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                          </div>
+                        )}
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <input value={pago.titular} onChange={(e) => setPago({ ...pago, titular: e.target.value })} placeholder="Titular (opcional)" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
-                    <input type="date" value={pago.fecha_pago} onChange={(e) => setPago({ ...pago, fecha_pago: e.target.value })} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
-                  </div>
+                        {esBanco && (
+                          <div className="grid grid-cols-2 gap-2">
+                            <select value={pago.tipo_persona} onChange={(e) => setPago({ ...pago, tipo_persona: e.target.value })} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50">
+                              <option value="natural">Persona natural</option>
+                              <option value="comercio">Comercio / Jurídica</option>
+                            </select>
+                            <input value={pago.cedula} onChange={(e) => setPago({ ...pago, cedula: e.target.value })} placeholder={pago.tipo_persona === 'comercio' ? 'J-12345678-9' : 'V-12345678'} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                          </div>
+                        )}
 
-                  <input type="email" value={pago.correo} onChange={(e) => setPago({ ...pago, correo: e.target.value })} placeholder="Correo (opcional)" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                        {esBanco && (
+                          <div className="grid grid-cols-2 gap-2">
+                            <input value={pago.titular} onChange={(e) => setPago({ ...pago, titular: e.target.value })} placeholder="Titular (opcional)" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                            <input type="date" value={pago.fecha_pago} onChange={(e) => setPago({ ...pago, fecha_pago: e.target.value })} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                          </div>
+                        )}
+
+                        {esDigital && (
+                          <div className="grid grid-cols-2 gap-2">
+                            <input type="email" value={pago.correo} onChange={(e) => setPago({ ...pago, correo: e.target.value })} placeholder={labelCorreo} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                            <input value={pago.referencia} onChange={(e) => setPago({ ...pago, referencia: e.target.value })} placeholder={labelRef} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                          </div>
+                        )}
+
+                        {esDigital && (
+                          <input type="date" value={pago.fecha_pago} onChange={(e) => setPago({ ...pago, fecha_pago: e.target.value })} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                        )}
+
+                        {!esBanco && !esDigital && (
+                          <div className="grid grid-cols-2 gap-2">
+                            <input value={pago.referencia} onChange={(e) => setPago({ ...pago, referencia: e.target.value })} placeholder={labelRef} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                            <input type="date" value={pago.fecha_pago} onChange={(e) => setPago({ ...pago, fecha_pago: e.target.value })} className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                          </div>
+                        )}
+
+                        {esBanco && (
+                          <input type="email" value={pago.correo} onChange={(e) => setPago({ ...pago, correo: e.target.value })} placeholder="Correo (opcional)" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
+                        )}
+                      </>
+                    );
+                  })()}
 
                   <div>
                     <label className="mb-1 block text-[11px] font-semibold text-plum-500 dark:text-cream-200/65">Comprobante (opcional)</label>
@@ -330,14 +434,30 @@ export default function MisPedidos() {
                   <textarea value={pago.notas} onChange={(e) => setPago({ ...pago, notas: e.target.value })} rows={2} placeholder="Nota del pago (opcional)" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
 
                   {String(sel.tipo_pago || '').toLowerCase() === 'credito' ? (
-                    <div className="rounded-2xl border border-cream-200 bg-white/70 px-4 py-3 text-sm text-plum-700 dark:border-plum-700 dark:bg-plum-900/40 dark:text-cream-100">
-                      <span className="text-plum-500 dark:text-cream-200/60">Monto a reportar:</span> {cuotaSel ? formatearUSD(((sel.cuotas || []).find((c)=>Number(c.id)===Number(cuotaSel))?.monto) || 0) : 'Selecciona una cuota'}
+                    <div className="rounded-2xl border border-cream-200 bg-white/70 px-4 py-3 text-sm text-plum-700 dark:border-plum-700 dark:bg-plum-900/40 dark:text-cream-100 space-y-1">
+                      {(() => {
+                        const montoUsd = cuotaSel ? Number((((sel.cuotas || []).find((c)=>Number(c.id)===Number(cuotaSel))?.monto) || 0)) : null;
+                        const montoBs = montoUsd !== null ? convertirBs(montoUsd) : null;
+                        const tasa = Number(tasaActual?.tasa || 0);
+                        const etiquetaTasa = tasaActual?.label || (tasaActual?.id ? `Tasa ${tasaActual.id}` : 'Tasa');
+                        return (
+                          <>
+                            <p><span className="text-plum-500 dark:text-cream-200/60">Monto a reportar:</span> <span className="font-semibold">{cuotaSel ? formatearUSD(montoUsd) : 'Selecciona una cuota'}</span></p>
+                            {cuotaSel && montoBs !== null && (
+                              <p className="text-[12px] text-plum-600 dark:text-cream-200/80">
+                                <span className="text-plum-500 dark:text-cream-200/60">Monto en Bs:</span> <span className="font-semibold">{formatearBs(montoBs)}</span>
+                                {tasa > 0 && <span className="text-plum-400 dark:text-cream-200/55"> (según {etiquetaTasa}: {Number(tasa).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs)</span>}
+                              </p>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                   ) : (
                     <input value={pago.monto} onChange={(e) => setPago({ ...pago, monto: e.target.value })} placeholder="Monto" className="w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py-3 text-sm dark:border-plum-700 dark:bg-plum-900/50 dark:text-cream-50" />
                   )}
 
-                  <p className="text-[11px] text-plum-400 dark:text-cream-200/55">El pago quedar? pendiente hasta que la tienda lo verifique.</p>
+                  <p className="text-[11px] text-plum-400 dark:text-cream-200/55">El pago quedará pendiente hasta que la tienda lo verifique.</p>
                   <button disabled={enviando || (String(sel.tipo_pago || '').toLowerCase() === 'credito' && !cuotaSel)} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60">{enviando ? 'Enviando...' : (String(sel.tipo_pago || '').toLowerCase() === 'credito' ? 'Enviar pago de cuota' : 'Enviar confirmación de pago')}</button>
                 </form>
               )}

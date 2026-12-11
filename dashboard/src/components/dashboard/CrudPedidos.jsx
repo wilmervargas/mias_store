@@ -9,6 +9,7 @@ import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
 import { Select } from '../ui/Campo';
 import { Acciones, Tabla, Td, Th } from '../ui/Tabla';
 import ModalPedido from './ModalPedido';
+import BurbujaNotificaciones, { usePendientesNotificaciones } from './NotificacionesPedido';
 import Modal from '../ui/Modal';
 import { Campo, Input, TextArea } from '../ui/Campo';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
@@ -161,6 +162,7 @@ const construirMensajePago = ({ empresa, pedido, pago, tasasPago }) => {
 export default function CrudPedidos() {
   const confirmar = useConfirm();
   const toast = useToast();
+  const { porPedido: notifsPorPedido, recargar: recargarNotifs } = usePendientesNotificaciones();
   const [items, setItems] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [empresa, setEmpresa] = useState(null);
@@ -509,8 +511,15 @@ export default function CrudPedidos() {
     if (waModo === 'manual') { abrirWhatsAppWeb(); return; }
     setWaEnviando(true); setWaResultado(null);
     try {
-      const res = await api.post('whatsapp/enviar', { to: telefonoWa, message: waMensaje });
-      if (res?.success) { const texto = res.datos?.message || 'Mensaje enviado por WhatsApp.'; setWaResultado({ tipo: 'ok', texto }); toast.exito(texto); }
+      const res = await api.post('whatsapp/enviar', {
+        to: telefonoWa,
+        message: waMensaje,
+        pedido_id: waDe?.id || 0,
+        cliente_id: waDe?.cliente_id || 0,
+        tipo: 'pedido_whatsapp',
+        titulo: `WhatsApp del pedido ${waDe?.numero_pedido || ''}`.trim(),
+      });
+      if (res?.success) { const texto = res.datos?.message || 'Mensaje enviado por WhatsApp.'; setWaResultado({ tipo: 'ok', texto }); toast.exito(texto); recargarNotifs?.(); }
       else { setWaResultado({ tipo: 'error', texto: res?.error || 'No se pudo enviar por WhatsApp.' }); }
     } finally { setWaEnviando(false); }
   };
@@ -700,7 +709,15 @@ export default function CrudPedidos() {
         {itemsPagina.map((c) => (
           <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
             <Td>
-              <div className="font-mono text-[10px] text-sky-500">{c.numero_pedido}</div>
+              <div className="flex items-center gap-1.5">
+                <div className="font-mono text-[10px] text-sky-500">{c.numero_pedido}</div>
+                <BurbujaNotificaciones
+                  pedidoId={c.id}
+                  numeroPedido={c.numero_pedido}
+                  cantidad={notifsPorPedido[c.id] || 0}
+                  onLeidas={recargarNotifs}
+                />
+              </div>
               <div className="text-[10px] text-slate-500">{fmtFecha(c.fecha_pedido)}</div>
             </Td>
             <Td><span className="font-semibold text-slate-900 dark:text-white">{c.cliente_nombre}</span></Td>

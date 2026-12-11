@@ -1,6 +1,6 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import { api, imagenProductoUrl, IMAGEN_SIN_FOTO } from '../utils/api';
-import { formatearUSD } from '../utils/formato';
+import { formatearUSD, formatearBs } from '../utils/formato';
 import { useCarrito } from '../context/CarritoContext';
 import { useTasas } from '../context/TasasContext';
 import { useAuth } from '../context/AuthContext';
@@ -11,11 +11,12 @@ const inputCls = 'w-full rounded-2xl border border-cream-200 bg-white/90 px-4 py
 const TIPOS_ENTREGA = ['Local', 'En Mano', 'En Puerta', 'Delivery Gratis', 'Delivery Pago', 'Encomienda', 'Punto de Encuentro', 'Otro'];
 const FORMAS_PAGO = [
   { value: 'transferencia', label: 'Transferencia' },
-  { value: 'pago_movil', label: 'Pago movil' },
+  { value: 'pago_movil', label: 'Pago móvil' },
   { value: 'efectivo', label: 'Efectivo' },
   { value: 'punto', label: 'Punto' },
   { value: 'zelle', label: 'Zelle' },
   { value: 'paypal', label: 'PayPal' },
+  { value: 'binance', label: 'Binance' },
   { value: 'otro', label: 'Otro' },
 ];
 
@@ -42,6 +43,93 @@ const BANCOS = [
   '0156 - 100% Banco',
   'Otro',
 ];
+
+
+function InfoDato({ label, value }) {
+  if (!value) return null;
+  return (
+    <div className="flex items-start justify-between gap-3 text-[12px]">
+      <span className="text-plum-500 dark:text-cream-200/60">{label}</span>
+      <span className="text-right font-semibold text-plum-800 dark:text-cream-50 break-all">{value}</span>
+    </div>
+  );
+}
+
+function DatosPagoEmpresa({ empresa, formaPago }) {
+  if (!empresa) return null;
+  const fp = String(formaPago || '').toLowerCase();
+
+  const tieneTransferencia = empresa.banco_nombre || empresa.banco_numero_cuenta || empresa.banco_titular || empresa.banco_rif;
+  const tienePagoMovil = empresa.pago_movil_banco || empresa.pago_movil_telefono || empresa.pago_movil_cedula;
+  const tieneZelle = !!empresa.zelle;
+  const tienePaypal = !!empresa.paypal;
+  const tieneBinance = !!empresa.binance;
+
+  let titulo = 'Datos para el pago';
+  let contenido = null;
+  let vacio = false;
+
+  if (fp === 'transferencia') {
+    titulo = 'Datos para transferencia';
+    vacio = !tieneTransferencia;
+    contenido = (
+      <div className="space-y-1.5">
+        <InfoDato label="Banco" value={empresa.banco_nombre} />
+        <InfoDato label="Tipo de cuenta" value={empresa.banco_tipo_cuenta} />
+        <InfoDato label="N° de cuenta" value={empresa.banco_numero_cuenta} />
+        <InfoDato label="Titular" value={empresa.banco_titular} />
+        <InfoDato label="RIF / Cédula" value={empresa.banco_rif} />
+      </div>
+    );
+  } else if (fp === 'pago_movil') {
+    titulo = 'Datos para Pago Móvil';
+    vacio = !tienePagoMovil;
+    contenido = (
+      <div className="space-y-1.5">
+        <InfoDato label="Banco" value={empresa.pago_movil_banco} />
+        <InfoDato label="Teléfono" value={empresa.pago_movil_telefono} />
+        <InfoDato label="Cédula / RIF" value={empresa.pago_movil_cedula} />
+      </div>
+    );
+  } else if (fp === 'zelle') {
+    titulo = 'Datos para Zelle';
+    vacio = !tieneZelle;
+    contenido = <div className="space-y-1.5"><InfoDato label="Zelle" value={empresa.zelle} /></div>;
+  } else if (fp === 'paypal') {
+    titulo = 'Datos para PayPal';
+    vacio = !tienePaypal;
+    contenido = <div className="space-y-1.5"><InfoDato label="PayPal" value={empresa.paypal} /></div>;
+  } else if (fp === 'binance') {
+    titulo = 'Datos para Binance';
+    vacio = !tieneBinance;
+    contenido = <div className="space-y-1.5"><InfoDato label="Binance Pay / ID" value={empresa.binance} /></div>;
+  } else if (fp === 'efectivo') {
+    return (
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+        <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Pago en efectivo</p>
+        <p className="mt-1 text-[12px] text-emerald-800/80 dark:text-emerald-100/80">Pagarás en efectivo al momento de la entrega o en el local.</p>
+      </div>
+    );
+  } else if (fp === 'punto') {
+    return (
+      <div className="rounded-2xl border border-cream-200 bg-cream-50/70 px-4 py-3 dark:border-plum-700 dark:bg-plum-900/30">
+        <p className="text-[11px] font-bold uppercase tracking-wide text-plum-600 dark:text-cream-100">Pago con punto</p>
+        <p className="mt-1 text-[12px] text-plum-500 dark:text-cream-200/70">Pagarás con punto de venta al momento de la entrega o en el local.</p>
+      </div>
+    );
+  } else {
+    return null;
+  }
+
+  return (
+    <div className="rounded-2xl border border-blush-200/70 bg-blush-50/50 px-4 py-3 dark:border-blush-500/20 dark:bg-blush-500/10">
+      <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-blush-700 dark:text-blush-300">{titulo}</p>
+      {vacio ? (
+        <p className="text-[12px] text-plum-500 dark:text-cream-200/70">La tienda aún no ha configurado estos datos. Contáctanos para confirmar la cuenta.</p>
+      ) : contenido}
+    </div>
+  );
+}
 
 export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVenta = false, clienteVenta = null }) {
   const { carrito, totalPrecio, vaciarCarrito } = useCarrito();
@@ -199,7 +287,9 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
     }
     const errPaso = puedeSeguir();
     if (errPaso) { setPaso(1); return setError(errPaso); }
-    if (!modoVenta && !esCredito && requiereReferencia && !form.referencia.trim()) return setError('Indica la referencia del pago (o selecciona efectivo).');
+    const esDigitalPago = ['zelle','paypal','binance'].includes(form.forma_pago);
+    if (!modoVenta && !esCredito && form.forma_pago !== 'efectivo' && !form.referencia.trim()) return setError('Indica la referencia / número de operación del pago.');
+    if (!modoVenta && !esCredito && esDigitalPago && form.forma_pago !== 'binance' && !String(form.correo || '').trim()) return setError('Indica el correo de la cuenta (Zelle/PayPal).');
     if (esCredito && (Number(form.num_cuotas) < 1 || Number(form.num_cuotas) > maxCuotas)) return setError(`El numero de cuotas debe estar entre 1 y ${maxCuotas}.`);
     if (!carrito.length) return setError('El carrito esta vacio.');
 
@@ -334,6 +424,22 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
                     <span className="text-sm font-semibold text-plum-700 dark:text-cream-100">Total</span>
                     <span className="font-display text-2xl font-semibold text-plum-800 dark:text-cream-50">{formatearUSD(total)}</span>
                   </div>
+                  {(() => {
+                    const tasa = Number(tasaCobroSeleccionada?.tasa || 0);
+                    const moneda = String(tasaCobroSeleccionada?.id || tasaCobroSeleccionada?.moneda || 'EUR').toUpperCase();
+                    const montoBs = tasa > 0 ? total * tasa : null;
+                    return montoBs !== null ? (
+                      <div className="border-t border-cream-200/70 pt-2 dark:border-plum-700/50">
+                        <div className="flex items-center justify-between text-sm text-plum-600 dark:text-cream-200/80">
+                          <span>Total en Bs</span>
+                          <span className="font-semibold">{formatearBs(montoBs)}</span>
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-plum-400 dark:text-cream-200/55">
+                          Tasa {moneda}: {tasa.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs/USD
+                        </p>
+                      </div>
+                    ) : null;
+                  })()}
                 </div>
                 {cotizando && <p className="mt-2 text-xs text-plum-400">Validando precios y stock...</p>}
               </div>
@@ -397,34 +503,81 @@ export default function ModalCheckout({ abierto, onCerrar, onVerPedidos, modoVen
                       <select className={inputCls} value={form.forma_pago} onChange={(e) => set('forma_pago', e.target.value)}>
                         {FORMAS_PAGO.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
                       </select>
-                      <div className="grid grid-cols-2 gap-2">
-                        <select className={inputCls} value={form.banco} onChange={(e) => set('banco', e.target.value)}>
-                          <option value="">Seleccionar banco...</option>
-                          {BANCOS.map((b) => <option key={b} value={b}>{b}</option>)}
-                        </select>
-                        <input className={inputCls} placeholder={requiereReferencia ? 'Referencia *' : 'Referencia (opcional)'} value={form.referencia} onChange={(e) => set('referencia', e.target.value)} />
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <select className={inputCls} value={form.tipo_persona} onChange={(e) => set('tipo_persona', e.target.value)}>
-                          <option value="natural">Persona natural</option>
-                          <option value="comercio">Comercio / Juridica</option>
-                        </select>
-                        <input className={inputCls} placeholder={form.tipo_persona === 'comercio' ? 'J-12345678-9' : 'V-12345678'} value={form.cedula} onChange={(e) => set('cedula', e.target.value)} />
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <input className={inputCls} placeholder="Titular (opcional)" value={form.titular} onChange={(e) => set('titular', e.target.value)} />
-                        <input className={inputCls} type="date" value={form.fecha_pago} onChange={(e) => set('fecha_pago', e.target.value)} />
-                      </div>
-                      <input className={inputCls} placeholder="Correo (opcional)" value={form.correo} onChange={(e) => set('correo', e.target.value)} />
-                      <div>
-                        <label className="mb-1 block text-[11px] font-semibold text-plum-500 dark:text-cream-200/65">Comprobante (opcional)</label>
-                        <input type="file" accept="image/*" onChange={(e) => setComprobante(e.target.files?.[0] || null)} className="block w-full text-xs text-plum-500 file:mr-3 file:rounded-full file:border-0 file:bg-blush-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blush-700" />
-                      </div>
-                      <textarea className={inputCls} rows={2} placeholder="Nota del pago (opcional)" value={form.notas_pago} onChange={(e) => set('notas_pago', e.target.value)} />
-                      <p className="text-[11px] text-plum-400 dark:text-cream-200/55">El pago quedara pendiente hasta que la tienda lo verifique.</p>
-                      <button disabled={enviando || cotizando} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60">
-                        {enviando ? 'Procesando...' : `Confirmar pedido - ${formatearUSD(total)}`}
-                      </button>
+                      <DatosPagoEmpresa empresa={empresa} formaPago={form.forma_pago} />
+
+                      {(() => {
+                        const fp = form.forma_pago;
+                        const esDigital = ['zelle', 'paypal', 'binance'].includes(fp);
+                        const esBanco = ['transferencia', 'pago_movil'].includes(fp);
+                        const esEfectivo = fp === 'efectivo';
+                        const labelCorreo = fp === 'binance' ? 'Correo / ID Binance Pay (opcional)' : (esDigital ? 'Correo de la cuenta *' : 'Correo (opcional)');
+                        const labelRef = esDigital ? 'N° de referencia / operación *' : (requiereReferencia ? 'Referencia *' : 'Referencia (opcional)');
+                        return (
+                          <>
+                            {esBanco && (
+                              <div className="grid grid-cols-2 gap-2">
+                                <select className={inputCls} value={form.banco} onChange={(e) => set('banco', e.target.value)}>
+                                  <option value="">Seleccionar banco...</option>
+                                  {BANCOS.map((b) => <option key={b} value={b}>{b}</option>)}
+                                </select>
+                                <input className={inputCls} placeholder={labelRef} value={form.referencia} onChange={(e) => set('referencia', e.target.value)} />
+                              </div>
+                            )}
+
+                            {esBanco && (
+                              <div className="grid grid-cols-2 gap-2">
+                                <select className={inputCls} value={form.tipo_persona} onChange={(e) => set('tipo_persona', e.target.value)}>
+                                  <option value="natural">Persona natural</option>
+                                  <option value="comercio">Comercio / Jurídica</option>
+                                </select>
+                                <input className={inputCls} placeholder={form.tipo_persona === 'comercio' ? 'J-12345678-9' : 'V-12345678'} value={form.cedula} onChange={(e) => set('cedula', e.target.value)} />
+                              </div>
+                            )}
+
+                            {esBanco && (
+                              <div className="grid grid-cols-2 gap-2">
+                                <input className={inputCls} placeholder="Titular (opcional)" value={form.titular} onChange={(e) => set('titular', e.target.value)} />
+                                <input className={inputCls} type="date" value={form.fecha_pago} onChange={(e) => set('fecha_pago', e.target.value)} />
+                              </div>
+                            )}
+
+                            {esDigital && (
+                              <div className="grid grid-cols-2 gap-2">
+                                <input className={inputCls} type="email" placeholder={labelCorreo} value={form.correo} onChange={(e) => set('correo', e.target.value)} />
+                                <input className={inputCls} placeholder={labelRef} value={form.referencia} onChange={(e) => set('referencia', e.target.value)} />
+                              </div>
+                            )}
+
+                            {esDigital && (
+                              <input className={inputCls} type="date" value={form.fecha_pago} onChange={(e) => set('fecha_pago', e.target.value)} />
+                            )}
+
+                            {(!esBanco && !esDigital) && (
+                              <div className="grid grid-cols-2 gap-2">
+                                <input className={inputCls} placeholder={labelRef} value={form.referencia} onChange={(e) => set('referencia', e.target.value)} />
+                                <input className={inputCls} type="date" value={form.fecha_pago} onChange={(e) => set('fecha_pago', e.target.value)} />
+                              </div>
+                            )}
+
+                            {esBanco && (
+                              <input className={inputCls} type="email" placeholder="Correo (opcional)" value={form.correo} onChange={(e) => set('correo', e.target.value)} />
+                            )}
+
+                            {!esEfectivo && (
+                              <div>
+                                <label className="mb-1 block text-[11px] font-semibold text-plum-500 dark:text-cream-200/65">Comprobante (opcional)</label>
+                                <input type="file" accept="image/*" onChange={(e) => setComprobante(e.target.files?.[0] || null)} className="block w-full text-xs text-plum-500 file:mr-3 file:rounded-full file:border-0 file:bg-blush-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blush-700" />
+                              </div>
+                            )}
+
+                            <textarea className={inputCls} rows={2} placeholder="Nota del pago (opcional)" value={form.notas_pago} onChange={(e) => set('notas_pago', e.target.value)} />
+                            <p className="text-[11px] text-plum-400 dark:text-cream-200/55">El pago quedará pendiente hasta que la tienda lo verifique.</p>
+                            <button disabled={enviando || cotizando} className="w-full rounded-full bg-gradient-to-r from-blush-500 to-blush-400 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md disabled:opacity-60">
+                              {enviando ? 'Procesando...' : `Confirmar pedido - ${formatearUSD(total)}`}
+                            </button>
+                          </>
+                        );
+                      })()}
                     </>
                   )
                 )}

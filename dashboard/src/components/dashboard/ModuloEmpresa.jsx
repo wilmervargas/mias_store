@@ -28,6 +28,17 @@ const VACIO = {
   iva_rate: '16.00',
   igtf_rate: '0.00',
   telefonos: ['', ''],
+  banco_nombre: '',
+  banco_tipo_cuenta: 'Corriente',
+  banco_numero_cuenta: '',
+  banco_titular: '',
+  banco_rif: '',
+  pago_movil_banco: '',
+  pago_movil_telefono: '',
+  pago_movil_cedula: '',
+  zelle: '',
+  paypal: '',
+  binance: '',
 };
 
 const REG_VACIO = {
@@ -39,6 +50,32 @@ const REG_VACIO = {
   concepto: '',
   observaciones: '',
 };
+
+const BANCOS_VE = [
+  'Banco de Venezuela (BDV)',
+  'Banesco',
+  'Banco Mercantil',
+  'BBVA Provincial',
+  'Banco Nacional de Crédito (BNC)',
+  'Banco Bicentenario del Pueblo',
+  'Banco del Tesoro',
+  'Banco Exterior',
+  'Bancamiga',
+  'Banplus',
+  'Banco Plaza',
+  'Banco Activo',
+  'Bancrecer',
+  'Banco Fondo Común (BFC)',
+  'Banco Caron?',
+  'Banco Venezolano de Crédito',
+  'Mi Banco',
+  '100% Banco',
+  'Banco Sofitasa',
+  'Banco Agrícola de Venezuela',
+  'Instituto Municipal de Crédito Popular',
+  'Otro',
+];
+
 
 function normalizarTelefono(v) {
   let d = String(v || '').replace(/\D+/g, '');
@@ -132,7 +169,7 @@ export default function ModuloEmpresa() {
     if (res.success) {
       const d = res.datos || {};
       const tels = Array.isArray(d.telefonos) ? d.telefonos : [];
-      setForm({ ...VACIO, ...d, iva_rate: formatearInputNumero(d.iva_rate ?? VACIO.iva_rate, { decimales: 2, permitirVacio: false }), igtf_rate: formatearInputNumero(d.igtf_rate ?? VACIO.igtf_rate, { decimales: 2, permitirVacio: false }), telefonos: [tels[0] || '', tels[1] || ''] });
+      setForm({ ...VACIO, ...d, banco_tipo_cuenta: d.banco_tipo_cuenta || 'Corriente', iva_rate: formatearInputNumero(d.iva_rate ?? VACIO.iva_rate, { decimales: 2, permitirVacio: false }), igtf_rate: formatearInputNumero(d.igtf_rate ?? VACIO.igtf_rate, { decimales: 2, permitirVacio: false }), telefonos: [tels[0] || '', tels[1] || ''] });
     } else {
       toast.error(res.error || 'No se pudo cargar la empresa.');
     }
@@ -196,6 +233,17 @@ export default function ModuloEmpresa() {
       iva_rate: parsearNumeroEs(form.iva_rate) ?? 0,
       igtf_rate: parsearNumeroEs(form.igtf_rate) ?? 0,
       telefonos: (form.telefonos || []).slice(0, 2).map(normalizarTelefono).filter(Boolean),
+      banco_nombre: form.banco_nombre || '',
+      banco_tipo_cuenta: form.banco_tipo_cuenta || 'Corriente',
+      banco_numero_cuenta: form.banco_numero_cuenta || '',
+      banco_titular: form.banco_titular || '',
+      banco_rif: form.banco_rif || '',
+      pago_movil_banco: form.pago_movil_banco || '',
+      pago_movil_telefono: normalizarTelefono(form.pago_movil_telefono || ''),
+      pago_movil_cedula: form.pago_movil_cedula || '',
+      zelle: form.zelle || '',
+      paypal: form.paypal || '',
+      binance: form.binance || '',
     };
     const res = await api.put('empresa', '', payload);
     let resultado = res;
@@ -211,7 +259,7 @@ export default function ModuloEmpresa() {
     if (!resultado.success) { toast.error(resultado.error || 'No se pudo guardar la empresa.'); return; }
     const d = resultado.datos || {};
     const tels = Array.isArray(d.telefonos) ? d.telefonos : [];
-    setForm({ ...VACIO, ...d, iva_rate: formatearInputNumero(d.iva_rate ?? VACIO.iva_rate, { decimales: 2, permitirVacio: false }), igtf_rate: formatearInputNumero(d.igtf_rate ?? VACIO.igtf_rate, { decimales: 2, permitirVacio: false }), telefonos: [tels[0] || '', tels[1] || ''] });
+    setForm({ ...VACIO, ...d, banco_tipo_cuenta: d.banco_tipo_cuenta || 'Corriente', iva_rate: formatearInputNumero(d.iva_rate ?? VACIO.iva_rate, { decimales: 2, permitirVacio: false }), igtf_rate: formatearInputNumero(d.igtf_rate ?? VACIO.igtf_rate, { decimales: 2, permitirVacio: false }), telefonos: [tels[0] || '', tels[1] || ''] });
     window.dispatchEvent(new CustomEvent('mias:empresa-actualizada'));
     toast.exito('Configuración de empresa guardada.');
   };
@@ -226,7 +274,7 @@ export default function ModuloEmpresa() {
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'No se pudo subir el logo.');
       const d = data.datos || {};
-      setForm((prev) => ({ ...prev, ...d, telefonos: Array.isArray(d.telefonos) && d.telefonos.length ? d.telefonos : prev.telefonos }));
+      setForm((prev) => ({ ...prev, ...d, banco_tipo_cuenta: d.banco_tipo_cuenta || prev.banco_tipo_cuenta || 'Corriente', telefonos: Array.isArray(d.telefonos) && d.telefonos.length ? d.telefonos : prev.telefonos }));
       window.dispatchEvent(new CustomEvent('mias:empresa-actualizada'));
       toast.exito('Logo actualizado.');
     } catch (e) { toast.error(e.message || 'No se pudo subir el logo.'); }
@@ -241,7 +289,7 @@ export default function ModuloEmpresa() {
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'No se pudo quitar el logo.');
       const d = data.datos || {};
-      setForm((prev) => ({ ...prev, ...d, logo: '', logo_url: null, telefonos: Array.isArray(d.telefonos) && d.telefonos.length ? d.telefonos : prev.telefonos }));
+      setForm((prev) => ({ ...prev, ...d, banco_tipo_cuenta: d.banco_tipo_cuenta || prev.banco_tipo_cuenta || 'Corriente', logo: '', logo_url: null, telefonos: Array.isArray(d.telefonos) && d.telefonos.length ? d.telefonos : prev.telefonos }));
       window.dispatchEvent(new CustomEvent('mias:empresa-actualizada'));
       toast.exito('Logo eliminado.');
     } catch (e) { toast.error(e.message || 'No se pudo quitar el logo.'); }
@@ -463,6 +511,73 @@ export default function ModuloEmpresa() {
               </CardBody>
             </Card>
           </div>
+
+          <Card className="xl:col-span-3">
+            <CardBody className="space-y-4">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Formas de pago</h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Datos para transferencias y pagos digitales que se mostrarán a los clientes.</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                <Campo label="Banco (transferencia)">
+                  <select
+                    value={form.banco_nombre || ''}
+                    onChange={(e) => set('banco_nombre', e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  >
+                    <option value="">Selecciona un banco</option>
+                    {BANCOS_VE.map((b) => <option key={b} value={b}>{b}</option>)}
+                    {form.banco_nombre && !BANCOS_VE.includes(form.banco_nombre) && <option value={form.banco_nombre}>{form.banco_nombre}</option>}
+                  </select>
+                </Campo>
+                <Campo label="Tipo de cuenta">
+                  <select value={form.banco_tipo_cuenta || 'Corriente'} onChange={(e) => set('banco_tipo_cuenta', e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                    <option value="Corriente">Corriente</option>
+                    <option value="Ahorro">Ahorro</option>
+                    <option value="Jurídica">Jurídica</option>
+                  </select>
+                </Campo>
+                <Campo label="Número de cuenta">
+                  <Input value={form.banco_numero_cuenta || ''} onChange={(e) => set('banco_numero_cuenta', e.target.value)} placeholder="0102-0000-00-0000000000" />
+                </Campo>
+                <Campo label="Titular de la cuenta">
+                  <Input value={form.banco_titular || ''} onChange={(e) => set('banco_titular', e.target.value)} placeholder="Nombre del titular" />
+                </Campo>
+                <Campo label="RIF / Cédula (transferencia)">
+                  <Input value={form.banco_rif || ''} onChange={(e) => set('banco_rif', e.target.value)} placeholder="J-12345678-9 / V-12345678" />
+                </Campo>
+
+                <Campo label="Pago Móvil - Banco">
+                  <select
+                    value={form.pago_movil_banco || ''}
+                    onChange={(e) => set('pago_movil_banco', e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  >
+                    <option value="">Selecciona un banco</option>
+                    {BANCOS_VE.map((b) => <option key={`pm-${b}`} value={b}>{b}</option>)}
+                    {form.pago_movil_banco && !BANCOS_VE.includes(form.pago_movil_banco) && <option value={form.pago_movil_banco}>{form.pago_movil_banco}</option>}
+                  </select>
+                </Campo>
+                <Campo label="Pago Móvil - Teléfono">
+                  <Input value={form.pago_movil_telefono || ''} onChange={(e) => set('pago_movil_telefono', e.target.value)} onBlur={(e) => set('pago_movil_telefono', normalizarTelefono(e.target.value))} placeholder="0424 4032682" />
+                </Campo>
+                <Campo label="Pago Móvil - Cédula/RIF">
+                  <Input value={form.pago_movil_cedula || ''} onChange={(e) => set('pago_movil_cedula', e.target.value)} placeholder="V-12345678" />
+                </Campo>
+
+                <Campo label="Zelle">
+                  <Input value={form.zelle || ''} onChange={(e) => set('zelle', e.target.value)} placeholder="correo@zelle.com" />
+                </Campo>
+                <Campo label="PayPal">
+                  <Input value={form.paypal || ''} onChange={(e) => set('paypal', e.target.value)} placeholder="correo@paypal.com" />
+                </Campo>
+                <Campo label="Binance Pay / ID">
+                  <Input value={form.binance || ''} onChange={(e) => set('binance', e.target.value)} placeholder="Correo / Pay ID / Binance" />
+                </Campo>
+              </div>
+            </CardBody>
+          </Card>
         </div>
       )}
 

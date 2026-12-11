@@ -33,6 +33,8 @@ require_once __DIR__ . '/../controllers/ClienteAuthController.php';
 require_once __DIR__ . '/../controllers/ClientePedidoController.php';
 require_once __DIR__ . '/../controllers/NotificacionClienteController.php';
 require_once __DIR__ . '/../controllers/NotificacionPanelController.php';
+require_once __DIR__ . '/../controllers/ResenaProductoController.php';
+require_once __DIR__ . '/../controllers/TestimonioClienteController.php';
 
 $ctrlProd  = new ProductoController();
 $ctrlCat   = new CategoriaController();
@@ -61,6 +63,8 @@ $ctrlClienteAuth = new ClienteAuthController();
 $ctrlClientePedido = new ClientePedidoController();
 $ctrlNotifCliente = new NotificacionClienteController();
 $ctrlNotifPanel = new NotificacionPanelController();
+$ctrlResena = new ResenaProductoController();
+$ctrlTestimonio = new TestimonioClienteController();
 
 // ==============================================================
 // 0. AUTENTICACION Y CONTROL DE ACCESOS
@@ -174,6 +178,36 @@ if ($metodo === 'POST' && ($url === 'seguridad/limpiar-datos' || $url === 'api/s
     exit;
 }
 
+// ==============================================================
+// RESEÑAS / CALIFICACIONES / FORO DE PRODUCTO (estilo TripAdvisor)
+// ==============================================================
+if ($metodo === 'GET' && ($url === 'resenas' || $url === 'api/resenas')) {
+    $ctrlResena->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'resenas' || $url === 'api/resenas')) {
+    $ctrlResena->crear();
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?resenas/([0-9]+)/responder$#', $url, $m)) {
+    $ctrlResena->responderResena((int) $m[1]);
+    exit;
+}
+// ==============================================================
+// TESTIMONIOS / CLIENTES SATISFECHOS
+// ==============================================================
+if ($metodo === 'GET' && ($url === 'testimonios' || $url === 'api/testimonios')) {
+    $ctrlTestimonio->listar();
+    exit;
+}
+if ($metodo === 'POST' && ($url === 'testimonios' || $url === 'api/testimonios')) {
+    $ctrlTestimonio->crear();
+    exit;
+}
+if ($metodo === 'DELETE' && preg_match('#^(?:api/)?testimonios/([0-9]+)$#', $url, $m)) {
+    $ctrlTestimonio->eliminar((int) $m[1]);
+    exit;
+}
 // ==============================================================
 // 1. COMBOS
 // ==============================================================
@@ -794,6 +828,18 @@ if ($metodo === 'GET' && ($url === 'notificaciones-panel' || $url === 'api/notif
 }
 if ($metodo === 'GET' && ($url === 'notificaciones-panel/historial' || $url === 'api/notificaciones-panel/historial')) {
     $ctrlNotifPanel->historial();
+    exit;
+}
+if ($metodo === 'GET' && ($url === 'notificaciones-panel/pendientes-por-pedido' || $url === 'api/notificaciones-panel/pendientes-por-pedido')) {
+    $ctrlNotifPanel->pendientesPorPedido();
+    exit;
+}
+if ($metodo === 'GET' && preg_match('#^(?:api/)?notificaciones-panel/pedido/([0-9]+)$#', $url, $m)) {
+    $ctrlNotifPanel->porPedido((int) $m[1]);
+    exit;
+}
+if ($metodo === 'POST' && preg_match('#^(?:api/)?notificaciones-panel/pedido/([0-9]+)/leer$#', $url, $m)) {
+    $ctrlNotifPanel->leerPedido((int) $m[1]);
     exit;
 }
 if ($metodo === 'POST' && ($url === 'notificaciones-panel/leer-todas' || $url === 'api/notificaciones-panel/leer-todas')) {

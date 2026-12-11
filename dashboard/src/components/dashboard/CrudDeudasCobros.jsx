@@ -8,6 +8,7 @@ import { BarraFiltros, Buscador } from '../ui/BarraFiltros';
 import { Campo, Input, Select, TextArea } from '../ui/Campo';
 import { Acciones, Tabla, Td, Th } from '../ui/Tabla';
 import Modal from '../ui/Modal';
+import BurbujaNotificaciones, { usePendientesNotificaciones } from './NotificacionesPedido';
 import { exportarExcel, exportarPDF } from '../../utils/reportes';
 import { usePaginacion } from '../../hooks/usePaginacion';
 import Paginacion from '../ui/Paginacion';
@@ -189,7 +190,6 @@ const construirMensajeCobro = ({ empresa, row, cuotas, tasasDia }) => {
       `*Total pendiente:* ${fmtMontoCuota(totalPendiente, moneda)}`,
       ...(tasaInfo.tasa > 0 ? [
         `*${tasaInfo.etiqueta}:* ${fmtBs(tasaInfo.tasa)}`,
-        `*Total pendiente en Bs:* ${fmtBs(totalPendiente * tasaInfo.tasa)}`,
       ] : []),
       '',
       'Por favor, comuniquese con nosotros para coordinar su pago. Gracias!',
@@ -206,7 +206,6 @@ const construirMensajeCobro = ({ empresa, row, cuotas, tasasDia }) => {
     `- *Saldo pendiente:* ${fmtUSD(row?.saldo_pendiente)}`,
     ...(tasaInfo.tasa > 0 ? [
       `- *${tasaInfo.etiqueta}:* ${fmtBs(tasaInfo.tasa)}`,
-      `- *Saldo pendiente en Bs:* ${fmtBs(Number(row?.saldo_pendiente || 0) * tasaInfo.tasa)}`,
     ] : []),
     '',
     'Por favor, comuniquese con nosotros para coordinar su pago. Gracias!',
@@ -304,11 +303,9 @@ const construirMensajePago = ({ empresa, row, cuotas, tasasDia }) => {
       0
     );
     bloques.push('', `*Total pendiente:* ${fmtMontoCuota(totalPendienteMostrar, moneda)}`);
-    if (tasaInfo.tasa > 0) bloques.push(`*Total pendiente en Bs:* ${fmtBs(totalPendienteMostrar * tasaInfo.tasa)}`);
   }
   if (bloques.length === 0) {
     bloques.push(`- *Pedido:* ${numero}`, `- *Saldo pendiente:* ${fmtUSD(row?.saldo_pendiente)}`);
-    if (tasaInfo.tasa > 0) bloques.push(`- *Saldo pendiente en Bs:* ${fmtBs(Number(row?.saldo_pendiente || 0) * tasaInfo.tasa)}`);
   }
 
   return [
@@ -353,6 +350,7 @@ const pagoVacio = () => ({
 
 export default function CrudDeudasCobros() {
   const toast = useToast();
+  const { porPedido: notifsPorPedido, recargar: recargarNotifs } = usePendientesNotificaciones();
   const [items, setItems] = useState([]);
   const [resumen, setResumen] = useState({ total: 0, pendiente: 0, pagado: 0, vencido: 0 });
   const [tasasDia, setTasasDia] = useState({ USD: null, EUR: null, USDT: null, AJU: null });
@@ -712,11 +710,19 @@ export default function CrudDeudasCobros() {
     setWaEnviando(true);
     setWaResultado(null);
     try {
-      const res = await api.post('whatsapp/enviar', { to: telefonoWa, message: waMensaje });
+      const res = await api.post('whatsapp/enviar', {
+        to: telefonoWa,
+        message: waMensaje,
+        pedido_id: waDe?.pedido_id || 0,
+        cliente_id: waDe?.cliente_id || 0,
+        tipo: 'cobranza_whatsapp',
+        titulo: `${waTitulo || 'Recordatorio de pago'} - ${waDe?.numero_pedido || ''}`.trim(),
+      });
       if (res?.success) {
         const texto = res.datos?.message || 'Mensaje enviado por WhatsApp.';
         setWaResultado({ tipo: 'ok', texto });
         toast.exito(texto);
+        recargarNotifs?.();
       } else {
         setWaResultado({ tipo: 'error', texto: res?.error || 'No se pudo enviar por WhatsApp.' });
       }
@@ -882,7 +888,15 @@ export default function CrudDeudasCobros() {
           return (
             <tr key={r.pedido_id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
               <Td>
-                <div className="font-mono text-[10px] text-sky-500">{r.numero_pedido}</div>
+                <div className="flex items-center gap-1.5">
+                  <div className="font-mono text-[10px] text-sky-500">{r.numero_pedido}</div>
+                  <BurbujaNotificaciones
+                    pedidoId={r.pedido_id}
+                    numeroPedido={r.numero_pedido}
+                    cantidad={notifsPorPedido[r.pedido_id] || 0}
+                    onLeidas={recargarNotifs}
+                  />
+                </div>
                 <div className="text-[10px] text-slate-500">{fmtFecha(r.fecha_pedido)}</div>
               </Td>
               <Td>
